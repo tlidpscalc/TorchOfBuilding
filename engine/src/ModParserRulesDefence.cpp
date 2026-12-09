@@ -56,10 +56,13 @@ void addDefenceRules(std::vector<Rule>& r) {
                      }});
     // "+39% Defense": Armor, Evasion and Energy Shield (owner, 2026-11-10, Prophecy of Shelter; Killer_Sage_forking's
     // sheet, 2026-11-11: its Evasion and Energy Shield Bonus both carry the belt's +39%).
-    r.push_back(Rule{re(std::string("^") + kNum + "% defense$"),
+    // God of Might's Dirge: "+60% additional Max Life and Defense".
+    r.push_back(Rule{re(std::string("^") + kNum + "% (additional )?(max life and )?defense$"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const ModType type = m[2].matched ? ModType::Additional : ModType::Increased;
+                         if (m[3].matched) out.push_back(make("MaxLife", type, std::stod(m[1].str())));
                          for (const char* stat : {"Armor", "Evasion", "MaxEnergyShield"})
-                             out.push_back(make(stat, ModType::Increased, std::stod(m[1].str())));
+                             out.push_back(make(stat, type, std::stod(m[1].str())));
                          return true;
                      }});
     // "+2% Max Life and Max Mana".
@@ -208,8 +211,11 @@ void addDefenceRules(std::vector<Rule>& r) {
                          return true;
                      }});
     // Block (tlidb Block): "+4% Block Ratio" adds to the 30% ratio; "... Block Ratio Upper Limit" to its 60% cap.
-    r.push_back(Rule{re(std::string("^") + kNum + "% block ratio( upper limit)?$"),
+    r.push_back(Rule{re(std::string("^") + kNum + "% block ratio( and block ratio upper limit| upper limit)?$"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         // Silent Avowal's "+10% Block Ratio and Block Ratio Upper Limit": both.
+                         if (m[2].matched && m[2].str() != " upper limit")
+                             out.push_back(make("BlockRatio", ModType::Base, std::stod(m[1].str())));
                          out.push_back(make(m[2].matched ? "MaxBlockRatio" : "BlockRatio", ModType::Base,
                                             std::stod(m[1].str())));
                          return true;

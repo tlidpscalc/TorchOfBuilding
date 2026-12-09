@@ -36,7 +36,8 @@ void loadWeaponItem(BuildState& b, const nlohmann::json& lines, const std::strin
         b.lines.push_back({source, line, pr.ok, pr.inert, pr.error});
         if (!pr.ok) continue;
         for (const Mod& mod : pr.mods) {
-            if (mod.stat.rfind("Weapon", 0) != 0) {
+            // "+20% additional damage for Main-Hand Weapons" names its hand itself (Attacks.cpp), wherever it is worn.
+            if (mod.stat.rfind("Weapon", 0) != 0 || mod.stat == "WeaponBaseDamage") {
                 b.mods.add(mod);
                 continue;
             }

@@ -21,15 +21,17 @@ void CalcContext::spacetimeIllusion() {
                                     (std::floor(recoveryInc / 5.0) + std::floor(std::max(0.0, recoveryMore) / 2.5));
     const double frequency = (1.0 + frequencyInc / 100.0) * db.more({"IllusionCastFrequency"}, ctx);
     const double each = flagSet("IllusionUnlimited") ? r.castsPerSecond : std::min(kMaxActionsPerSecond, frequency / kIllusionInterval);
+    std::vector<Mod> added;   // db.add may move the mods the loop reads
     for (const Mod& m : db.mods()) {
         if (!db.applies(m, ctx)) continue;
         if (m.stat == "IllusionDamageFromCastSpeed")
-            db.add(builtin("SpacetimeIllusionDamage", ModType::Additional,
+            added.push_back(builtin("SpacetimeIllusionDamage", ModType::Additional,
                            std::min(std::stod(m.group), m.value / 100.0 * castInc), "Make it Quick"));
         else if (m.stat == "IllusionDamagePerFrequency")
-            db.add(builtin("SpacetimeIllusionDamage", ModType::Additional,
+            added.push_back(builtin("SpacetimeIllusionDamage", ModType::Additional,
                            m.value * std::floor(std::max(0.0, frequencyInc) / std::stod(m.group)), "Eeeendless Mana"));
     }
+    db.add(added);
     const double illusionMore = db.more({"SpacetimeIllusionDamage"}, ctx);
     const double own = flagSet("CannotCastMainSkill") ? 0.0 : r.castsPerSecond;
     const double illusionCasts = illusions * each;

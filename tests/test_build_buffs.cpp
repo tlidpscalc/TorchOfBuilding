@@ -1106,6 +1106,28 @@ TEST_CASE("Thea and Blessing gear: God's Boon, Divine Realm, Desecration, Banque
               skillWith("Test Bolt", {focusOnHit, boon, "+50% Skill Effect Duration"}).hitDps ==
           Approx(1.52));
 
+    // Every buff of God's Boon counts, whichever comes first (a tester's v0.12.2 report: the later ones were lost).
+    const char* doubleStack = "+8% Double Damage Chance for each stack of Focus Blessing that God's Boon consumes. Lasts for 10 s. "
+                              "Stacks up to 8 time(s)";
+    const double both = skillWith("Test Bolt", {focusOnHit, boon, atMax, doubleStack}).hitDps;
+    CHECK(both == Approx(skillWith("Test Bolt", {focusOnHit, boon, doubleStack, atMax}).hitDps));
+    CHECK(both / skillWith("Test Bolt", {focusOnHit, boon, doubleStack}).hitDps == Approx(1.0 + 0.52 * 2.0 / 3.0));
+    CHECK(both > skillWith("Test Bolt", {focusOnHit, boon, atMax}).hitDps * 1.1);
+    // Prophecy of Purity: "can stack 1 additional time" (owner, 2026-12-09): 15 s buffs every 10 s are 1.5 copies on average,
+    // and never more than 2. It does not raise the Focus stacks a cast counts (5 here, with 8 consumed).
+    const char* recovery = "+50% additional Cooldown Recovery Speed for God's Boon";
+    const char* purity = "Buffs gained from God's Boon can stack 1 additional time";
+    const double base15 = skillWith("Test Bolt", {focusOnHit, boon, recovery, "+50% Skill Effect Duration"}).hitDps;
+    CHECK(skillWith("Test Bolt", {focusOnHit, boon, recovery, "+50% Skill Effect Duration", atMax}).hitDps / base15 == Approx(1.52));
+    CHECK(skillWith("Test Bolt", {focusOnHit, boon, recovery, "+50% Skill Effect Duration", atMax, purity}).hitDps / base15 ==
+          Approx(1.0 + 0.52 * 1.5));
+    CHECK(skillWith("Test Bolt", {focusOnHit, boon, recovery, "+500% Skill Effect Duration", atMax, purity}).hitDps /
+              skillWith("Test Bolt", {focusOnHit, boon, recovery, "+500% Skill Effect Duration"}).hitDps ==
+          Approx(2.04));
+    const char* eight = "+4 to Max Focus Blessing Stacks";
+    CHECK(skillWith("Test Bolt", {focusOnHit, eight, boon, perStack, purity}).hitDps ==
+          Approx(skillWith("Test Bolt", {focusOnHit, eight, boon, perStack}).hitDps));
+
     // Divine Realm: "+6% additional damage for every stack of Blessing", all types together, up to 8 stacks.
     const char* realm = "Click the Trait Skill to use Divine Realm on the closest enemy for 8 s. Cooldown: 8 s";
     const char* perBlessing = "+6% additional damage for every stack of Blessing when the Divine Realm is active. Stacks up to 8 time(s)";

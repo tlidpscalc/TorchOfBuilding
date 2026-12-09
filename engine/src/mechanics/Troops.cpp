@@ -750,6 +750,7 @@ void CalcContext::troopHits() {
             r.averageHit = hit;
             r.critChance = chance;
             r.critMultiplier = critMultiplier;
+            r.doubleDamageChance = doubleChance;
         }
         r.breakdown.add("Troops", std::format("{}: {:g}% of Base Damage, {:.4g} a hit with crit ({:.1f}% crit, x{:.2f}), "
                                               "{:.3g} hits a use{}", ms.name, ms.baseDamagePct, hit, chance * 100.0,

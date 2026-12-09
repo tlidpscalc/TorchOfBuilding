@@ -549,6 +549,7 @@ struct CalcContext {
 
     // --- Projectiles.cpp ------------------------------------------------------------------------------------
     double projectiles{};
+    double fixedProjectiles(double fired);
     double firedProjectiles{};   // fired a cast, landing on the dummy or not (all reach Stasis Vault's edge)
     double partProjectileHits = 1.0;
     double partProjectilesLanding = 1.0;   // Marked Rain of Arrows: Explosive Arrows on the dummy a cast (whole hits, for crit rolls)

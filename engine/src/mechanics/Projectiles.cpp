@@ -18,6 +18,18 @@ void CalcContext::splitCount() {
     cfg.vars.try_emplace("split quantity", splitQuantity);
 }
 
+// "Projectile Quantity is fixed at 1" over `fired`, what the skill fires without it. A buff's that is up part of the time
+// (Archery Bond; its share is the mod's group, addLine in Build.cpp) counts for that share. ASSUMED: averaged over time.
+double CalcContext::fixedProjectiles(double fired) {
+    double fixedCount = 0.0, share = 0.0;
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "BaseProjectilesFixed" || m.value <= 0.0 || !db.applies(m, ctx)) continue;
+        fixedCount = std::max(fixedCount, m.value);
+        share = std::max(share, m.group.empty() ? 1.0 : std::stod(m.group));
+    }
+    return fired + share * (fixedCount - fired);
+}
+
 void CalcContext::projectileCount() {
     double fired = s.projectiles.base;
     // Eruption skills: the hits of one eruption ("Each wave rains down 3 Comet(s)"). Fallen Star's Comets fall anywhere in
@@ -41,7 +53,7 @@ void CalcContext::projectileCount() {
     // Beams that can hit the same enemy (owner, 2026-11-03: High Energy Beam's all hit, with its Shotgun Effect).
     if (s.projectiles.beamsHitSame) fired += std::max(0.0, std::floor(base("Beams")));
     // "Projectile Quantity is fixed at 1": that many, whatever the Quantity bonuses (owner, 2026-11-03).
-    if (const double fixedCount = base("BaseProjectilesFixed"); fixedCount > 0.0) fired = fixedCount;
+    fired = fixedProjectiles(fired);
     // Threads of Arrows: a chance equal to the crit chance to double the Projectile Quantity (first pass's chance);
     // Multishot: +1% chance per +1% Double Damage chance (owner, 2026-12-04: x(1 + chance), capped at doubling).
     {

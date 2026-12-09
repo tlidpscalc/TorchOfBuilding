@@ -3092,3 +3092,71 @@ TEST_CASE("Blazing Bullet: Fiery Blast's debuff on the Blazing Explosion, 8 stac
     const double none = canvasRun("Blazing Bullet", sup, lines, {{"fiery blast debuff stacks", 0.0}}).dps;
     CHECK(canvasRun("Blazing Bullet", sup, lines).dps / none == Approx(2.88 / 2.0));
 }
+
+// A tester's v0.12.2 report (2026-12-09).
+namespace {
+nlohmann::json plainBuild(const std::string& main, nlohmann::json others = nlohmann::json::array()) {
+    nlohmann::json active = nlohmann::json::array({{{"name", main}, {"level", 20}, {"supports", nlohmann::json::array()}}});
+    for (auto& o : others) active.push_back(o);
+    return {{"schema", 1},
+            {"character_level", 90},
+            {"items", nlohmann::json::array({{{"slot", "Main Hand"}, {"name", "Test Weapon"},
+                                              {"lines", {"100 - 100 Physical Damage", "1.50 Attack Speed", "500 Critical Strike Rating"}}}})},
+            {"skills", {{"main", main}, {"active", active}}}};
+}
+SkillDpsResult runBuild(nlohmann::json build, std::initializer_list<const char*> lines = {}) {
+    build["items"].push_back({{"slot", "Gloves"}, {"name", "Test Gloves"}, {"lines", lines}});
+    return calculateMainSkillDps(loadBuild(gameData(), build));
+}
+} // namespace
+
+TEST_CASE("Additional damage for Main-Hand Weapons counts on the weapon itself, as on other gear") {
+    const char* line = "+60% additional damage for Main-Hand Weapons";
+    nlohmann::json build = plainBuild("Frost Spike");
+    const double plain = runBuild(build).dps, gloves = runBuild(build, {line}).dps;
+    build["items"][0]["lines"].push_back(line);
+    CHECK(gloves == Approx(plain * 1.6));
+    CHECK(runBuild(build).dps == Approx(gloves));
+}
+
+TEST_CASE("Archery Bond's fixed Projectile Quantity takes no Empower Effect and no uptime") {
+    const nlohmann::json bond = {{"name", "Archery Bond"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+    const nlohmann::json build = plainBuild("Chromatic Shot", nlohmann::json::array({bond}));
+    CHECK(runBuild(plainBuild("Chromatic Shot")).projectiles == Approx(3.0));
+    CHECK(runBuild(build).projectiles == Approx(1.0));
+    CHECK(runBuild(build, {"+60% Empower Skill Effect"}).projectiles == Approx(1.0));
+    // Up half of the time: 1 projectile then, 3 the rest (ASSUMED: averaged).
+    CHECK(runBuild(build, {"-50% Skill Effect Duration"}).projectiles == Approx(2.0));
+}
+
+TEST_CASE("Clockwork Core does not tangle True Flame Immolation") {
+    nlohmann::json build = plainBuild("True Flame Immolation");
+    const char *burst = "+3 Max Spell Burst", *speed = "+100% Spell Burst Charge Speed";
+    const double bursts = runBuild(build, {burst, speed}).spellBurstsPerSecond;
+    CHECK(bursts > 0.0);
+    build["skills"]["active"][0]["supports"].push_back({{"name", "Clockwork Core"}});
+    const BuildState b = loadBuild(gameData(), build);
+    CHECK_FALSE(b.main.clockworkCore);
+    CHECK_FALSE((b.main.tags & bit(SkillTag::Tangle)) != 0);
+    CHECK(runBuild(build, {burst, speed}).spellBurstsPerSecond == Approx(bursts));
+}
+
+TEST_CASE("Attack Sentries and Empower Sentries are Sentries near the enemy too") {
+    const char* line = "+45% additional damage taken by enemies in proximity to Sentries";
+    auto gain = [&](nlohmann::json others) {
+        const nlohmann::json build = plainBuild("Split Shot", std::move(others));
+        return runBuild(build, {line}).dps / runBuild(build).dps;
+    };
+    const nlohmann::json motionless = nlohmann::json::array({{{"name", "Activation Medium: Motionless"}}});
+    CHECK(gain(nlohmann::json::array()) == Approx(1.0));
+    for (const char* sentry : {"Flame Core", "Arrow Einherjar"})
+        CHECK(gain(nlohmann::json::array({{{"name", sentry}, {"level", 20}, {"supports", motionless}}})) == Approx(1.45));
+    CHECK(gain(nlohmann::json::array({{{"name", "Archery Bond"}, {"level", 20}, {"supports", nlohmann::json::array()}}})) == Approx(1.45));
+}
+
+TEST_CASE("Minions' Double Damage chance is in the result") {
+    const nlohmann::json build = plainBuild("Summon Machine Guard");
+    const SkillDpsResult r = runBuild(build, {"+50% chance for Minions to deal Double Damage"});
+    CHECK(r.doubleDamageChance == Approx(0.5));
+    CHECK(r.dps == Approx(runBuild(build).dps * 1.5));
+}

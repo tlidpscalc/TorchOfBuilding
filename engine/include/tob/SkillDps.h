@@ -361,7 +361,7 @@ struct SkillDpsResult {
     double unfiredBolts = 0.0;
     double multistrikeAttacks = 1.0;     // expected attacks per Multistrike chain (1 = no Multistrike)
     double demolisherEvery = 0.0;        // seconds between Demolisher Charges gained (0: none)
-    double sentryPlacementsPerSecond = 0.0;   // a spell Sentry skill: your own casts of it (the Sentries' are castsPerSecond)
+    double sentryPlacementsPerSecond = 0.0;   // a Sentry skill: your own casts or attacks that place it (the Sentries' are castsPerSecond)
     double usesPerThrow = 1.0;           // Escapist bombs: uses of the skill a throw (its bombs), 1 otherwise
     // Event Activation Media (SkillDps.cpp mediumEvents): this skill's own events a second for each Medium a buff or curse
     // sits on, and whether one of those came further apart than its cooldown (Full DPS then pools every part's events).

@@ -2598,3 +2598,16 @@ TEST_CASE("Profane, Repentance, Hammer of Ash: Upheaval and the pummel line pars
     CHECK(pummel.ok);
     CHECK(pummel.inert);
 }
+
+TEST_CASE("Damage lines no rule reads are reported, not passed over for a word in them") {
+    for (const char* line : {"Generates 2 additional Steep Strikes when the supported skill launches a Steep Strike",
+                             "For every Temporary Life equal to 5% of Base Max Life or Temporary Mana equal to Base Max Mana, +3% additional "
+                             "damage, up to +25%",
+                             "For every 100 Mana sealed, +1% additional damage for the supported skill, up to +53% additional damage",
+                             "+48% additional damage dealt to enemies in the center of Self-Destruct Protocol activated by Minions summoned "
+                             "by the supported skill"})
+        CHECK_FALSE(parseModLine(line, "test").ok);
+    // What enemies deal and what you take stays without effect on damage.
+    CHECK(parseModLine("-12% additional damage dealt by Blinded enemies", "test").inert);
+    CHECK(parseModLine("-9% additional damage taken when any Minion exists (up to -60% additional damage)", "test").inert);
+}

@@ -226,11 +226,13 @@ void CalcContext::blur() {
                                              "and regained)", stab, share * 100.0));
     }
     // "+25% additional damage for 3 s after Blur ends": up its duration out of every cycle.
+    std::vector<Mod> added;   // db.add may move the mods the loop reads
     for (const Mod& m : db.mods()) {
         if (m.stat != "BlurEndDamage" || !db.applies(m, ctx)) continue;
         const double uptime = cycle > 0.0 ? std::min(1.0, std::stod(m.group) / cycle) : 0.0;
-        db.add(builtin("Damage", ModType::Additional, m.value * uptime, m.source));
+        added.push_back(builtin("Damage", ModType::Additional, m.value * uptime, m.source));
     }
+    db.add(added);
     if (rating > 0)
         r.breakdown.add("Buffs", std::format("Blur: {:.0f} Rating on average, {} every {:g} s", rating,
                                              refreshed ? "refreshed (lost and gained)" : "ends", cycle));

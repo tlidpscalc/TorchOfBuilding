@@ -82,13 +82,13 @@ double CalcContext::sentryFrequency(const EvalContext& c, double speedInc, doubl
 // a Sentry, not the Sentries' attacks (owner, 2026-12-05; it replaces the 2026-10-30 reading), so a charge comes on each
 // placement, at most one an interval (shortened by Restoration Speed), and the Sentries' casts consume them, taking the
 // "when Demolisher Charge is consumed" bonuses. ASSUMED: you keep placing Sentries at your Cast Speed; the Sentries share
-// the one charge; an Attack Sentry (no placement rate worked out) gains on its Sentries' casts as before. The factor on
+// the one charge; an Attack Sentry gains on its Sentries' casts as before. The factor on
 // a hit's average damage.
 TOB_NOINLINE double CalcContext::sentryDemolisher(double castRate) {
     const double every = base("SentryDemolisherInterval");
     if (!sentry || every <= 0.0 || castRate <= 0.0) return 1.0;
     const double restore = every / demolisherSpeed();
-    const double placements = r.sentryPlacementsPerSecond > 0.0 ? r.sentryPlacementsPerSecond : castRate;
+    const double placements = !s.sentry.weaponSpeed && r.sentryPlacementsPerSecond > 0.0 ? r.sentryPlacementsPerSecond : castRate;
     const double share = std::min(1.0, std::min(placements, 1.0 / restore) / castRate);
     Config demoCfg = cfg;
     demoCfg.flags["consuming demolisher charge"] = true;

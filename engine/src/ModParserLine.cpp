@@ -20,6 +20,13 @@ namespace tob::parser {
 
 namespace {
 
+// "+N% additional damage" a line gives you or your minions. The first of inertPatterns() (single words anywhere: life, mana,
+// minions) does not hide it: such a line no rule reads is reported, not passed over as having no effect on damage.
+bool givesDamage(const std::string& core) {
+    static const Re kDamage = re(R"((?:^|, |: )\+?[\d.]+% additional damage\b(?! taken| dealt by))");
+    return rxSearch(core, kDamage);
+}
+
 // Lines recognised as having no effect on damage: defence, utility and descriptive skill text.
 const std::vector<Re>& inertPatterns() {
     static const std::vector<Re> k = {
@@ -44,7 +51,7 @@ const std::vector<Re>& inertPatterns() {
         // dummy (owner, 2026-12-08).
         re(R"(^at max channeled stacks, the supported skill fires a circular icy blade projectile at the location where the skill's beam hits an enemy; this blade always penetrates$)"),
         re(R"(^(homing frost bolt:|removes the effect when no longer standing still|)"
-           R"(deals \d+-\d+ |generates \d+ additional|base condensation time|cast speed affects|)"
+           R"(deals \d+-\d+ |generates \d+ additional(?! steep strike)|base condensation time|cast speed affects|)"
            R"(this skill's shotgun effect|casts the skill|casts this skill|lasts \d|activates the aura|supports |)"
            R"(non-main skills|tanglable main|bonuses and additional bonuses to cooldown|duration increases apply|)"
            R"(spacetime overlord|nearby enemies are guaranteed|consumes \d+% of current mana|)"
@@ -1426,9 +1433,10 @@ TOB_NOINLINE void readParts(std::string& s, ParseResult& result, const std::stri
             // A part with no DPS effect is passed over; the line's other parts still count ("-5% Physique and +8%
             // additional damage").
             // A rule that matched and failed with a reason wins over the inert keyword list.
-            const bool inert = !penetration && !compensation && std::ranges::any_of(inertPatterns(), [&](const Re& r) {
-                                   return rxSearch(core, r);
-                               });
+            const auto& patterns = inertPatterns();
+            const bool inert = !penetration && !compensation &&
+                               std::any_of(patterns.begin() + (givesDamage(core) ? 1 : 0), patterns.end(),
+                                           [&](const Re& r) { return rxSearch(core, r); });
             if (inert) {
                 ++inertCores;
                 continue;
@@ -1502,6 +1510,13 @@ ParseResult parseUncached(std::string_view line, const std::string& source) {
     std::string s = preprocess(line, result);
     if (s.empty()) {
         result.error = "empty line";
+        return result;
+    }
+    // Counts nothing works out: Elixir of Immortality's Temporary Life and Mana, and an amount of sealed Mana (the engine's
+    // "mana sealed" is a percent). Reported, or they would count as 0 without saying so.
+    static const Re kUncounted = re(R"(\bfor every (?:temporary life equal to|[\d.]+ mana sealed\b))");
+    if (rxSearch(s, kUncounted)) {
+        result.error = "a count the engine does not work out";
         return result;
     }
     if (readWholeLine(s, result, source)) return result;

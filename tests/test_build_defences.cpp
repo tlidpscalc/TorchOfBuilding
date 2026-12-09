@@ -539,3 +539,23 @@ TEST_CASE("Defences: Pure Heart, Attack Aggression, Charging Armor and Defensive
     CHECK(withShield.physicalEhp.taken == Approx(plain.physicalEhp.taken * (1.0 - 0.29 * up) * (1.0 - 0.05 * up)));
     CHECK(withShield.coldEhp.taken == Approx(plain.coldEhp.taken * (1.0 - 0.05 * up)));
 }
+
+TEST_CASE("God of Might's Dirge and Silent Avowal: Max Life and Defense, Block Ratio and its limit") {
+    auto with = [](std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const char *armor = "+1000 Armor", *shield = "+1000 Max Energy Shield", *block = "+30% Attack Block Chance";
+    const Defences plain = with({armor, shield, block});
+    const Defences dirge = with({armor, shield, block, "+60% additional Max Life and Defense, +40% Physique"});
+    CHECK(dirge.maxLife == Approx(plain.maxLife * 1.6));
+    CHECK(dirge.maxEnergyShield == Approx(plain.maxEnergyShield * 1.6));
+    CHECK(dirge.armor == Approx(plain.armor * 1.6));
+    CHECK(dirge.evasion == Approx(plain.evasion * 1.6));
+    // "+39% Defense" is still an increase.
+    CHECK(with({armor, "+39% Defense"}).armor == Approx(1390.0));
+    const char* avowal = "+10% Block Ratio and Block Ratio Upper Limit";
+    CHECK(with({block, avowal, avowal}).blockRatio == Approx(plain.blockRatio + 20.0));
+    CHECK(with({block, avowal, avowal, "+60% Block Ratio"}).blockRatio == Approx(80.0));   // the limit is raised from 60%
+}

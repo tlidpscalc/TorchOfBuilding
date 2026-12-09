@@ -525,7 +525,7 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
             b.main.tags |= bit(SkillTag::Tangle);
         }
         if (name == "Clockwork Core") {
-            if (skill == b.main.name) {
+            if (skill == b.main.name && canTangle) {
                 b.main.clockworkCore = true;
                 b.main.tags |= bit(SkillTag::Tangle) | bit(SkillTag::ClockworkCore);
             }
@@ -1892,6 +1892,12 @@ void LoadContext::otherSentries() {
         const std::string name = slot.value("name", "");
         const nlohmann::json* card = name.empty() || name == b.main.name ? nullptr : data.skill(name);
         if (!card || !(cardTags(*card) & bit(SkillTag::Sentry))) continue;
+        // An Empower skill's Sentry (Archery Bond): a cast every cycle of its buff (empowerUptime), however it is cast.
+        if (cardTags(*card) & bit(SkillTag::Empower)) {
+            const auto up = std::ranges::find_if(b.buffUptimes, [&](const auto& u) { return u.name == name; });
+            if (up != b.buffUptimes.end() && up->uptime > 0.0 && up->cooldown > 0.0) casts += 1.0 / up->cooldown;
+            continue;
+        }
         const nlohmann::json supports = slot.value("supports", nlohmann::json::array());
         const bool medium = supports.is_array() && !supports.empty() && supports[0].is_object() &&
                             supports[0].value("name", "").starts_with("Activation Medium");

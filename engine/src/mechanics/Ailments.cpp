@@ -62,6 +62,8 @@ void CalcContext::frostbite() {
 // that covers the cooldown. ASSUMED: the prison lasts as long as the card's base debuff, and the first second's
 // ramp is left out.
 void CalcContext::iceCage() {
+    // Added after the loop: db.add may move the mods the loop reads.
+    std::vector<Mod> added;
     for (const Mod& m : db.mods()) {
         if (m.stat != "IceCage" || !db.applies(m, ctx)) continue;
         const double stacks = std::stod(m.group.substr(0, m.group.find('|')));
@@ -72,12 +74,13 @@ void CalcContext::iceCage() {
         const double uptime = cooldown > 0.0 ? std::min(1.0, (prison + debuff) / cooldown) : 1.0;
         Mod taken = builtin("DamageTaken", ModType::Additional, m.value * stacks * uptime, m.source);
         taken.damageTypes = bit(DamageType::Cold);
-        db.add(taken);
+        added.push_back(taken);
         r.breakdown.add("Enemy damage taken",
                         std::format("Ice Cage: {:g} stacks of +{:g}% additional Cold Damage taken for {:.1f} s after the "
                                     "prison, every {:g} s, up {:.0f}% of the time",
                                     stacks, m.value, debuff, cooldown, uptime * 100.0));
     }
+    db.add(added);
 }
 
 void CalcContext::ignite() {

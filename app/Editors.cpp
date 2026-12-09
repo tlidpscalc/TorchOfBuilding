@@ -468,7 +468,8 @@ bool applyClockworkSupport(nlohmann::json& build, const nlohmann::json& skillDat
     const auto* card = cardFor(skillData, active[0].value("name", ""));
     const auto tags = card ? card->value("tags", nlohmann::json::array()) : nlohmann::json::array();
     auto has = [&](const char* tag) { return std::find(tags.begin(), tags.end(), tag) != tags.end(); };
-    bool tanglable = has("Spell");
+    // Nor one whose card says so (True Flame Immolation; owner, 2026-11-08).
+    bool tanglable = has("Spell") && !card->value("cannot_tangle", false);
     for (const char* tag : {"Channeled", "Sentry", "Terra", "Defensive", "Empower", "Summon", "Synthetic Troop", "Curse", "Mobility"})
         tanglable = tanglable && !has(tag);
     if (!tanglable) {
@@ -3308,13 +3309,14 @@ SkillCard::Roll supportRollOf(const nlohmann::json& skillData, const nlohmann::j
             if (t.value("tier", "") == tier)
                 for (const std::string& l : tierLines(t)) shapes.insert(lineShape(l));
         const QString starLine = lineShape("+20% additional damage for the supported skill");
+        const QString minionStarLine = lineShape("+20% additional damage for Minions summoned by the supported skill");
         QStringList saved;
         for (const auto& l : sup.value("lines", nlohmann::json::array()))
             if (l.is_string()) saved << qs(l.get<std::string>());
         if (!description.empty() && description[0].is_array())
             for (const auto& l : description[0]) {
                 const std::string line = l.get<std::string>();
-                if (lineShape(line) == starLine || shapes.contains(lineShape(line)) || saved.contains(qs(line))) continue;
+                if (lineShape(line) == starLine || lineShape(line) == minionStarLine || shapes.contains(lineShape(line)) || saved.contains(qs(line))) continue;
                 roll.fixed << qs(line);
             }
         for (const QString& l : saved) {

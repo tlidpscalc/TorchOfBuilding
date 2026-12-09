@@ -27,7 +27,11 @@ void addLine(BuildState& b, const std::string& text, const std::string& source, 
     b.lines.push_back({source, text, pr.ok, pr.inert, pr.error});
     if (!pr.ok) return;
     for (Mod m : pr.mods) {
-        m.value *= o.multiplier;
+        // "Projectile Quantity is fixed at 1" (Archery Bond's buff) is a set number: neither the buff's uptime nor its effect
+        // changes it; the share of the time it is up is kept in its group (Projectiles.cpp).
+        const bool fixedCount = m.stat == "BaseProjectilesFixed";
+        if (fixedCount && o.multiplier < 1.0) m.group = std::format("{}", o.multiplier);
+        if (!fixedCount) m.value *= o.multiplier;
         if (!o.condition.empty()) m.conditions.push_back({o.condition});
         // Enemy debuffs from a skill or support affect every hit, not only that skill. Enhanced Mark (Target
         // Projection on a Spirit Magus) is a debuff on the target, so the main skill's hits take it too.
@@ -39,7 +43,7 @@ void addLine(BuildState& b, const std::string& text, const std::string& source, 
                                  m.stat == "InflictEnhancedMark" ||
                                  (m.stat.ends_with("InfiltrationEffect") && text.find("taken by enemies") != std::string::npos);
         if (!o.scope.empty() && !enemyDebuff && !pr.playerBuff) m.skillScope = o.scope;
-        if (pr.fixedEffect) {
+        if (pr.fixedEffect || fixedCount) {
             m.effectStat.clear();
         } else if (!pr.effectStat.empty()) {
             m.effectStat = pr.effectStat;

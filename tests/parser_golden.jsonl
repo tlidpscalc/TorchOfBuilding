@@ -137,7 +137,7 @@
 {"in":"+10% Attack and Cast Speed","mods":[{"stat":"AttackSpeed","type":"Increased","value":10.0},{"stat":"CastSpeed","type":"Increased","value":10.0}],"ok":true}
 {"in":"+10% Attack and Spell Block while Dual Wielding","mods":[{"conditions":[{"atLeast":0.0,"flag":"dual wielding","negate":false,"var":""}],"stat":"AttackBlock","type":"Base","value":10.0},{"conditions":[{"atLeast":0.0,"flag":"dual wielding","negate":false,"var":""}],"stat":"SpellBlock","type":"Base","value":10.0}],"ok":true}
 {"in":"+10% Aura effect for the supported skill","mods":[{"stat":"AuraEffect","type":"Increased","value":10.0}],"ok":true,"supportScoped":true}
-{"in":"+10% Block Ratio and Block Ratio Upper Limit","inert":true,"ok":true}
+{"in":"+10% Block Ratio and Block Ratio Upper Limit","mods":[{"stat":"BlockRatio","type":"Base","value":10.0},{"stat":"MaxBlockRatio","type":"Base","value":10.0}],"ok":true}
 {"in":"+10% Bond gaining speed","inert":true,"ok":true}
 {"in":"+10% Cast Speed","mods":[{"stat":"CastSpeed","type":"Increased","value":10.0}],"ok":true}
 {"in":"+10% Cold Resistance","mods":[{"stat":"ColdResistance","type":"Base","value":10.0}],"ok":true}
@@ -1824,7 +1824,7 @@
 {"in":"+60% Tangle Damage Enhancement","mods":[{"group":"tangle damage enhancement","requiredTags":4398046511104,"stat":"Damage","type":"Bucket","value":60.0}],"ok":true}
 {"in":"+60% additional Elixir Skill Effect while affected by no more than 1 Elixir Skills","mods":[{"group":"max|1","stat":"ElixirEffect","type":"Additional","value":60.0}],"ok":true}
 {"in":"+60% additional Elixir Skill Effect while affected by no more than 2 Elixir Skills","mods":[{"group":"max|2","stat":"ElixirEffect","type":"Additional","value":60.0}],"ok":true}
-{"in":"+60% additional Max Life and Defense, +40% Physique","inert":true,"ok":true}
+{"in":"+60% additional Max Life and Defense, +40% Physique","mods":[{"stat":"MaxLife","type":"Additional","value":60.0},{"stat":"Armor","type":"Additional","value":60.0},{"stat":"Evasion","type":"Additional","value":60.0},{"stat":"MaxEnergyShield","type":"Additional","value":60.0}],"ok":true}
 {"in":"+60% additional damage for deployed Sentries when they Multistrike","mods":[{"requiredTags":1024,"stat":"MultistrikeExtraDamage","type":"Additional","value":60.0}],"ok":true}
 {"in":"+60% additional damage for the Combo Finisher of the supported skill for every 1 Combo Point consumed, stacking up to 4 time(s)","mods":[{"conditions":[{"atLeast":0.0,"flag":"combo finisher","negate":false,"var":""}],"per":{"exact":false,"maxSteps":4.0,"multiplies":false,"per":1.0,"var":"combo points consumed"},"stat":"Damage","type":"Additional","value":60.0}],"ok":true,"supportScoped":true}
 {"in":"+60% chance to gain 1 stack of Tenacity Blessing on taking Damage","mods":[{"stat":"TenacityBlessingSourceOffDummy","type":"Flag","value":1.0}],"ok":true}

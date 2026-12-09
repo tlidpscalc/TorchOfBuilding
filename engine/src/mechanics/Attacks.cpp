@@ -254,6 +254,8 @@ auto CalcContext::strike(bool log) -> Strike {
         if (log) {
             r.breakdown.add("Attack", std::format("{}: {:.4g} per hit, {:.2f} attacks/s, {:.1f}% crit", w.slot, hit, aps, chance * 100.0));
             if (&w == &weapons.front()) r.critChance = chance;
+            // Your attacks that place an Attack Sentry, as a spell Sentry's casts (ASSUMED: at your Attack Speed).
+            if (sentry) r.sentryPlacementsPerSecond = std::min(kMaxActionsPerSecond, handAttackRate(handSpeedInc, speedMore));
             r.critMultiplier = critMultiplier;
             r.critHitRatio = critMultiplier * critHitMore;
         }

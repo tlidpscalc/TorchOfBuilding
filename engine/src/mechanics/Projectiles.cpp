@@ -88,6 +88,8 @@ void CalcContext::projectileCount() {
             projectiles = fired;
         }
         if (const auto cap = cfg.var("projectiles hitting the dummy")) projectiles = std::clamp(*cap, 1.0, projectiles);
+        // Sparkle's spread (owner, 2026-12-09): about 3 of 5 reach the dummy with Magnetic Field. ASSUMED 3 at most.
+        else if (s.name == "Sparkle") projectiles = std::min(projectiles, 3.0);
         // Parabolic Splits (tlidb's Parabolic manual; owner's Bombard clips, 2026-12-07): on landing a projectile fires one
         // identical projectile per Split, 4 m away, which does not split again; on the dummy they all land (both clips:
         // 2 pieces a shell, Cannon's landing together), each at the card's "after splitting" damage (Bombard's -50%).
@@ -263,6 +265,79 @@ void CalcContext::stormAge() {
     r.hitsPerCast *= factor;
     r.breakdown.add("Hits", std::format("Surging Thunder: x{:.3f}, averaged over a {:.2f} s storm's {} strikes", factor, lasts,
                                         strikes));
+}
+
+// Sparkle's hits on the dummy from so many metres away, at a Projectile Speed (1 = its own), fitted on the owner's clips
+// (2026-12-09; metres from the dummy's 4 m and 6 m rings). It leaves 0.8 m in front of you, covers 8.4 m slowing evenly to a
+// stop 1.1 s after the cast, and hits every 0.25 s (whole 1/30 s frames: 8) from the moment the dummy is within 1.8 m,
+// until it goes out after its 1.5 s. Projectile Speed adds or takes a flat share of its launch speed all along, so a slower
+// one turns and comes back. The clips: 2 hits from 4.5 m, 3 from 7.3 m, 5 from 7.6 m and 4 from 8.5 m; at 80% speed 5 from 6.1 m and 6
+// from 4.6 m. Strobe and Static Electricity shorten the interval and the 1.5 s.
+namespace {
+struct SparkleHits {
+    int moving = 0, still = 0;   // still: the stationary one's hits, were it left where this one goes out
+};
+SparkleHits sparkleHitsFrom(double metres, double speed, double interval, double lasts) {
+    constexpr double kAhead = 0.8, kTravel = 8.4, kStops = 1.1, kReach = 1.8, kStep = 1.0 / 60.0;
+    // In 1/60 s; the clips show the moving one 2 past its time.
+    const int every = 2 * std::max(1, static_cast<int>(std::ceil(interval * 30.0 - 1e-6)));
+    const int life = static_cast<int>(std::lround(lasts * 60.0)), steps = life + 2;
+    const double launch = 2.0 * kTravel / kStops;
+    const auto at = [&](int f) {
+        const double t = f * kStep, left = 1.0 - std::min(t, kStops) / kStops;
+        return kAhead + kTravel * (1.0 - left * left) + (std::max(0.0, speed) - 1.0) * launch * t;
+    };
+    SparkleHits hits;
+    for (int f = 0, next = 0; f <= steps; ++f) {
+        if (f < next || std::abs(metres - at(f)) > kReach) continue;
+        ++hits.moving;
+        next = f + every;
+    }
+    // Static Electricity's (owner's clip, 2026-12-09): it lasts as long as the moving one and first hits 4 steps in
+    // (5 hits at 1.2 s, twice).
+    constexpr int kFirst = 4;
+    if (life >= kFirst && std::abs(metres - at(steps)) <= kReach) hits.still = 1 + (life - kFirst) / every;
+    return hits;
+}
+} // namespace
+
+// Sparkle: Config "metres from the dummy" says where you stand (unset: where it hits most), "sparkle hits a cast" sets the
+// count itself. ASSUMED: Skill Area does not change its reach.
+void CalcContext::sparkleHits() {
+    if (s.name != "Sparkle") return;
+    const double speed = (1.0 + db.sum(ModType::Increased, {"ProjectileSpeed"}, ctx) / 100.0) * db.more({"ProjectileSpeed"}, ctx);
+    const double interval = 0.25 - base("SparkleIntervalCut");
+    const double lasts = 1.5 * std::max(0.0, 1.0 + base("SparkleFlightDuration") / 100.0);
+    const double chance = std::clamp(base("SparkleStillChance") / 100.0, 0.0, 1.0);
+    const auto hitsFrom = [&](double from) {
+        const SparkleHits n = sparkleHitsFrom(from, speed, interval, lasts);
+        return n.moving + chance * n.still;
+    };
+    double metres = 0.0, count = 0.0;
+    if (const auto set = build.config.var("metres from the dummy")) {   // cfg holds the 4 m default
+        metres = *set;
+        count = hitsFrom(metres);
+    } else {
+        // The middle of the first stretch with the most hits.
+        int last = 0, first = 0;
+        for (int d = 1; d <= 200; ++d) {   // 0.1 m steps
+            const double n = hitsFrom(d * 0.1);
+            if (n > count + 1e-9) {
+                count = n;
+                first = last = d;
+            } else if (std::abs(n - count) < 1e-9 && d == last + 1) last = d;
+        }
+        metres = std::round((first + last) * 0.5) * 0.1;
+        // What the Config tab's Position box shows as assumed.
+        cfg.vars["metres from the dummy"] = metres;
+        (void)cfg.var("metres from the dummy");
+    }
+    if (chance > 0.0)
+        r.breakdown.add("Hits", std::format("Static Electricity: {:g}% chance of a still Sparkle, {:d} hits", chance * 100.0,
+                                            sparkleHitsFrom(metres, speed, interval, lasts).still));
+    const double hits = std::max(0.0, cfg.varOr("sparkle hits a cast", count));
+    r.hitsPerCast *= hits;
+    r.breakdown.add("Hits", std::format("Sparkle: {:g} hits a cast from {:.1f} m at x{:.3g} Projectile Speed", hits, metres, speed));
 }
 
 void CalcContext::bladeStay() {

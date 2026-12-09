@@ -854,6 +854,20 @@ TEST_CASE("Nearby (6 m) and Proximity (4 m) are assumed unless the Config says t
     CHECK(run({outside}, {"not in proximity of the enemy"}) == Approx(plain * 1.2));
     CHECK(run({outside}, {"not nearby the enemy"}) == Approx(plain * 1.2));
     CHECK(run({far}, {"not in proximity of the enemy"}) == Approx(plain));
+    // A distance set (the Position box) says the same, unless a switch does.
+    auto at = [&](const char* line, double metres, const char* off = nullptr) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {line}}});
+        build["config"]["vars"]["metres from the dummy"] = metres;
+        if (off) build["config"]["flags_off"] = nlohmann::json::array({off});
+        return calculateMainSkillDps(loadBuild(attackData(), build)).hitDps;
+    };
+    CHECK(at(taken, 6.0) == Approx(plain * 1.2));
+    CHECK(at(taken, 6.1) == Approx(plain));
+    CHECK(at(far, 8.0) == Approx(plain * 1.2));
+    CHECK(at(far, 8.0, "not nearby the enemy") == Approx(plain));
+    CHECK(at(outside, 4.0) == Approx(plain));
+    CHECK(at(outside, 5.0) == Approx(plain * 1.2));
     // "when an Elite is Nearby" needs both the Elite and the distance.
     const char* elite = "+30% additional damage when an Elite is Nearby";
     CHECK(run({elite}, {}) == Approx(plain * 1.3));

@@ -3005,6 +3005,84 @@ TEST_CASE("Voltaic Ripple: Afterwave's second ring adds a second Voltage at 3+ T
     CHECK(canvasRun("Voltaic Ripple", sup, lines, {{"terra charges consumed", 2.0}}).dps / two == Approx(0.66));
 }
 
+TEST_CASE("Shackles of Malice: the explosion replaces the chain's hit, by the Curses on the dummy (owner, 2026-12-09)") {
+    auto run = [](const char* support, std::vector<std::string> supLines, std::vector<std::string> lines, double onYou = 0.0) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Shackles of Malice";
+        nlohmann::json supports = nlohmann::json::array();
+        if (support) supports = {nullptr, nullptr, nullptr, nullptr, {{"name", support}, {"stars", 1}, {"lines", supLines}}};
+        build["skills"]["active"] = {{{"name", "Shackles of Malice"}, {"supports", supports}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        BuildState st = loadBuild(gameData(), build);
+        // The explosion alone: without the curse's own damage taken.
+        for (Mod& m : st.mods.mutableMods())
+            if (m.effectStat == "CurseEffect") m.value = 0.0;
+        if (onYou > 0.0) st.config.vars["curses affecting you"] = onYou;
+        return calculateMainSkillDps(st);
+    };
+    const char* timid = "Triggers Lv. 20 Timid Curse upon dealing damage to enemies. Cooldown: 0.2 s";
+    const char* slow = "Triggers Lv. 20 Timid Curse upon dealing damage to enemies. Cooldown: 5 s";
+    const char* vulnerable = "Triggers Lv. 20 Vulnerability Curse upon dealing damage to enemies. Cooldown: 0.2 s";
+    const char* two = "You can cast 1 additional Curses";
+    const double chain = run(nullptr, {}, {}).dps;
+    const SkillDpsResult one = run(nullptr, {}, {timid});
+    CHECK(one.dps / chain == Approx(1.25));
+    CHECK(run(nullptr, {}, {timid, vulnerable, two}).dps / chain == Approx(1.25 * 1.25));
+    // Past the curse limit only the kept ones count.
+    CHECK(run(nullptr, {}, {timid, vulnerable}).dps / chain == Approx(1.25));
+    // Stripped by each explosion, a Curse that comes back every 5 s counts on one cast in 5 s; Vendetta keeps it (5 s).
+    const double casts = one.castsPerSecond;
+    REQUIRE(casts > 0.3);
+    CHECK(run(nullptr, {}, {slow}).dps / chain == Approx(1.0 + 0.25 / (5.0 * casts)));
+    const char* vendetta = "Shackles of Malice: Vendetta (Magnificent)";
+    CHECK(run(vendetta, {}, {slow}).dps / run(vendetta, {}, {}).dps == Approx(1.25));
+    // Spite: nothing by default, and only on the explosion.
+    const char* spite = "Shackles of Malice: Spite (Noble)";
+    const std::vector<std::string> line = {
+        "When the chain hits and explodes, the explosion deals +9.0% additional Hit Damage (multiplies) for every Curse affecting you"};
+    CHECK(run(spite, line, {timid}).dps / chain == Approx(1.25));
+    CHECK(run(spite, line, {timid}, 2.0).dps / chain == Approx(1.25 * 1.09 * 1.09));
+    CHECK(run(spite, line, {}, 2.0).dps / chain == Approx(1.0));
+}
+
+TEST_CASE("Sparkle's hits a cast by distance and Projectile Speed (owner's clips, 2026-12-09)") {
+    auto hits = [](const char* support, double metres) {
+        return canvasRun("Sparkle", support, {}, {{"metres from the dummy", metres}}).hitsPerCast;
+    };
+    CHECK(hits(nullptr, 4.5) == Approx(2.0));
+    CHECK(hits(nullptr, 7.35) == Approx(3.0));
+    CHECK(hits(nullptr, 8.47) == Approx(4.0));
+    CHECK(hits("Slow Projectile", 6.13) == Approx(5.0));
+    CHECK(hits("Slow Projectile", 4.63) == Approx(6.0));
+    CHECK(hits(nullptr, 7.6) == Approx(5.0));   // predicted, then seen
+    // Unset: where it hits most.
+    CHECK(canvasRun("Sparkle", nullptr, {}).hitsPerCast == Approx(5.0));
+    CHECK(canvasRun("Sparkle", "Slow Projectile", {}).hitsPerCast == Approx(6.0));
+    CHECK(canvasRun("Sparkle", nullptr, {}, {{"sparkle hits a cast", 2.0}}).hitsPerCast == Approx(2.0));
+}
+
+// Owner's clip, 2026-12-09 (Static Electricity, ~7.6 m): 4 hits a cast, and in two of six casts 5 more from a still one.
+TEST_CASE("Sparkle's supports: Static Electricity, Strobe and Magnetic Field (owner, 2026-12-09)") {
+    auto run = [](const char* support, std::vector<std::string> lines, double metres, std::map<std::string, double> vars = {}) {
+        vars["metres from the dummy"] = metres;
+        return canvasRun("Sparkle", support, lines, vars).hitsPerCast;
+    };
+    const char* still = "Sparkle: Static Electricity (Noble)";
+    const std::string chance = "When a Projectile of the supported skill vanishes, +36% chance to generate a stationary Projectile "
+                               "where the Projectile vanished. The new Projectile will not trigger this effect again";
+    CHECK(run(still, {chance}, 7.6) == Approx(4.0 + 0.36 * 5.0));
+    // Out of the still one's reach; the shorter flight costs the close hits nothing.
+    CHECK(run(still, {chance}, 4.5) == Approx(2.0));
+    const char* strobe = "Sparkle: Strobe (Noble)";
+    CHECK(run(strobe, {"+7% additional damage for the supported skill"}, 7.6) > 5.0);
+    CHECK(parseModLine("-0.1 s Chain Lightning Release Interval for the supported skill's Projectiles").inert);
+    const char* field = "Sparkle: Magnetic Field (Magnificent)";
+    const std::string five = "+4 Projectile Quantity", dmg = "+30% additional damage for the supported skill";
+    CHECK(run(field, {dmg}, 7.6) == Approx(5.0));
+    CHECK(run(field, {dmg, five}, 7.6) == Approx(5.0 * (1.0 + 2.0 * 0.36 * 0.8)));
+    CHECK(run(field, {dmg, five}, 7.6, {{"projectiles hitting the dummy", 5.0}}) == Approx(5.0 * (1.0 + 4.0 * 0.36 * 0.8)));
+}
+
 TEST_CASE("Blazing Bullet: Fiery Blast's debuff on the Blazing Explosion, 8 stacks in a fight (owner, 2026-12-08)") {
     const char* sup = "Blazing Bullet: Fiery Blast (Magnificent)";
     const std::vector<std::string> lines = {

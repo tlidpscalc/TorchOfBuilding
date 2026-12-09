@@ -3,6 +3,7 @@
 #include "DummyPage.h"
 #include "MainWindow.h"
 #include "ConfigPage.h"
+#include "PositionBox.h"
 #include "LoadoutBar.h"
 #include "FeedbackCheck.h"
 #include "LinkHandler.h"
@@ -139,6 +140,40 @@ static void checkConfigMobility(QWidget& w, const std::function<void(bool, const
     check(steps >= 8, "switching and typing into the Mobility rows of the Config tab leaves the window running");
 }
 
+// UI test: the Config tab's Position box (owner, 2026-12-09): a click on the map sets the distance, its reset drops it.
+// TOB_UITEST_CONFIG_SHOT=<folder> saves the box (position.png, position_set.png).
+static void checkPosition(QWidget& w, const std::function<void(bool, const QString&)>& check) {
+    auto* page = w.findChild<ConfigPage*>();
+    PositionBox* box = page ? page->positionBox() : nullptr;
+    if (!box) return check(false, "the Config tab has the Position box");
+    for (QTabWidget* tabs : w.findChildren<QTabWidget*>())
+        if (const int at = tabs->indexOf(page); at >= 0) tabs->setCurrentIndex(at);
+    PositionMap* map = box->map();
+    auto wait = [](int ms) {
+        QElapsedTimer clock;
+        clock.start();
+        while (clock.elapsed() < ms) QApplication::processEvents(QEventLoop::AllEvents, 20);
+    };
+    const QString dir = qEnvironmentVariable("TOB_UITEST_CONFIG_SHOT");
+    wait(100);
+    if (!dir.isEmpty()) box->grab().save(QDir(dir).filePath("position.png"));
+    const PlayerPosition before = map->position();
+    const QPointF at = map->pointOf({7.6, 35.0});
+    for (const QEvent::Type type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
+        QMouseEvent e(type, at, map->mapToGlobal(at), Qt::LeftButton, type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton,
+                      Qt::NoModifier);
+        QApplication::sendEvent(map, &e);
+    }
+    wait(500);
+    auto* metres = box->findChild<QLineEdit*>("configValue");
+    check(metres && metres->text() == "7.6" && std::abs(map->position().metres - 7.6) < 0.01 && std::abs(map->position().angle - 35.0) < 1.5,
+          "a click on the Position map sets the distance to the dummy (" + (metres ? metres->text() : QString()) + " m)");
+    if (!dir.isEmpty()) box->grab().save(QDir(dir).filePath("position_set.png"));
+    if (auto* reset = box->findChild<QToolButton*>("reset")) reset->click();
+    wait(500);
+    check(std::abs(map->position().metres - before.metres) < 0.01, "the Position box's reset goes back to the assumed distance");
+}
+
 // UI test: the Config tab (owner, 2026-11-11). Only what the calculation reads shows, worked-out stats only with "Show
 // all configurations"; values show what the engine uses (no "auto"); hovering a row works out what changing it does to
 // the DPS and shows it on the page (no tooltip).
@@ -211,6 +246,7 @@ static void checkConfigTab(QWidget& w, const std::function<void(bool, const QStr
     check(levelBox && levelBox->text() == "90" && !level->overridden(), "Config shows the enemy level the engine uses (90), not auto");
     if (showAll) showAll->setChecked(false);
     check(all > page->shownNames().size(), QString("Show all configurations adds the worked-out values (%1 rows)").arg(all));
+    checkPosition(w, check);
 }
 
 // UI test: the Dummy tab (owner, 2026-11-09). Nothing runs until Recount. Instant runs the whole run length at once;

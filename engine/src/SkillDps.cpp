@@ -57,7 +57,7 @@ bool isModelledStat(std::string_view stat) {
         "Damage", "HitDamage", "DamageTaken", "CritRating", "CritDamage", "CritHitDamage", "CritDamageTaken", "CastSpeed", "Speed",
         "Penetration", "ArmorPenetration", "DoubleDamageChance", "ExtraHitChance", "Intelligence", "Strength", "Dexterity", "SkillLevel",
         "ProjectileQuantity", "ProjectileSpeed", "SkillEffectDuration", "ConvertDamage", "CooldownRecoverySpeed", "SealedManaCompensation",
-        "AuraEffect", "CurseEffect", "FrostbiteEffect", "FrostbiteRating", "ColdInfiltrationEffect",
+        "AuraEffect", "CurseEffect", "HitKeepsCurses", "HitRemovesCurses", "SparkleIntervalCut", "SparkleFlightDuration", "SparkleStillChance", "FrostbiteEffect", "FrostbiteRating", "ColdInfiltrationEffect",
         "SpellAggressionEffect", "NightFeatherEffect", "SelvesEffect", "ParalysisEffect", "CrowdControlEffect", "AttackBlock", "SpellBlock", "MaxTangle", "TangleAttach", "FixedFervorRating", "WarcryMinEnemies", "WarcryEffect", "SpellBurstChargeOnCast", "HalveMaxSpellBurst", "CanActivateSpellBurst", "FinisherCanBurst", "BurstChainDamage", "EruptionHitsAdd", "FlyingHitDamage", "BladeIntervalAdd", "BladeIntervalCastSpeed", "BladeAgeDamage", "AtMaxExtraBlades", "AtMaxExtraBladeDamage", "FrozenVolleyCooldown", "StormAgeDamage", "SecondRingAtCharges", "BlazingExplosionDamage",
         "IllOmen", "IllOmenEfficiency", "IllOmenMinStacks", "IllOmenPerStack", "IllOmenExtraStackAt",
         "MaxSentryQuantity", "SentryLimit", "StalkerSource", "MaxStalkerStacks", "SpacetimeIllusion", "IllusionUnlimited", "CannotCastMainSkill", "IllusionCastFrequency", "IllusionFrequencyPerRecovery", "IllusionDamageFromCastSpeed", "IllusionDamagePerFrequency", "SpacetimeIllusionLimit", "SpacetimeIllusionDamage", "TwistedSpacetime", "TormentSource", "TurbulenceRecord", "TurbulenceRecordBonus", "Jumps", "LassoBolts", "SentryDemolisherInterval", "SentryUnbroken", "DetonationDamagePerChance", "MultistrikeInitialCount", "MultistrikeMaxCountChance", "MovementSpeedAttackDamageShare", "MovementSpeedMobilitySpeedShare", "MovementSpeedAttackSpeedShare", "MaxDamageToDot", "TriggeredSkillInterval", "MainSkillTriggerInterval", "ColdPulseInterval", "ColdPulseFrostbiteInterval", "ColdPulseFrostbite", "FrostbiteRatingCap", "FrostbiteRatingPerAffliction", "CondensedFrost", "BardSong", "TideEffect", "TideSource", "UnderseaBallad", "BardMinTwice", "ElectrifySource", "MaxElectrify", "FelineFigure", "FelineFigureNumbs", "FelineNumbedDuration", "FelineCharging", "FelineCanCrit", "NumbedOwnStacks", "ShadowNumbChance", "NumbedPerInterval", "HolyDomainSource", "ChargeCalling", "SelfDestructDamage", "FuelWarEvery", "IgnoreModuleCooldown", "MechanicalPartChance", "DesecrationOnBlessing", "SacrificialPawn", "MountainOfSins", "DepravityTrueDamage", "IncarnationLowLife", "EssentialSpeed", "DesperationStacks", "NoGuardSource", "NoGuardEffect", "NoGuardEffectSelf", "MurderousIntentRegen", "MurderousIntentRestoration", "NumbedFromAgility", "NumbedPerFocus", "ConsumesNumbed", "FelineCritNumbed", "CondensedFrostEffect", "InflictWeaken", "InflictSlow", "InflictBlind", "InflictTaunt", "DormantEntanglement", "TangleOnMinions", "LosesFervor", "MinionAilmentBase", "MinionAilmentChance", "EnemyArmor", "DeemEnemyLowLife", "NonFullLifeIsLow", "SpellTangle", "MainStatDamageRatio", "BarrageWaveDamage", "BarrageExtraWaves", "BarrageBaseWaves", "BarrageTotalWaves", "NoBarrageWaveBonus", "DropSpeedFromCastSpeed", "BarrageWavesTogether", "BarrageAllLastWave", "EruptionInterval", "EruptedFireBombs", "EruptionNoCastSpeed", "BlitzInterval", "BlitzDuration", "ShotgunWhileBlitz", "ProjectilesPerMultistrikeCount", "ProjectilesPerMultistrikeCountMax", "MultistrikeBuffDamage", "MultistrikeBuffAttackSpeed", "NoCastingAction", "DebuffsTakeEmpowerEffect", "SkillCooldownSet", "SkillCooldownAdd", "AttackSpeedFixed", "MaxAfflictionDotDamage", "MaxAfflictionResistanceCut", "FollowerReapSource", "ProjectileQuantityCap", "MagusDoubleCastChance", "MagusTripleCastChance", "MagusCastingCritDamage", "CritRetrigger", "CritDoublesProjectiles", "DoubleDamageDoublesProjectiles", "HaresAgilityStacks", "FinisherMaxMultistrike", "SweepingFuryRing", "MiraculousGain", "WarcryDurationPerEnemy", "LifeConsumedPerCast", "LifeConsumedPerSecond", "ManaConsumedPerCast", "TormentOnReap", "TormentEffect", "BlurRatingPerSecond", "FixedBlurRating", "DoubleMaxWarcryStacks", "ErosionToDeterioration", "FocusSpeedMovementSpeedShare", "MovementSpeed", "SkillBuffMaxStacksBonus", "BaseProjectileQuantity", "SentriesPerCast", "SentryCastFrequency", "CastSpeedToSentryFrequency",
@@ -246,6 +246,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     projectileHits();   // Projectiles.cpp
     bladeStay();   // Projectiles.cpp
     stormAge();   // Projectiles.cpp
+    sparkleHits();   // Projectiles.cpp
     if (s.projectiles.forkRollMax > 0.0) moonblades();   // Projectiles.cpp
     if (s.biteThreshold > 0.0 && s.spellParts.size() >= 2) houndsFangs();   // Projectiles.cpp
     castWaves();   // Channelling.cpp
@@ -436,6 +437,9 @@ BuildState withoutCurses(const BuildState& build, const std::vector<std::string>
     auto isDropped = [&](const std::string& c) { return std::ranges::find(dropped, c) != dropped.end(); };
     std::erase_if(trial.curses, isDropped);
     std::erase_if(trial.installedCurses, isDropped);
+    // The count the build set ("for every Curse on the enemy") follows; one set in the Config stays.
+    if (const auto count = build.config.var("curses on enemy"); count && *count == static_cast<double>(build.curses.size()))
+        trial.config.vars["curses on enemy"] = static_cast<double>(trial.curses.size());
     return trial;
 }
 
@@ -717,12 +721,18 @@ TOB_NOINLINE std::optional<SkillDpsResult> curseUptime(const BuildState& build) 
         if (t.duration <= 0.0) continue;
         const double cooldown = t.cooldown / ((1.0 + build.mods.sum(ModType::Increased, {"CooldownRecoverySpeed"}, curseCtx) / 100.0) *
                                               build.mods.more({"CooldownRecoverySpeed"}, curseCtx));
-        const double lasts = t.duration *
+        double lasts = t.duration *
                              (1.0 + build.mods.sum(ModType::Increased, {"SkillEffectDuration", "CurseDuration"}, curseCtx) / 100.0) *
                              build.mods.more({"SkillEffectDuration", "CurseDuration"}, curseCtx);
         BuildState on = build;
         on.config.flags[done] = true;
         SkillDpsResult r = calculateMainOnly(on);
+        // Shackles of Malice (owner, 2026-12-09): each cast's explosion takes the Curse off, so it lasts no longer than
+        // until the next cast. ASSUMED: the explosion that removes a Curse still has its effect.
+        const EvalContext mainCtx{build.main.tags, 0, &build.config, build.main.name, nullptr};
+        const bool stripped = build.mods.sum(ModType::Flag, {"HitRemovesCurses"}, mainCtx) > 0.0 &&
+                              build.mods.sum(ModType::Flag, {"HitKeepsCurses"}, mainCtx) <= 0.0;
+        if (stripped && r.castsPerSecond > 0.0) lasts = std::min(lasts, 1.0 / (r.castsPerSecond * r.tangles));
         double renewed = 0.0;
         std::string how;
         if (prepare > 0.0) {

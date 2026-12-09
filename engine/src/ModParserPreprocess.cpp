@@ -97,6 +97,15 @@ std::vector<std::pair<Re, std::string>> followerGearAndSentryRewrites() {
          "crimson shade summoning ratio $1"},
         {re(R"(^max crimson shade quantity is (\d+) ?\. ([+-]?[\d.]+)% additional damage for the terra cast by crimson shade$)"),
          "crimson shades: $1 at most, $2% additional damage"},
+        // Shackles of Malice (owner, 2026-12-09): its explosion's damage per Curse on the dummy, the explosion taking the
+        // Curses off, and Spite's and Vendetta's lines.
+        {re(R"(^for every 1 curse effect inflicted on the enemy hit by the chain, the explosion \+?([\d.]+)% additional hit damage(?: \(multiplies\))?\.?$)"),
+         "malice explosion $1% per curse on the enemy"},
+        {re(R"(^when the chain hits and explodes, the explosion deals \+?([\d.]+)% additional hit damage(?: \(multiplies\))? for every curse affecting you$)"),
+         "malice explosion $1% per curse on you"},
+        {re(R"(^the explosion removes all curse effects from the enemy hit by the chain\.?$)"), "malice explosion removes curses"},
+        {re(R"(^(?:the supported skill's )?explosions no longer remove curse and (?:the supported skill )?has the shotgun effect with a coefficient of [\d.]+%$)"),
+         "malice explosion keeps curses"},
         // Path of Flames: Raging Boil (owner, 2026-12-08): in a real fight its stacks sit at max.
         {re(R"(^\+?([\d.]+)% additional damage (?:for the supported skill )?for [\d.]+ ?s when passing by an elite while channeling(?: the supported skill)?\. stacks up to (\d+) times?$)"),
          "raging boil damage $1% at most $2"},

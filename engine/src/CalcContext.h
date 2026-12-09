@@ -569,6 +569,7 @@ struct CalcContext {
     void projectileHits();
     void bladeStay();
     void stormAge();
+    void sparkleHits();
     double recalledPasses();
     void forkingThunder();
     void moonblades();

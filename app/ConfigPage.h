@@ -29,6 +29,7 @@ class QToolButton;
 class QTimer;
 class QVBoxLayout;
 class ConfigColumns;
+class PositionBox;
 
 // One option of the Config tab: its label (right-aligned), an Off / On pair or a number box with - and +, a reset
 // that drops the build's own setting, and what hovering it would do to the DPS (worked out in the background).
@@ -90,6 +91,7 @@ public:
     // For the window check: the Config names shown, and the Custom modifiers box.
     std::vector<std::string> shownNames() const;
     QPlainTextEdit* extraLines() const { return extraLines_; }
+    PositionBox* positionBox() const { return positionBox_; }
     bool relevanceBusy() const { return relevanceBusy_; }   // a pass is running or waiting to be applied
     // The Parsed lines column: one "line | what the parser makes of it | DPS change" per Custom modifier line, and
     // whether its DPS figures are still being worked out.
@@ -125,6 +127,7 @@ private:
     void applyFilter();
     void setOption(const std::string& name, const ConfigEntry& entry, std::optional<double> value);
     nlohmann::json withOption(const std::string& name, const ConfigEntry& entry, std::optional<double> value) const;
+    void showPosition();   // the Position box from the build and the last pass
     void rowHovered(ConfigRow* row, bool in);
     void startHoverJob();
     void showHover();
@@ -145,6 +148,7 @@ private:
     ConfigColumns* columns_ = nullptr;
     std::map<ConfigGroup, QFrame*> boxes_;
     std::vector<ConfigRow*> rows_;
+    PositionBox* positionBox_ = nullptr;
     QFrame* extraBox_ = nullptr;
     QVBoxLayout* parsedRows_ = nullptr;   // in Custom modifiers: each line, what it parses to, the DPS it gives
     QPlainTextEdit* extraLines_ = nullptr;

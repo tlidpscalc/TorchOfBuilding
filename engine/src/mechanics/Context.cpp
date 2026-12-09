@@ -35,6 +35,11 @@ void CalcContext::situationDefaults() {
         cfg.flags["not nearby the enemy"] = false;
         cfg.flags["not in proximity of the enemy"] = false;
     }
+    // A distance set (the Config tab's Position box, owner 2026-12-09) says both, unless their own switches do.
+    if (const auto metres = build.config.var("metres from the dummy")) {
+        for (const auto& [flag, reach] : {std::pair{"not nearby the enemy", 6.0}, {"not in proximity of the enemy", 4.0}})
+            if (!cfg.flags.contains(flag)) cfg.flags[flag] = *metres > reach + 1e-9;
+    }
     if (cfg.flag("not nearby the enemy")) cfg.flags["not in proximity of the enemy"] = true;
     if (!cfg.var("enemies nearby"))
         cfg.vars["enemies nearby"] = cfg.flag("not nearby the enemy") ? 0.0 : *cfg.var("enemy count");

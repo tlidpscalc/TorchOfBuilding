@@ -30,6 +30,12 @@ const std::vector<Re>& inertPatterns() {
         // Lightning Shot: Crossed Lightning's extra bolts do nothing on the dummy (owner, 2026-12-08).
         re(R"(^lightning shot bolts by dexterity$)"),
         re(R"(^whirlwind blade circling speed$)"),
+        // Sparkle's card: its hits on the dummy are counted (CalcContext::sparkleHits).
+        re(R"(^projectiles hit once every [\d.]+ ?s$)"),
+        // Magnetic Field's Chain Lightning deals 1-2 damage whatever is added (owner, 2026-12-09): nothing.
+        re(R"(^(?:the supported skill's )?projectiles release \d+ chain lightning every [\d.]+ ?s, hitting the farthest enemy within )"),
+        re(R"(^chain lightning deals 1-5 spell lightning damage\.?$)"),
+        re(R"(^-[\d.]+ ?s chain lightning release interval(?: for the supported skill)?'s projectiles$)"),
         // Path of Flames: Raging Boil's interval per Elite; Blazing Bullet: Fiery Blast's debuff itself (its damage line
         // counts the stacks): nothing more on the dummy (owner, 2026-12-08).
         re(R"(^the effect has a [\d.]+ ?s interval against the same target\. the interval refreshes immediately when you are [\d.]+ ?m away from the target$)"),

@@ -108,6 +108,8 @@ add_library(tob_app_main OBJECT
     ConfigCatalog.cpp
     ConfigPage.h
     ConfigPage.cpp
+    PositionBox.h
+    PositionBox.cpp
     DefenceGlance.h
     DefenceGlance.cpp
     DummyPage.h

@@ -30,6 +30,7 @@ const Row kRows[] = {
     {"whirlwind blade shotgun bug", "Whirlwind Blade Shotgun bug (every blade falls off)", G::General, K::Flag},
     {"whirlwind blade flying time", "Whirlwind Blade flight to the dummy (s)", G::General, K::Number},
     {"chilling spike large blades hitting", "Chilling Spike large blades hitting the dummy", G::General, K::Count},
+    {"sparkle hits a cast", "Sparkle hits a cast", G::General, K::Count},
     {"afterwave second voltage share", "Afterwave second Voltage's share of one (0-1)", G::General, K::Number},
     {"cast spread frames", "Frames between Tangle casts", G::General, K::Count, true},
 
@@ -125,6 +126,7 @@ const Row kRows[] = {
     // Debuffs on the enemy
     {"cursed", "Enemy is Cursed", G::Debuffs, K::Flag},
     {"curses on enemy", "Curses on the enemy", G::Debuffs, K::Count},
+    {"curses affecting you", "Curses affecting you", G::Debuffs, K::Count},
     {"numbed", "Enemy is Numbed", G::Debuffs, K::Flag},
     {"numbed stacks", "Numbed stacks", G::Debuffs, K::Count},
     {"ignited", "Enemy is Ignited", G::Debuffs, K::Flag},

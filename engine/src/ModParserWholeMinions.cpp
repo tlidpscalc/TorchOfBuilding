@@ -1238,6 +1238,39 @@ TOB_NOINLINE void addQuickSupportRules2(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
+    // Shackles of Malice (owner, 2026-12-09): on a Cursed target the explosion hits instead of the chain, for the same base,
+    // more for each Curse on the dummy; Spite: for each Curse on you too (Config "curses affecting you", 0 by default).
+    r.push_back(Rule{re(R"(^malice explosion ([\d.]+)% per curse on (the enemy|you)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("HitDamage", ModType::Additional, std::stod(m[1].str()));
+                         mod.per = PerStat{.var = m[2].str() == "you" ? "curses affecting you" : "curses on enemy", .multiplies = true};
+                         mod.conditions.push_back({"cursed"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // The explosion takes the Curses off the dummy, so one counts only on casts it has come back for (curseUptime,
+    // SkillDps.cpp); Vendetta keeps them. Vendetta's Shotgun Effect needs several targets (owner).
+    r.push_back(Rule{re(R"(^malice explosion (removes|keeps) curses$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make(m[1].str() == "keeps" ? "HitKeepsCurses" : "HitRemovesCurses", ModType::Flag, 1.0));
+                         return true;
+                     }});
+    // Sparkle: Strobe and Static Electricity (CalcContext::sparkleHits).
+    r.push_back(Rule{re(R"(^-([\d.]+) ?s damage interval(?: for the supported skill)?'s projectiles$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("SparkleIntervalCut", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^([+-][\d.]+)% projectile flight duration(?: for the supported skill)?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("SparkleFlightDuration", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^when a projectile(?: of the supported skill)? vanishes, \+?([\d.]+)% chance to generate a stationary projectile where the projectile vanished(?:\. the new projectile will not trigger this effect again)?\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("SparkleStillChance", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // Path of Flames: Raging Boil: +X% additional damage a stack, at its max unless Config "raging boil stacks".
     r.push_back(Rule{re(R"(^raging boil damage ([\d.]+)% at most (\d+)$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {

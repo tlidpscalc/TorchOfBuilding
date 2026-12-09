@@ -1,5 +1,6 @@
 #include "ConfigPage.h"
 
+#include "PositionBox.h"
 #include "Theme.h"
 
 #include "tob/Build.h"
@@ -87,6 +88,8 @@ private:
 };
 
 namespace {
+
+constexpr const char* kPositionVar = "metres from the dummy";   // the Position box's, in place of a row
 
 // The enemy's resistance and armor mitigation (build "config"."enemy"), as rows of the Enemy box.
 struct EnemySetting {
@@ -451,6 +454,27 @@ ConfigPage::ConfigPage(QWidget* parent) : QWidget(parent) {
     contentLayout->setContentsMargins(0, 0, 0, 0);
     contentLayout->setSpacing(0);
     contentLayout->addWidget(columns_);
+    // Where you stand around the dummy (owner, 2026-12-09).
+    auto* positionBand = new QHBoxLayout;
+    positionBand->setContentsMargins(12, 0, 12, 12);
+    contentLayout->addLayout(positionBand);
+    positionBox_ = new PositionBox(content);
+    positionBox_->setFixedWidth(2 * ConfigColumns::kColumnWidth + ConfigColumns::kGap);
+    positionBand->addWidget(positionBox_, 0, Qt::AlignTop);
+    positionBand->addStretch(1);
+    connect(positionBox_, &PositionBox::edited, this, [this](const std::optional<PlayerPosition>& p) {
+        if (!build_) return;
+        nlohmann::json& cfg = (*build_)["config"];
+        if (!cfg.is_object()) cfg = nlohmann::json::object();
+        if (p) {
+            cfg["vars"][kPositionVar] = p->metres;
+            cfg["position_angle"] = std::round(p->angle);
+        } else {
+            if (cfg.contains("vars")) cfg["vars"].erase(kPositionVar);
+            cfg.erase("position_angle");
+        }
+        emit changed(false);
+    });
     auto* band = new QHBoxLayout;
     band->setContentsMargins(12, 0, 12, 12);
     band->setSpacing(ConfigColumns::kGap);
@@ -615,6 +639,7 @@ std::vector<ConfigPage::Option> ConfigPage::options(const BuildState& state, con
 // change the DPS (owner, 2026-11-11), the ones the build sets itself, the enemy's resistance and armor, and the rows
 // not tested yet. A row that comes to matter after an edit shows again once the next pass finds it.
 std::vector<ConfigPage::Option> ConfigPage::shownOptions(std::vector<Option> all) const {
+    std::erase_if(all, [](const Option& o) { return o.name == kPositionVar; });
     if (showAll_) return all;
     std::erase_if(all, [this](const Option& o) {
         if (o.entry.advanced) return true;
@@ -623,6 +648,22 @@ std::vector<ConfigPage::Option> ConfigPage::shownOptions(std::vector<Option> all
         return tested != matters_.end() && !tested->second;
     });
     return all;
+}
+
+void ConfigPage::showPosition() {
+    std::optional<PlayerPosition> set;
+    if (build_) {
+        const nlohmann::json cfg = build_->value("config", nlohmann::json::object());
+        const nlohmann::json vars = cfg.value("vars", nlohmann::json::object());
+        if (vars.contains(kPositionVar) && vars[kPositionVar].is_number()) {
+            set = PlayerPosition{vars[kPositionVar].get<double>()};
+            if (cfg.contains("position_angle") && cfg["position_angle"].is_number()) set->angle = cfg["position_angle"].get<double>();
+        }
+    }
+    const auto assumed = used_.find(kPositionVar);
+    const auto tested = matters_.find(kPositionVar);
+    positionBox_->show(set, assumed != used_.end() ? assumed->second : PlayerPosition{}.metres,
+                       tested != matters_.end() ? std::optional(tested->second) : std::nullopt);
 }
 
 void ConfigPage::showOptions(const std::vector<Option>& list) {
@@ -661,6 +702,7 @@ void ConfigPage::refresh(const BuildState& state, const std::set<std::string>& r
         buildKey_ = key;
     }
     showOptions(shownOptions(all));
+    showPosition();
     if (hoverRow_) showHover();
     if (changedBuild || (!relevanceBusy_ && matters_.empty())) startRelevancePass(all);
     if (changedBuild || lineGain_.empty()) startLinesJob();
@@ -704,6 +746,7 @@ void ConfigPage::applyFilter() {
     }
     const bool extra = text.isEmpty() || QString("custom modifiers").contains(text, Qt::CaseInsensitive);
     extraBox_->setVisible(extra);
+    positionBox_->setVisible(text.isEmpty() || QString("position distance to the dummy (m)").contains(text, Qt::CaseInsensitive));
     columns_->setBoxes(std::move(boxes));
 }
 
@@ -990,6 +1033,7 @@ void ConfigPage::applyRelevance() {
     relevancePending_ = false;
     relevanceTimer_->stop();
     relevanceBusy_ = false;
+    showPosition();
     if (state_) showOptions(shownOptions(options(*state_, reads_, used_)));
     emit relevanceSettled();
 }

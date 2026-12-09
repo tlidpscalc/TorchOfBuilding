@@ -1,6 +1,34 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.12.8-alpha
+------------
+Config
+- A Position map shows the dummy with its 4 m and 6 m rings: place yourself on it, and the distance also sets
+  Nearby and Proximity.
+
+Skills
+- Sparkle's hits a cast come from where you stand and its Projectile Speed, with Static Electricity, Strobe and
+  Magnetic Field on top.
+- Shackles of Malice: on a Cursed enemy its explosion hits instead of the chain, scales with the Curses and takes
+  them off, unless Vendetta keeps them.
+
+Calculation
+- "Adds X% of Physical Damage as ..." reads the Physical before conversion, so it adds on top of a full conversion
+  (Physical to Fire shows its real gain).
+- "The skill cost is fixed at N" (Archmage's Hands) and "When Minions deal damage, inflicts Cold Infiltration"
+  (also Fire and Lightning) are read.
+- Thea's God's Boon counts every buff, not only the first, and Prophecy of Purity adds a second copy of its buffs.
+- "Additional damage for Main-Hand Weapons" counts on the weapon itself.
+- Archery Bond's fixed Projectile Quantity takes no Empower Effect, and is averaged when it is up part of the time.
+- Attack Sentries and Empower Sentries count as Sentries near the enemy.
+- Clockwork Core no longer tangles True Flame Immolation.
+- God of Might's Dirge and Silent Avowal's Block Ratio are read.
+- A damage line the app can't read is reported, not passed over as having no effect.
+
+Skill cards
+- A minion canvas support's card no longer lists its star bonus twice.
+
 0.12.7-alpha
 ------------
 Hero tab

@@ -328,7 +328,7 @@ PositionBox::PositionBox(QWidget* parent) : QFrame(parent) {
     zoom->addStretch(1);
     side->addLayout(zoom);
     side->addStretch(1);
-    setRange(kRanges[2]);
+    setRange(kRanges[0]);   // 10 m to start (owner, 2026-12-09); show() zooms out for a player further away
 
     connect(map_, &PositionMap::moved, this, [this](const PlayerPosition& p) { describe(p, true); });
     connect(map_, &PositionMap::placed, this, [this](const PlayerPosition& p) { emit edited(p); });

@@ -245,12 +245,14 @@ void CalcContext::movementAndStacks() {
     stalkerStacks = stalker ? kStalkerBaseStacks + base("MaxStalkerStacks") : 0.0;
     if (!cfg.var("stalker stacks")) cfg.vars["stalker stacks"] = stalkerStacks;
     // "30% of the bonuses to Focus Speed is also applied to Movement Speed, up to +50%": increased Movement Speed.
+    std::vector<Mod> focusMove;
     for (const Mod& m : db.mods()) {
         if (m.stat != "FocusSpeedMovementSpeedShare" || !db.applies(m, ctx)) continue;
-        db.add(builtin("MovementSpeed", ModType::Increased,
-                       std::min(std::stod(m.group), m.value / 100.0 * db.sum(ModType::Increased, {"FocusSpeed"}, ctx)),
-                       "Focus Speed"));
+        focusMove.push_back(builtin("MovementSpeed", ModType::Increased,
+                                    std::min(std::stod(m.group), m.value / 100.0 * db.sum(ModType::Increased, {"FocusSpeed"}, ctx)),
+                                    "Focus Speed"));
     }
+    db.add(focusMove);
     // The sheet's Movement Speed bonus, increased and additional together (Interest, Cat Dive; owner, 2026-10-30).
     movementSpeed =
         ((1.0 + db.sum(ModType::Increased, {"MovementSpeed"}, ctx) / 100.0) * db.more({"MovementSpeed"}, ctx) - 1.0) * 100.0;

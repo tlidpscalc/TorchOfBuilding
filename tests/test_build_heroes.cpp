@@ -1364,10 +1364,13 @@ TEST_CASE("Youga's Spacetime Illusion: extra casts of the main Spell") {
                                    "Damage, up to 300%.";
     CHECK(run({kOwn, "+100% Cast Speed", kQuick}).dps == Approx(quick.dps * (4.0 + 1.7 / 1.5) / 4.0));
     // Eeeendless Mana: the Illusion casts as fast as you do, +1.6% additional damage for every +4% Cast Frequency.
-    CHECK(run({kOwn, "+60% Spacetime Illusion Cast Frequency", "Seals 25% Max Mana. Spacetime Illusion no longer has "
-                                                               "Cast Frequency limitations",
-               "1.6% additional Spacetime Illusion Damage for every +4% Spacetime Illusion Cast Frequency"})
+    constexpr const char* kUnlimited = "Seals 25% Max Mana. Spacetime Illusion no longer has Cast Frequency limitations";
+    constexpr const char* kEndless = "1.6% additional Spacetime Illusion Damage for every +4% Spacetime Illusion Cast Frequency";
+    CHECK(run({kOwn, "+60% Spacetime Illusion Cast Frequency", kUnlimited, kEndless})
               .dps == Approx(plain.dps * (2.0 + 2.0 * 1.24) / 2.0));
+    // Make it Quick and Eeeendless Mana together: both Illusion damage bonuses apply (1.7 x 1.24).
+    CHECK(run({kOwn, "+100% Cast Speed", "+60% Spacetime Illusion Cast Frequency", kUnlimited, kQuick, kEndless})
+              .dps == Approx(quick.dps * (4.0 + 4.0 * 1.7 * 1.24) / 4.0));
 }
 
 TEST_CASE("Youga's Spacetime Elapse: Turbulence from recorded Damage Over Time") {

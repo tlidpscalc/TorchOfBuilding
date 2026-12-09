@@ -242,12 +242,14 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
         const double demand = perCast * castsPerSecond.value_or(0.0);
         const double share = regular <= 0.0 ? 0.0 : (demand <= 0.0 || rate >= demand) ? 1.0 : rate / demand;
         if (!configured && share < 1.0) regular = 0.0;
+        std::vector<Mod> added;
         for (const Mod& m : db.mods()) {
             if (m.stat != "BlessingCastBonus" || !m.group.starts_with(t + "|") || !db.applies(m, ctx)) continue;
             Mod bonus = builtin("Damage", ModType::Additional, m.value * share, m.source);
             bonus.damageTypes = m.damageTypes;
-            db.add(bonus);
+            added.push_back(std::move(bonus));
         }
+        db.add(added);
         r.breakdown.add("Buffs", std::format("{} Blessing spent per cast: {:.2f} stacks/s gained against {:.2f} needed, "
                                              "{:.0f}% of casts get the bonus", t, rate, demand, share * 100.0));
     }
@@ -280,23 +282,28 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
         flag[0] = static_cast<char>(std::tolower(static_cast<unsigned char>(flag[0])));
         cfg.flags.try_emplace(flag, true);
     }
-    for (const Mod& m : db.mods()) {
-        if (m.stat != "BlessingPeriodicConsume" || !m.group.starts_with(t + "|") || !db.applies(m, ctx)) continue;
-        const double period = std::stod(m.group.substr(t.size() + 1));
-        const double taken = configured ? regular : std::min(regular, rate * period);
-        db.add(builtin("Damage", ModType::Additional, m.value * taken, m.source));
-        if (!configured && regular > 0.0) {
-            const double fill = regular / rate;   // 0 when the rate is unbounded
-            regular = fill < period ? regular * (1.0 - fill / (2.0 * period)) : rate * period / 2.0;
+    {
+        std::vector<Mod> added;
+        for (const Mod& m : db.mods()) {
+            if (m.stat != "BlessingPeriodicConsume" || !m.group.starts_with(t + "|") || !db.applies(m, ctx)) continue;
+            const double period = std::stod(m.group.substr(t.size() + 1));
+            const double taken = configured ? regular : std::min(regular, rate * period);
+            added.push_back(builtin("Damage", ModType::Additional, m.value * taken, m.source));
+            if (!configured && regular > 0.0) {
+                const double fill = regular / rate;   // 0 when the rate is unbounded
+                regular = fill < period ? regular * (1.0 - fill / (2.0 * period)) : rate * period / 2.0;
+            }
+            r.breakdown.add("Buffs", std::format("{} Blessing taken every {:g} s: {:.2f} stacks ({:.2f}/s gained), "
+                                                 "{:.2f} held on average", t, period, taken, rate, regular));
         }
-        r.breakdown.add("Buffs", std::format("{} Blessing taken every {:g} s: {:.2f} stacks ({:.2f}/s gained), "
-                                             "{:.2f} held on average", t, period, taken, rate, regular));
+        db.add(added);
     }
     if (t == "Focus" && base("GodsBoon") > 0.0 && regular > 0.0) {
         const double cooldown = base("GodsBoon") / std::max(0.01, db.more({"GodsBoonRecovery"}, ctx) * characterRecovery);
         const double refill = regular / rate;   // 0 when the rate is unbounded
         const double period = std::max(cooldown, refill);
         const double consumed = regular;
+        std::vector<Mod> added;
         for (const Mod& m : db.mods()) {
             if (m.stat != "GodsBoonBuff" || !db.applies(m, ctx)) continue;
             std::vector<std::string> f;
@@ -307,8 +314,9 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
             }
             const double uptime = std::min(1.0, characterDuration(std::stod(f[2])) / period);
             const double stacks = f[1] == "max" ? 1.0 : std::min(consumed, std::stod(f[3]) + base("GodsBoonExtraStacks"));
-            db.add(builtin(f[0], f[0] == "Damage" ? ModType::Additional : ModType::Base, m.value * stacks * uptime, m.source));
+            added.push_back(builtin(f[0], f[0] == "Damage" ? ModType::Additional : ModType::Base, m.value * stacks * uptime, m.source));
         }
+        db.add(added);
         if (!configured) regular *= 1.0 - refill / (2.0 * period);
         r.breakdown.add("Buffs", std::format("God's Boon: every {:.2f} s (cooldown {:.2f} s, Focus refills in {:.2f} s), "
                                              "{:g} stacks consumed, buffs up {:.0f}% of the time", period, cooldown, refill,
@@ -346,6 +354,7 @@ void CalcContext::spendBonuses(const std::string& t, double rate, double spentPe
     const double kept = configured ? (regular >= 1.0 ? 1.0 : 0.0) : (demand <= 0.0 || rate >= demand) ? 1.0 : rate / demand;
     const double share = std::min(1.0, spentPerCast) * kept;   // of casts that spend a stack
     blessingSpends += demand * kept;
+    std::vector<Mod> added;
     for (const Mod& m : db.mods()) {
         if (m.stat != "BlessingSpendBonus" || !m.group.starts_with(t + "|") || !db.applies(m, ctx)) continue;
         const std::string rest = m.group.substr(t.size() + 1);
@@ -354,8 +363,9 @@ void CalcContext::spendBonuses(const std::string& t, double rate, double spentPe
         const double value = m.value * (scale == "multistrike chance" ? base("MultistrikeChance") : 1.0) * share;
         Mod bonus = builtin(stat, ModType::Increased, value, m.source);
         bonus.requiredTags = m.requiredTags;
-        db.add(bonus);
+        added.push_back(std::move(bonus));
     }
+    db.add(added);
     r.breakdown.add("Buffs", std::format("{} Blessing spent by {:.0f}% of casts ({:.2f} stacks/s gained, {:.2f} wanted)", t,
                                          share * 100.0, rate, demand));
 }
@@ -364,15 +374,17 @@ void CalcContext::spendBonuses(const std::string& t, double rate, double spentPe
 // Hit Damage Very Lucky for the next 4s": Very Lucky while a stack is there every period, so the share of periods the
 // gain brings one (all of them at max stacks on the dummy). ASSUMED: the stack is taken at once when one is gained.
 void CalcContext::veryLuckySpend(const std::string& t, double rate, double regular, bool configured) {
+    std::vector<Mod> added;
     for (const Mod& m : db.mods()) {
         if (m.stat != "BlessingVeryLucky" || m.group != t || !db.applies(m, ctx) || !db.flag("LuckyDamage", ctx)) continue;
         const double period = m.value;
         const double uptime = configured ? (regular >= 1.0 ? 1.0 : 0.0) : regular > 0.0 || rate >= kUnbounded ? 1.0 : std::min(1.0, rate * period);
-        if (uptime > 0.0) db.add(builtin("VeryLuckyDamage", ModType::Flag, uptime >= 1.0 ? 1.0 : uptime, m.source));
+        if (uptime > 0.0) added.push_back(builtin("VeryLuckyDamage", ModType::Flag, uptime >= 1.0 ? 1.0 : uptime, m.source));
         blessingSpends += uptime / period;
         r.breakdown.add("Buffs", std::format("{} Blessing spent every {:g} s for Very Lucky Hit Damage, up {:.0f}% of the time", t,
                                              period, uptime * 100.0));
     }
+    db.add(added);
 }
 
 // Bladerunner (Prophecy of Revelation; owner, 2026-11-10): "+6% additional Attack Speed for 4s upon reaching Max Multistrike
@@ -382,16 +394,17 @@ void CalcContext::veryLuckySpend(const std::string& t, double rate, double regul
 void CalcContext::multistrikeMaxSpeed() {
     const double chance = chainChance();
     if (chance <= 0.0) return;
+    std::vector<Mod> added;
     for (const Mod& m : db.mods()) {
         if (m.stat != "MultistrikeMaxSpeed" || !db.applies(m, ctx)) continue;
         const double duration = characterDuration(std::stod(m.group));
         const double chain = castsPerSecond && *castsPerSecond > 0.0 ? (1.0 + chance) / *castsPerSecond : 0.0;
         const double uptime = chain > 0.0 ? std::min(1.0, duration / chain) : 1.0;
-        Mod speed = builtin("AttackSpeed", ModType::Additional, m.value * uptime, m.source);
-        db.add(speed);
+        added.push_back(builtin("AttackSpeed", ModType::Additional, m.value * uptime, m.source));
         r.breakdown.add("Buffs", std::format("At Max Multistrike Count: +{:g}% additional Attack Speed for {:.2f} s, a chain every "
                                              "{:.2f} s, up {:.0f}% of the time", m.value, duration, chain, uptime * 100.0));
     }
+    db.add(added);
 }
 
 // Desecration (owner, 2026-11-10; docs/review/thea-traits-questions.md 1-6): held at its max (Config "desecration

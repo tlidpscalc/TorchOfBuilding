@@ -40,6 +40,7 @@ void CalcContext::damageTypesDealt() {
 // Dexterity, and Intelligence. (Up to 80%. If the lowest attributes are tied, the bonuses from each tied attribute
 // multiply with one another)": whole steps of the lowest one, capped, once per attribute tied for lowest.
 void CalcContext::lowestAttributeDirge() {
+    std::vector<Mod> added;
     for (const Mod& m : db.mods()) {
         if (m.stat != "LowestAttributeDamage" || !db.applies(m, ctx)) continue;
         const auto bar = m.group.find('|');
@@ -48,9 +49,10 @@ void CalcContext::lowestAttributeDirge() {
         const double lowest = std::min({str, dex, intel});
         const int tied = (str == lowest) + (dex == lowest) + (intel == lowest);
         const double bonus = std::min(cap, m.value * std::floor(std::max(0.0, lowest) / per));
-        db.add(builtin("Damage", ModType::Additional, (std::pow(1.0 + bonus / 100.0, tied) - 1.0) * 100.0,
-                       std::format("{} (lowest attribute {:.0f}, {} tied)", m.source, lowest, tied)));
+        added.push_back(builtin("Damage", ModType::Additional, (std::pow(1.0 + bonus / 100.0, tied) - 1.0) * 100.0,
+                                std::format("{} (lowest attribute {:.0f}, {} tied)", m.source, lowest, tied)));
     }
+    db.add(added);
 }
 
 } // namespace tob::calc

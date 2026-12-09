@@ -1079,6 +1079,10 @@ TEST_CASE("Thea and Blessing gear: God's Boon, Divine Realm, Desecration, Banque
     CHECK(skillWith("Test Bolt", {focusOnHit, boon, perStack}).hitDps < focus * (1.0 + 0.44 * 2.0 / 3.0) + 1e-6 * focus);
     CHECK(skillWith("Test Bolt", {focusOnHit, boon, atMax}).hitDps / skillWith("Test Bolt", {focusOnHit, boon}).hitDps ==
           Approx(1.0 + 0.52 * 2.0 / 3.0));
+    // Multiple God's Boon buffs together must both apply without invalidating the ModDB iterator.
+    CHECK(skillWith("Test Bolt", {focusOnHit, boon, perStack, atMax}).hitDps /
+              skillWith("Test Bolt", {focusOnHit, boon, perStack}).hitDps ==
+          Approx(1.0 + 0.52 * 2.0 / 3.0));
     // +50% additional Cooldown Recovery Speed: every 10 s, always up.
     CHECK(skillWith("Test Bolt", {focusOnHit, boon, atMax, "+50% additional Cooldown Recovery Speed for God's Boon"}).hitDps /
               skillWith("Test Bolt", {focusOnHit, boon, "+50% additional Cooldown Recovery Speed for God's Boon"}).hitDps ==

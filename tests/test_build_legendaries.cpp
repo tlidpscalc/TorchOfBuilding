@@ -1026,6 +1026,16 @@ TEST_CASE("Legendary rulings of 2026-11-06: gear with a turn, a limit or a cost"
     CHECK(skillWith("Test Spark", {mana}, {{"mana consumed recently", 500}}).hitDps == Approx(sparks.hitDps * 1.3));
     CHECK(skillWith("Test Spark", {mana}, {{"mana consumed recently", 100000}}).hitDps == Approx(sparks.hitDps * 3.16));
     CHECK(skillWith("Test Spark", {mana, "+100 Skill Cost", "[Arcane] Converts 100% of Mana Cost to Life Cost"}).hitDps == Approx(sparks.hitDps));
+    // Archmage's Hands (owner, 2026-12-09): "The skill cost is fixed at N" replaces the cost and its cost lines; "Consumes X% of
+    // current Mana" still comes on top.
+    REQUIRE(parseModLine("The skill cost is fixed at 21").ok);
+    CHECK(parseModLine("The skill cost is fixed at 21").mods.at(0).stat == "SkillCostFixed");
+    const double fixed = 1.0 + 0.06 * 21.0 * 4.0 * sparks.castsPerSecond / 100.0;
+    CHECK(skillWith("Test Spark", {mana, "The skill cost is fixed at 21"}).hitDps == Approx(sparks.hitDps * fixed));
+    CHECK(skillWith("Test Spark", {mana, "The skill cost is fixed at 21", "+1000 Skill Cost", "+100% Skill Cost"}).hitDps ==
+          Approx(sparks.hitDps * fixed));
+    CHECK(skillWith("Test Spark", {mana, "The skill cost is fixed at 21", "[Arcane] Converts 100% of Mana Cost to Life Cost"}).hitDps ==
+          Approx(sparks.hitDps));
     const char* tyrant = "+5% Critical Strike Rating and Critical Strike Damage for every 900 Mana consumed recently";
     CHECK(skillWith("Test Spark", {tyrant}, {{"mana consumed recently", 1800}}).hitDps > skillWith("Test Spark", {tyrant}).hitDps);
     // The card's Mana Cost and a support's multiplier.

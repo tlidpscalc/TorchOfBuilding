@@ -47,7 +47,7 @@ bool isModelledStat(std::string_view stat) {
         stat == "AttackBlockToSpell")
         return true;
     static const std::set<std::string, std::less<>> kUsed = {
-        "MaxMultistrikeProc", "BeamLength", "BeamLengthToArea", "TroopLifeConsume", "ManaCostToLife", "SkillCost", "MinionLuckyOnCrit", "AilmentBaseMore",
+        "MaxMultistrikeProc", "BeamLength", "BeamLengthToArea", "TroopLifeConsume", "ManaCostToLife", "SkillCost", "SkillCostFixed", "MinionLuckyOnCrit", "AilmentBaseMore",
         "DemolisherRestoreFixed", "CurseCap", "DefensiveCastEffect", "ReapRemovesAffliction", "ElixirsToMinions", "MinionCritShare",
         "MinionOnlyDealDamage",
         // Youga's Stasis Vault (Projectiles.cpp) and Chains of Enslavement (Chains.cpp).
@@ -1990,7 +1990,8 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
     // Focus skills (Build.cpp; owner, 2026-11-03): Focus Pts gained a second x (1 + Focus Speed) x its additional bonuses
     // (tlidb manual), spent on strikes, which come no faster than what sets them off. Their DPS is added to the main
     // skill's, as Cold Pulse's. The main skill's hits are the hits counted. Thunder Focus: Config "metres moved per
-    // second" (0 when unset: the dummy fight stands still).
+    // second" (0 when unset: the dummy fight stands still). Not modelled yet (owner, 2026-12-09): the Mobility skill cast
+    // every 4 s (Leap Attack) moves the character too, and that movement should feed it.
     const double hitsPerSecond = r.castsPerSecond * r.hitsPerCast;
     const TagMask mainTags = build.main.tags;
     for (const BuildState::FocusStrike& f : build.focusStrikes) {

@@ -360,6 +360,10 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         return single(make("SkillCost", nm[2].matched ? ModType::Additional : ModType::Increased, std::stod(nm[1].str())));
     static const Re kSkillCostFlat = re(R"(^([+-]?[\d.]+) skill cost$)");
     if (rxMatch(whole, nm, kSkillCostFlat)) return single(make("SkillCost", ModType::Base, std::stod(nm[1].str())));
+    // Archmage's Hands (owner, 2026-12-09): "The skill cost is fixed at N" sets every skill's cost; Mana consumed some other
+    // way ("Consumes X% of current Mana", Rosa's Mystic Mercury) comes on top of it (CalcContext::skillCostPerCast).
+    static const Re kSkillCostFixed = re(R"(^the skill cost is fixed at ([\d.]+)$)");
+    if (rxMatch(whole, nm, kSkillCostFixed)) return single(make("SkillCostFixed", ModType::Base, std::stod(nm[1].str())));
     // Cover the Sun: the Blessing is on the enemy, which a Curse keeps at its max stacks. ASSUMED: each stack has the cut,
     // and the enemy's Max Fire Resistance is not reached. Config "tenacity blessing on enemy" sets the stacks.
     static const Re kEnemyTenacity = re(R"(^tenacity blessing applied gains an additional effect: -([\d.]+)% fire resistance, -[\d.]+% max fire resistance$)");

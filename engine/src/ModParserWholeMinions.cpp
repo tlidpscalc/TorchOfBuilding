@@ -69,6 +69,39 @@ const auto magusMod = [](const char* stat, ModType type, int stage, std::optiona
     };
 };
 
+// Cold Infiltration from gear: against the dummy's Frostbite Rating, Biting Cold, and the minions' (addTriggerAndTroopRules).
+TOB_NOINLINE void addInfiltrationRules(std::vector<Rule>& r) {
+    // Varagon's Lament, against the dummy's Frostbite Rating; Broken Dream, while Biting Cold is on it (SkillDps).
+    r.push_back(Rule{re(R"(^inflicts cold infiltration when dealing damage to enemies with a frostbite rating of (\d+) or above$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("InflictColdInfiltration", ModType::Flag, 1.0);
+                         mod.conditions.push_back({"", false, "frostbite rating", std::stod(m[1].str())});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Vorax Limb: Chest's graft (owner, 2026-12-09): "When Minions deal damage, inflicts Cold Infiltration. Interval for each
+    // enemy: 1 s": on the dummy while the build has minions (LoadContext::gearCurses "has minions"), as the curses they
+    // trigger. ASSUMED: they hit the dummy at least once a second.
+    r.push_back(Rule{re(R"(^when minions deal damage, inflicts (fire|cold|lightning) infiltration\s*(?:\. interval for each enemy: [\d.]+ ?s)?\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const std::string type = m[1].str();
+                         const std::string stat = type == "fire" ? "InflictFireInfiltration"
+                                                  : type == "cold" ? "InflictColdInfiltration"
+                                                                   : "InflictLightningInfiltration";
+                         Mod mod = make(stat, ModType::Flag, 1.0);
+                         mod.conditions.push_back({"has minions"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^inflicts cold infiltration on enemies cursed by biting cold$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("InflictColdInfiltration", ModType::Flag, 1.0);
+                         mod.conditions.push_back({"cursed by biting cold"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+}
+
 // Gear triggers, then the owner's rulings of 2026-11-03: movement, returning projectiles, Beams, Synthetic Troops,
 // Command and Overload, Spirit Magi.
 TOB_NOINLINE void addTriggerAndTroopRules(std::vector<Rule>& r) {
@@ -455,21 +488,7 @@ TOB_NOINLINE void addTriggerAndTroopRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    // Varagon's Lament, against the dummy's Frostbite Rating; Broken Dream, while Biting Cold is on it (SkillDps).
-    r.push_back(Rule{re(R"(^inflicts cold infiltration when dealing damage to enemies with a frostbite rating of (\d+) or above$)"),
-                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         Mod mod = make("InflictColdInfiltration", ModType::Flag, 1.0);
-                         mod.conditions.push_back({"", false, "frostbite rating", std::stod(m[1].str())});
-                         out.push_back(std::move(mod));
-                         return true;
-                     }});
-    r.push_back(Rule{re(R"(^inflicts cold infiltration on enemies cursed by biting cold$)"),
-                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
-                         Mod mod = make("InflictColdInfiltration", ModType::Flag, 1.0);
-                         mod.conditions.push_back({"cursed by biting cold"});
-                         out.push_back(std::move(mod));
-                         return true;
-                     }});
+    addInfiltrationRules(r);
 }
 
 // Growth, minion lines, Blur sources, Focus skills, Fervor, fixed values and restrictions.

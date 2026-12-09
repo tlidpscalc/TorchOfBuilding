@@ -200,8 +200,12 @@ void CalcContext::crowdControl() {
     }
 
     for (const BuildState::BuffUptime& u : build.buffUptimes) {
-        r.breakdown.add("Buffs", std::format("{}: lasts {:.2f} s, cooldown {:.2f} s, up {:.0f}% of the time", u.name,
-                                             u.duration, u.cooldown, u.uptime * 100.0));
+        if (u.untilNoMana)
+            r.breakdown.add("Buffs", std::format("{}: lasts until Mana drops to 0 (Mana taken as sustained), cooldown {:.2f} s, "
+                                                 "up {:.0f}% of the time", u.name, u.cooldown, u.uptime * 100.0));
+        else
+            r.breakdown.add("Buffs", std::format("{}: lasts {:.2f} s, cooldown {:.2f} s, up {:.0f}% of the time", u.name,
+                                                 u.duration, u.cooldown, u.uptime * 100.0));
         // The Dummy's Buff Timeline (owner, 2026-11-09, ruling 3): up from each cast for its duration, cast again on its
         // cooldown. Config "<skill> uptime" sets it. ASSUMED: the first cast is at the first hit.
         if (u.handCast && u.cooldown > 0.0) r.handCasts.push_back({u.name, u.cooldown, u.castSeconds});

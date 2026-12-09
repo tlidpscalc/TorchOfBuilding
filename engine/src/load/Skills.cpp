@@ -1740,6 +1740,9 @@ void LoadContext::empowerUptime() {
             if (speed > 0.0) castSeconds = 1.0 / speed;
         }
         b.buffUptimes.push_back({buff.name, uptime, duration, cycle, handCast, castSeconds, buff.medium});
+        b.buffUptimes.back().untilNoMana = duration <= 0.0 && std::ranges::any_of(buff.lines, [](const nlohmann::json& l) {
+            return l.is_string() && normalizeText(l.get<std::string>()).find("when mana drops to 0") != std::string::npos;
+        });
         // ASSUMED: Empower Effect scales the Command gained, as it does the Euphoria's other lines.
         if (!buff.warcry && cycle > 0.0) {
             static const std::regex kGainsCommand(R"(^gains ([\d.]+) command$)");

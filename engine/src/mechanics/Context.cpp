@@ -347,15 +347,20 @@ double CalcContext::characterDuration(double seconds) {
 // The skill's cost (owner, 2026-11-06): its Mana Cost is fixed at every level, raised by its supports' multipliers and cost lines.
 // ASSUMED: (the card's Mana Cost x supports + flat Skill Cost) x Skill Cost bonuses. It is Mana, or Life with "Converts 100% of Mana
 // Cost to Life Cost". Config "mana consumed recently" sets the Mana of the last 4 s.
-double CalcContext::skillCostPerCast() {
-    if (flagSet("ManaCostToLife")) return 0.0;
+// "The skill cost is fixed at N" (Archmage's Hands; owner, 2026-12-09): N, whatever the card's cost and the cost lines.
+double CalcContext::skillCost() {
+    for (const Mod& m : db.mods())
+        if (m.stat == "SkillCostFixed" && db.applies(m, ctx)) return std::max(0.0, m.value);
     return std::max(0.0, (s.manaCost + base("SkillCost")) * (1.0 + db.sum(ModType::Increased, {"SkillCost"}, ctx) / 100.0) *
                              db.more({"SkillCost"}, ctx));
 }
 
+double CalcContext::skillCostPerCast() {
+    return flagSet("ManaCostToLife") ? 0.0 : skillCost();
+}
+
 void CalcContext::skillCosts() {
-    const double skillCost = std::max(0.0, (s.manaCost + base("SkillCost")) * (1.0 + db.sum(ModType::Increased, {"SkillCost"}, ctx) / 100.0) *
-                                               db.more({"SkillCost"}, ctx));
+    const double skillCost = this->skillCost();
     const bool costsLife = flagSet("ManaCostToLife");
     // "Consumes X% of current Mana" on use (Fallen Starlight; its interval caps the uses). ASSUMED outside Rosa's cycle:
     // Mana stays near Unsealed Max Mana. Rosa's Mana cycle (Rosa.cpp) counts everything itself: Mystic Mercury's Mana, and

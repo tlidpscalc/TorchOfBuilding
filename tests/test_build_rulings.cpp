@@ -42,6 +42,17 @@ TEST_CASE("Lines the inert keywords used to drop (audit 2026-11-02): enemy debuf
     const SkillDpsResult withMagus = calculateMainSkillDps(loadBuild(attackData(), build));
     build["items"].back()["lines"] = nlohmann::json::array();
     CHECK(withMagus.hitDps == Approx(calculateMainSkillDps(loadBuild(attackData(), build)).hitDps * 1.39));
+    // Vorax Limb: Chest (owner, 2026-12-09): the minions' Cold Infiltration, only with a Summon skill in the build.
+    const char* vorax = "When Minions deal damage, inflicts Cold Infiltration. Interval for each enemy: 1 s";
+    REQUIRE(parseModLine(vorax).ok);
+    REQUIRE_FALSE(parseModLine(vorax).inert);
+    CHECK(parseModLine(vorax).mods.at(0).stat == "InflictColdInfiltration");
+    const char* cold = "Adds 500 - 500 Cold Damage";
+    CHECK(skillWith("Test Bolt", {cold, vorax}).hitDps == Approx(skillWith("Test Bolt", {cold}).hitDps));
+    build["items"].back()["lines"] = {cold};
+    const double coldOnly = calculateMainSkillDps(loadBuild(attackData(), build)).hitDps;
+    build["items"].back()["lines"] = {cold, vorax};
+    CHECK(calculateMainSkillDps(loadBuild(attackData(), build)).hitDps > coldOnly);
 }
 
 TEST_CASE("Second round of dropped lines (owner, 2026-11-02): Life/Mana states, Low Life enemies, resistances, stacks") {

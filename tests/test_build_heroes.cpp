@@ -2593,6 +2593,10 @@ TEST_CASE("Rosa's Mana cycle: Mana consumed recently counts Mystic Mercury, and 
     const SkillDpsResult devoted = rosa({fromMana, starlight});
     CHECK(devoted.manaConsumedPerSecond > 0.04 * 2500.0 * devoted.castsPerSecond * 0.9);
     CHECK(devoted.critChance > plain.critChance);
+    // Archmage's Hands (owner, 2026-12-09): the fixed cost counts only with Utmost Devotion, on top of the other Mana taken.
+    const char* fixedCost = "The skill cost is fixed at 21";
+    CHECK(rosa({fixedCost}).manaConsumedPerSecond == Approx(plain.manaConsumedPerSecond).epsilon(0.03));
+    CHECK(rosa({fromMana, starlight, fixedCost}).manaConsumedPerSecond > devoted.manaConsumedPerSecond);
     // The Mana cycle for the Dummy: full at a Mystic phase's start, emptied by its attacks.
     REQUIRE_FALSE(plain.manaCycle.empty());
     CHECK(plain.manaCycle.front() == Approx(2500.0));

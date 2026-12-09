@@ -3568,6 +3568,7 @@
 {"in":"The number of Max Synthetic Troops In Map is fixed at 1","mods":[{"stat":"SyntheticTroopsFixed","type":"Base","value":1.0}],"ok":true}
 {"in":"The projectiles of bombs upon detonation will not be fired in all directions.","mods":[{"stat":"BombsAimed","type":"Flag","value":1.0}],"ok":true}
 {"in":"The skill and some Mobility Skills share the same cooldown.","inert":true,"ok":true}
+{"in":"The skill cost is fixed at 21","mods":[{"stat":"SkillCostFixed","type":"Base","value":21.0}],"ok":true}
 {"in":"The skill fires 1 Projectile in its base state.","inert":true,"ok":true}
 {"in":"The skill fires 1 beam in its base state.","inert":true,"ok":true}
 {"in":"The skill fires 3 Projectiles in its base state.","inert":true,"ok":true}
@@ -3773,7 +3774,7 @@
 {"in":"When Judgment is active, for every 1 Divinity Slate along the connecting line, gain:","inert":true,"ok":true}
 {"in":"When Minions deal damage, +12% additional Hit Damage (multiplies) for every type of Ailment the enemy has","mods":[{"per":{"exact":false,"multiplies":true,"per":1.0,"var":"ailment types"},"requiredTags":35184372088832,"stat":"HitDamage","type":"Additional","value":12.0}],"multiplies":true,"ok":true}
 {"in":"When Minions deal damage, +15% Hit Damage for every type of Ailment the enemy has","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"ailment types"},"requiredTags":35184372088832,"stat":"HitDamage","type":"Increased","value":15.0}],"ok":true}
-{"in":"When Minions deal damage, inflicts Cold Infiltration. Interval for each enemy: 1 s","inert":true,"interval":1.0,"ok":true}
+{"in":"When Minions deal damage, inflicts Cold Infiltration. Interval for each enemy: 1 s","interval":1.0,"mods":[{"conditions":[{"atLeast":0.0,"flag":"has minions","negate":false,"var":""}],"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
 {"in":"When Minions summoned by the supported skill are at Stage 2 or higher, +15% chance to use an Enhanced Skill","mods":[{"conditions":[{"atLeast":2.0,"flag":"","negate":false,"var":"spirit magus stage"}],"requiredTags":36283883716608,"stat":"EnhancedSkillChance","type":"Base","value":15.0}],"ok":true,"supportScoped":true}
 {"in":"When Minions summoned by the supported skill are at Stage 3 or higher and Empowered, 13.2% additional damage for them","mods":[{"requiredTags":36283883716608,"stat":"MagusEmpoweredDamage","type":"Additional","value":13.2}],"ok":true,"supportScoped":true}
 {"in":"When Minions summoned by the supported skill are at Stage 3 or higher and Empowered, 15.6% additional damage for them","mods":[{"requiredTags":36283883716608,"stat":"MagusEmpoweredDamage","type":"Additional","value":15.6}],"ok":true,"supportScoped":true}

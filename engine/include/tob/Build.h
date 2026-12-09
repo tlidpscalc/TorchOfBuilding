@@ -366,6 +366,9 @@ struct BuildState {
         double castSeconds = 0.0;
         std::string medium;   // the Activation Medium it is slotted on, if any (SkillDps renews event Media)
         bool follower = false;   // a follower skill's (its own duration and cooldown, not the character's)
+        // No duration: it lasts until Mana drops to 0 (Mana Boil, tlidb: "permanently grants ... Loses the Euphoria effect
+        // when Mana drops to 0"); Mana is taken as sustained, so it is up the whole fight.
+        bool untilNoMana = false;
     };
     std::vector<BuffUptime> buffUptimes;
     std::optional<CommandGains> command;   // with Synthetic Troops, unless the Config sets Command

@@ -745,8 +745,14 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     undo_->reset();
 }
 
-// Undo and Redo (CraftUndo) on the left of the OK / Cancel row.
+// The last of the window to be built: Undo and Redo (CraftUndo) on the left of the OK / Cancel row, and the lists' widths.
 void CraftDialog::addButtons(QVBoxLayout* outer) {
+    // A list is not as wide as its longest entry: a belt's Blending Rituals made the page wider than the window, and a
+    // legendary line's Corroded box, at its right, was out of sight (a tester, 2026-12-10).
+    for (QComboBox* box : findChildren<QComboBox*>()) {
+        box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        box->setMinimumContentsLength(14);
+    }
     undo_ = new CraftUndo(this, [this] { return craftJson(true); }, [this](const nlohmann::json& craft) {
         const int slot = boardSlot_;
         loadCraft(craft);

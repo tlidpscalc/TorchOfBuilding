@@ -784,6 +784,34 @@ void checkRandomLineRepeats(const CraftData& data, const nlohmann::json& skin) {
     check(muted, "Pantheon's Elegy shows a Dirge another line holds in the muted colour, so it looks greyed");
 }
 
+// Dawn Break's "Have Fervor" could not be corroded (a tester's screenshot, 2026-12-10): a legendary belt's Blending
+// Ritual list, as wide as its longest ritual, made the page wider than the window, and each line's Corroded box, at the
+// page's right, was out of sight. In Segoe UI, as the app; the self-check's own font can be a narrow one that fits.
+void checkCorrodedBoxInSight(const CraftData& data) {
+    const QFont was = QApplication::font();
+    QApplication::setFont(QFont("Segoe UI", 9));
+    {
+        CraftDialog dialog(data, "Belt", {{"slot", "Belt"}, {"name", "Dawn Break"},
+                                          {"craft", {{"kind", "legendary"}, {"corrosion", "desecration"},
+                                                     {"legendary", {{"name", "Dawn Break"}}}}}});
+        dialog.show();
+        dialog.selectLegendaryLine(static_cast<int>(dialog.legendaryBoardLines().indexOf("Have Fervor")));
+        QApplication::processEvents();
+        QCheckBox* box = nullptr;
+        for (QCheckBox* b : dialog.findChildren<QCheckBox*>())
+            if (b->text() == "Corroded" && b->isVisible()) box = b;
+        const bool inSight = box && box->visibleRegion().boundingRect() == box->rect();
+        if (box) box->click();
+        const nlohmann::json item = dialog.item();
+        check(inSight, "a legendary belt's Corroded box is in sight in the Crafter's window (its right edge at " +
+                           std::to_string(box ? box->mapTo(&dialog, QPoint(box->width(), 0)).x() : -1) + " of " +
+                           std::to_string(dialog.width()) + ")");
+        check(hasLine(item, "Have Fervor") && hasLine(item, "Immune to Trauma while Fervor is active"),
+              "Dawn Break's Have Fervor corrodes: it stays and adds its Trauma line");
+    }
+    QApplication::setFont(was);
+}
+
 // Issue #9 (2026-12-03): a legendary whose card repeats one random line (False God's Skin's four "<Random stat buff
 // affix>", tlidb) has that many lines in the Crafter, each with its list, starting on different options.
 void checkRepeatedRandomLines(const CraftData& data) {
@@ -1047,6 +1075,7 @@ void checkPrayerImport(const CraftData& data, const nlohmann::json& ids) {
           "the Crafter's Folklore of Locking Fingers has one ring-slot line, third");
     checkPantheonsElegy(data);   // another legendary's random lines: three Dirges in the Crafter
     checkRepeatedRandomLines(data);
+    checkCorrodedBoxInSight(data);
     checkPhantom(data);
     checkOmniscientPrototypeImport(data);   // a legendary on a base no type page lists
     checkLegendaryTiers(data, ids);

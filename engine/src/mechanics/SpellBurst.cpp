@@ -121,7 +121,9 @@ TOB_NOINLINE std::pair<double, double> CalcContext::burstTiming(double extraMore
         // Activation Medium: Burst Activation (owner, 2026-10-30): the skill is only cast when Spell Burst is full,
         // and that cast bursts, so it casts Max Spell Burst + 1 times per recharge and Cast Speed does not count.
         // ASSUMED: the triggered cast is one of the burst casts (as by hand), the attempt always bursts on a dummy,
-        // and charge on cast rolls once per trigger: N charges a trigger = N / recharge + chance x stacks x triggers.
+        // and charge on cast rolls once per trigger: N charges a trigger = N / recharge + chance x stacks x triggers. The
+        // other Full DPS skills' casts roll it too, as by hand below (owner, 2026-12-10: Path of Flames is cast beside
+        // Nether King's Divinity, which works as Burst Activation, to fill Spell Burst faster).
         // When that alone would refill it, the rate is unknown and the plain recharge stands.
         // The charge in whole frames of 1/30 s: the owner's Ice Lances clip (2026-12-08, a 1.32 s charge) triggers every 40
         // frames, steady, and rounds up: with a 1.74 s charge (52.2 frames) and 4 Max Spell Burst, every 53 frames (the
@@ -129,7 +131,8 @@ TOB_NOINLINE std::pair<double, double> CalcContext::burstTiming(double extraMore
         // time (spellCombo in SkillDps.cpp).
         constexpr double kFrame = 1.0 / 30.0;
         const double burstSize = burstCharges;
-        const double triggers = perCast < burstSize ? (burstSize / recharge) / (burstSize - perCast) : 1.0 / recharge;
+        const double filled = burstSize / recharge + (perCast > 0.0 ? perCast * otherUses() : 0.0);   // charges a second
+        const double triggers = perCast < burstSize ? filled / (burstSize - perCast) : filled / burstSize;
         recharge = std::ceil(1.0 / triggers / kFrame - 1e-6) * kFrame;
         casts = 1.0 / recharge;
     } else if (perCast > 0.0) {

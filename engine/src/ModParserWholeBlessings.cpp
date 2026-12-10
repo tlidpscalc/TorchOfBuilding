@@ -1405,6 +1405,12 @@ TOB_NOINLINE void addSteepStrikeRules(std::vector<Rule>& r) {
                          out.push_back(make("SteepStrikeAfterMoving", ModType::Base, 1.0));
                          return true;
                      }});
+    // Nether King's Banishment effect for Spell Burst (fullBurstTrigger, load/Skills.cpp).
+    r.push_back(Rule{re(R"(^when spell burst is fully charged, triggers the main spell skill on the nearest enemy within [\d.]+ ?m and attempts to activate the main spell skill's spell burst\.?$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FullBurstTriggersMain", ModType::Flag, 1.0));
+                         return true;
+                     }});
     // Nether King's Banishment effect for Steep Strike: "+1% chance to trigger a Main Steep Strike Skill for every 1%
     // Steep Strike Chance exceeding 100% when casting a Main Steep Strike Skill. +40% additional damage and +40% additional
     // Skill Area for the triggered skill" (Attacks.cpp attackParts). The Skill Area part changes no DPS.

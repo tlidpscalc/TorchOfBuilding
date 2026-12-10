@@ -2085,6 +2085,20 @@ void LoadContext::instructions() {
                 {.scope = b.main.name});
 }
 
+// Nether King's Divinity (Banishment: Spell Burst): "When Spell Burst is fully charged, triggers the Main Spell Skill ... and
+// attempts to activate the Main Spell Skill's Spell Burst" works as Activation Medium: Burst Activation (owner,
+// 2026-12-10): the main skill is cast by it alone. ASSUMED: a Medium on the skill adds no casts of its own.
+void LoadContext::fullBurstTrigger() {
+    const EvalContext ctx{b.main.tags, 0, &b.config, b.main.name, nullptr};
+    const bool slate = (b.main.tags & bit(SkillTag::Main)) && b.mods.flag("FullBurstTriggersMain", ctx);
+    // The Medium casts it with the slot's "Cast by hand" box off too (owner, 2026-12-10).
+    if ((!slate && !b.main.triggerCanBurst) || !(b.main.tags & bit(SkillTag::Spell)) ||
+        b.mods.sum(ModType::Base, {"MaxSpellBurst"}, ctx) < 1.0)
+        return;
+    b.main.autoCast = b.main.triggerCanBurst = true;
+    b.main.neverByHand = false;   // the "Cast by hand" box changes nothing then
+}
+
 void LoadContext::spellBurstSkillUses() {
     if (!skills.value("uses_only", false) &&
         std::ranges::any_of(b.mods.mods(), [](const Mod& m) { return m.stat == "SpellBurstChargeOnCast"; })) {

@@ -480,6 +480,63 @@ TEST_CASE("Spell Burst: full recharge in 2 s, fires on the next cast, casts Max 
     }
 }
 
+// Nether King's Divinity (Banishment: Spell Burst) works as Activation Medium: Burst Activation (owner, 2026-12-10).
+TEST_CASE("Nether King's Divinity: full Spell Burst triggers the main Spell skill's burst") {
+    const char* line = "When Spell Burst is fully charged, triggers the Main Spell Skill on the nearest enemy within 25m and "
+                       "attempts to activate the Main Spell Skill's Spell Burst";
+    auto run = [&](std::vector<std::string> lines, const char* support = nullptr, bool main = true, bool byHand = true) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Chain Lightning";
+        build["skills"]["active"] = {{{"name", "Chain Lightning"}, {"hand_cast", byHand}, {"supports", nlohmann::json::array()}}};
+        if (support) build["skills"]["active"][0]["supports"] = {{{"name", support}, {"lines", nlohmann::json::array()}}};
+        if (!main) build["skills"]["real_main"] = "Frost Spike";
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const SkillDpsResult plain = run({});
+    // Only its triggers cast it: 4 burst casts every 2 s, whatever the Cast Speed.
+    const SkillDpsResult triggered = run({"+3 Max Spell Burst", line});
+    CHECK(triggered.spellBurstsPerSecond == Approx(0.5));
+    CHECK(triggered.castsPerSecond == Approx(0.5));
+    CHECK(triggered.hitDps == Approx(plain.hitDps / plain.castsPerSecond * 2.0));
+    CHECK(run({"+3 Max Spell Burst", line, "+100% Cast Speed"}).hitDps == Approx(triggered.hitDps));
+    CHECK(run({"+3 Max Spell Burst", line, "+100% Spell Burst Charge Speed"}).hitDps == Approx(triggered.hitDps * 2.0));
+    CHECK(run({"+3 Max Spell Burst", line}, nullptr, true, false).hitDps == Approx(triggered.hitDps));   // "Cast by hand" off
+    // With the medium too: the same triggers.
+    const char* medium = "Activation Medium: Burst Activation";
+    CHECK(run({"+3 Max Spell Burst", line}, medium).spellBurstsPerSecond == Approx(run({"+3 Max Spell Burst"}, medium).spellBurstsPerSecond));
+    // "Cast by hand" off: the medium still casts it, and nothing does without Spell Burst.
+    CHECK(run({"+3 Max Spell Burst"}, medium, true, false).hitDps == Approx(run({"+3 Max Spell Burst"}, medium).hitDps));
+    CHECK(run({}, medium, true, false).hitDps == 0.0);
+    // No Spell Burst, no trigger; another skill's calculation is not the main skill's.
+    CHECK(run({line}).hitDps == Approx(plain.hitDps));
+    CHECK(run({"+3 Max Spell Burst", line}, nullptr, false).hitDps == Approx(run({"+3 Max Spell Burst"}).hitDps));
+}
+
+// The other Full DPS skills' casts charge it too (owner, 2026-12-10: Path of Flames).
+TEST_CASE("Burst Activation: another Full DPS skill's casts charge Spell Burst") {
+    auto run = [](const char* medium, std::vector<std::string> lines, bool path) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Chain Lightning";
+        nlohmann::json supports = nlohmann::json::array();
+        if (medium) supports.push_back({{"name", medium}, {"lines", nlohmann::json::array()}});
+        build["skills"]["active"] = {{{"name", "Chain Lightning"}, {"supports", supports}}};
+        if (path) build["skills"]["active"].push_back({{"name", "Path of Flames"}, {"full_dps", true}});
+        lines.push_back("+6 Max Spell Burst");
+        lines.push_back("+50% chance to immediately gain 1 stack(s) of Spell Burst Charge when using a skill. Interval: 0.03s");
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).spellBurstsPerSecond;
+    };
+    const char* slate = "When Spell Burst is fully charged, triggers the Main Spell Skill on the nearest enemy within 25m and "
+                        "attempts to activate the Main Spell Skill's Spell Burst";
+    const char* medium = "Activation Medium: Burst Activation";
+    // Path of Flames is used 3 times a second: 6 t = 6 / 2 s + 0.5 x (t + 3), in whole frames.
+    auto frames = [](double perSecond) { return 30.0 / std::ceil(30.0 / perSecond - 1e-6); };
+    CHECK(run(medium, {}, false) == Approx(frames(3.0 / 5.5)));
+    CHECK(run(medium, {}, true) == Approx(frames(4.5 / 5.5)));
+    CHECK(run(nullptr, {slate}, true) == Approx(run(medium, {}, true)));
+}
+
 TEST_CASE("Sentries: every one up, each casting at Cast Frequency, at most 4") {
     // Frost Core (tlidb): one hit every 1 s, base 1 Sentry. Cast Speed only places it.
     auto core = [](std::initializer_list<const char*> lines, nlohmann::json supports = nlohmann::json::array()) {

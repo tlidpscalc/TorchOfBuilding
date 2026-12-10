@@ -150,6 +150,7 @@ struct LoadContext {
     void auraCount();
     void empowerUptime();
     void focusStrikeSkills();
+    void fullBurstTrigger();
     void spellBurstSkillUses();
     void fullDpsNumbed();
     void lockOn();

@@ -292,6 +292,7 @@ void load::LoadContext::run() {
     coldPulseTrait();   // Hero.cpp
     rehansAnger();   // Hero.cpp
     focusStrikeSkills();   // Skills.cpp
+    fullBurstTrigger();   // Skills.cpp
     spellBurstSkillUses();   // Skills.cpp
     fullDpsNumbed();   // Skills.cpp
     otherSentries();   // Skills.cpp

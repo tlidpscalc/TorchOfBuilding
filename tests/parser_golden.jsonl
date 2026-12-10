@@ -1012,7 +1012,7 @@
 {"in":"+25% additional damage when Minions have Overload and are not at Low Life","mods":[{"stat":"OverloadDamage","type":"Additional","value":25.0}],"ok":true}
 {"in":"+25% additional damage when unarmed","mods":[{"conditions":[{"atLeast":0.0,"flag":"unarmed","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":25.0}],"ok":true}
 {"in":"+25% chance to Mark the enemy on Critical Strike","mods":[{"stat":"InflictMarkOnCrit","type":"Flag","value":1.0}],"ok":true}
-{"in":"+25% damage dealt to Nearby enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"nearby","negate":false,"var":""}],"stat":"Damage","type":"Increased","value":25.0}],"ok":true}
+{"in":"+25% damage dealt to Nearby enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"not nearby the enemy","negate":true,"var":""}],"stat":"Damage","type":"Increased","value":25.0}],"ok":true}
 {"in":"+250 Critical Strike Rating","mods":[{"stat":"CritRating","type":"Base","value":250.0}],"ok":true}
 {"in":"+250 Fire Spell Critical Strike Rating when at max Tenacity Blessing","mods":[{"conditions":[{"atLeast":0.0,"flag":"tenacity blessing at max","negate":false,"var":""}],"damageTypes":2,"requiredTags":2,"stat":"CritRating","type":"Base","value":250.0}],"ok":true}
 {"in":"+250% Knockback distance","mods":[{"stat":"KnockbackDistance","type":"Increased","value":250.0}],"ok":true}

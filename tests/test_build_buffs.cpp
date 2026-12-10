@@ -846,6 +846,11 @@ TEST_CASE("Nearby (6 m) and Proximity (4 m) are assumed unless the Config says t
     CHECK(run({taken}, {}) == Approx(plain * 1.2));
     CHECK(run({taken}, {"not nearby the enemy"}) == Approx(plain));
     CHECK(run({"+15% additional Attack Damage dealt to Nearby enemies"}, {}) == Approx(plain * 1.15));
+    // Ranger's Medium Talent: increased damage.
+    const char* ranger = "+25% damage dealt to Nearby enemies";
+    CHECK(run({ranger}, {}) == Approx(run({"+25% damage"}, {})));
+    CHECK(run({ranger}, {}) > plain);
+    CHECK(run({ranger}, {"not nearby the enemy"}) == Approx(plain));
     // "when no enemies are Nearby / in Proximity" only counts from further away; out of Nearby is out of Proximity.
     const char* far = "+20% additional Attack Damage when no enemies are Nearby";
     const char* outside = "+20% additional Attack Damage when no enemies are in Proximity";

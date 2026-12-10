@@ -1244,7 +1244,9 @@ TOB_NOINLINE bool readTrailingClauses(std::string& s, ParseResult& result, Claus
             s = m[1].str();
             changed = true;
         } else if (rxMatch(s, m, kAgainst) && !m[1].str().ends_with(" chance")) {  // not "chance to Ignite targets"
-            conditions.push_back({canonicalFlag(m[2].str())});
+            // "damage dealt to Nearby enemies" (Ranger): the 6 m rule of every Nearby line.
+            if (m[2].str() == "nearby") conditions.push_back({kNotNearby, true});
+            else conditions.push_back({canonicalFlag(m[2].str())});
             s = m[1].str();
             changed = true;
         } else if (rxMatch(s, m, kIfCursed)) {

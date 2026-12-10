@@ -34,6 +34,12 @@ class QSpinBox;
 class QCheckBox;
 class CraftUndo;
 class DpsStrip;
+class ModDps;
+class BoardSlot;
+class PickRow;
+struct ModDpsAsk;
+struct ModDpsPass;
+struct ModDpsValue;
 class DpsAsker;
 struct DpsAsk;
 class QDialog;
@@ -196,6 +202,11 @@ public:
     void selectSlateForTest(int index);
     QDialog* crafterForTest() const { return crafter_; }
     DpsStrip* crafterDpsForTest() const { return craftDps_; }
+    // Each talent's DPS in the crafting window (owner, 2026-12-10; app/SlateModDps.cpp), and what a node's slot and an
+    // offered talent show.
+    ModDps* modDps() const { return modDps_; }
+    ModDpsValue craftSlotDps(int slot) const;
+    ModDpsValue craftOptionDps(const QString& text) const;
     CraftUndo* crafterUndoForTest() const { return craftUndo_; }
     // The slate drag, for checks: started on slate `index` (grabbing board cell `grab` when it is on the board), moved
     // to a screen point, turned or flipped, dropped or cancelled; and the picture following the pointer.
@@ -381,6 +392,15 @@ private:
     DpsStrip* craftDps_ = nullptr;   // the crafting window's DPS strip
     CraftUndo* craftUndo_ = nullptr;   // and its Undo / Redo
     QWidget* makeCraftUndo();
+    ModDps* modDps_ = nullptr;
+    std::vector<BoardSlot*> craftSlotRows_;   // one per craftSlots()
+    std::vector<PickRow*> craftOptionRows_;   // one per craftShown_
+    ModDpsPass modDpsPass();
+    // The build with the selected slate changed as editSlate would change it; a slate not on the board counts with its
+    // own lines, as its inventory hover does.
+    void craftChange(nlohmann::json& s, const std::function<void(nlohmann::json&)>& change, bool moves);
+    nlohmann::json withCraft(const std::function<void(nlohmann::json&)>& change, bool moves);
+    static std::pair<std::string, nlohmann::json> craftEntry(const CraftSlot& slot, const CraftOption& option);
     QComboBox* craftDivinity_ = nullptr;   // a Nether King slate's Divinity
     QComboBox* craftEffect_ = nullptr;     // and Banishment's effect
     QComboBox* craftCores_ = nullptr;      // Pedigree of Gods: 1 or 2 core talents

@@ -4,6 +4,7 @@
 #include <QString>
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -21,6 +22,11 @@ class QScrollArea;
 class QStackedWidget;
 class QTabBar;
 class DpsStrip;
+class ModDps;
+class ModDpsLabel;
+struct ModDpsAsk;
+struct ModDpsPass;
+struct ModDpsValue;
 class CraftUndo;
 class QComboBox;
 class QFormLayout;
@@ -82,6 +88,10 @@ public:
         refreshPreview();
     }
     void refreshPreview();
+    // What its mod's DPS adds, beside the line (ModDps); none until set, and none while it has no text.
+    void setDps(const ModDpsValue& value);
+    // `text` with each range at values' roll, or its top when there is none: what a fresh editor of it would give.
+    static QString resolve(const QString& text, const std::vector<double>& values = {});
 
 signals:
     void changed();
@@ -91,6 +101,7 @@ private:
     std::vector<double> values_;
     QGridLayout* grid_;
     QLabel* preview_;
+    ModDpsLabel* dps_;
     std::function<QString(const QString&, const std::vector<double>&)> format_;
 };
 
@@ -128,6 +139,12 @@ public:
         QString text;          // the strip's text, as shown
     };
     DpsShown dpsShown() const;
+    // Each mod's DPS (owner, 2026-12-10; app/CraftModDps.cpp), with setDpsPreview: on the item, what it adds on its own;
+    // in a list, the change from picking it, with the item as it stands. Null without a preview.
+    ModDps* modDps() const { return modDps_; }
+    ModDpsValue slotDps(int slot) const;              // the board slot's, as shown
+    ModDpsValue pickDps(const QString& start) const;  // the picker row's that starts so
+    ModDpsValue legendaryLineDps(int index) const;
     // The window's own Undo / Redo (Ctrl+Z, Ctrl+Y): each edit one step, apart from the main window's history.
     CraftUndo* undoHistory() const { return undo_; }
 
@@ -346,6 +363,38 @@ private:
     // The DPS strip (setDpsPreview).
     DpsPreview dpsPreview_;
     DpsStrip* dpsStrip_ = nullptr;
+    // A mod's place among the item's lines (lineSections); at -1: not there yet.
+    struct ModPlace {
+        std::string section;
+        int at = -1;
+        bool operator==(const ModPlace&) const = default;
+    };
+    // One pick of a list: the mod it puts there (empty text: none) and the place it takes.
+    struct ModPick {
+        PickRow* row = nullptr;
+        ModPlace there;        // what it replaces
+        std::string section;   // the new mod's
+        QString text;          // its lines, rolls at their top unless `values`
+        std::vector<double> values;
+        bool same = false;     // the mod already there: picking it changes nothing
+        QString organ;         // a graft's legendary and normal text (text: corroded when the limb's corrosion has it)
+        QString organText;
+    };
+    struct ItemNow;            // the item as it stands, its lines by place
+    ModDps* modDps_ = nullptr;
+    std::vector<ModPick> picks_;   // the picker's rows that can be picked
+    void refreshModDps();
+    ModDpsPass modDpsPass();
+    void slotAsks(const std::shared_ptr<const ItemNow>& now, ModDpsPass& pass);
+    void pickAsks(const std::shared_ptr<const ItemNow>& now, ModDpsPass& pass);
+    void legendaryAsks(const std::shared_ptr<const ItemNow>& now, ModDpsPass& pass);
+    void boxAsks(const std::shared_ptr<const ItemNow>& now, ModDpsPass& pass, QComboBox* box, RollEditor* roll, const ModPlace& there);
+    ModPlace placeOf(int slot) const;
+    nlohmann::json itemWith(const ItemNow& now, const ModPick& pick) const;
+    ModDpsAsk askFor(const std::shared_ptr<const ItemNow>& now, const QString& id, const ModPick& pick, bool own) const;
+    ModPick affixPick(int slot, long long family, const std::string& tier) const;
+    ModPick graftPick(int slot, const QString& legendary, const nlohmann::json& line) const;
+    QString choiceText(const ChoiceRow& c, int option) const;
     CraftUndo* undo_ = nullptr;
     void addButtons(QVBoxLayout* outer);   // Undo, Redo, OK, Cancel
     void openFirstSlot();

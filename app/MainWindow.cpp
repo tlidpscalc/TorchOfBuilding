@@ -932,6 +932,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     pactEditor_->setDpsFunction(dpsOf);
     editTabs->addTab(withBanner(pactEditor_, GamePart::Pacts), "Pactspirits");
     followerEditor_ = new FollowerEditor(craftData_.followers, data_.skills);
+    followerEditor_->setDpsFunction(dpsOf);
     editTabs->addTab(followerEditor_, "Follower");
     editTabs->addTab(withBanner(skillsEditor_, GamePart::Skills), "Skills");
     editTabs->addTab(withBanner(gearEditor_, GamePart::Gear), "Gear");

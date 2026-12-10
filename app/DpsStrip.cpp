@@ -13,10 +13,6 @@
 #include <limits>
 #include <optional>
 
-namespace {
-
-QString grey() { return theme::css(theme::current().muted); }
-
 // 7.941e12 -> "7.941T" (as the Config tab shows DPS).
 QString shortDps(double v) {
     if (!std::isfinite(v)) return QString::fromUtf8("–");
@@ -28,6 +24,10 @@ QString shortDps(double v) {
     }
     return QString::number(v, 'f', i == 0 ? 1 : 3) + kSuffix[i];
 }
+
+namespace {
+
+QString grey() { return theme::css(theme::current().muted); }
 
 // The Config tab's colours: green a gain, red a loss, grey no change.
 QString changeColour(double change) {

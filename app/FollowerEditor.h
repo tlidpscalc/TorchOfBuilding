@@ -8,7 +8,16 @@
 
 #include <nlohmann/json.hpp>
 
+#include <functional>
+#include <map>
+#include <vector>
+
 class HexButton;
+class ModDps;
+class QCheckBox;
+class PickRow;
+struct ModDpsPass;
+struct ModDpsValue;
 class QDialog;
 class QFrame;
 class QGridLayout;
@@ -44,6 +53,13 @@ public:
     FollowerEditor(const nlohmann::json& followers, const nlohmann::json& skills, QWidget* parent = nullptr);
     // keepView (Undo/Redo): the selection stays where it is when it still exists.
     void setBuild(nlohmann::json* build, bool keepView = false);
+
+    // Each support and tempered mod's DPS in the Tartarus panel (owner, 2026-12-10): on its tab what the one there adds,
+    // on each row the change from picking it. dps: run on worker threads; none without it.
+    void setDpsFunction(std::function<double(const nlohmann::json&)> dps);
+    ModDps* modDps() const { return modDps_; }
+    ModDpsValue modDpsShown(const QString& mod) const;   // the open tab's row of that mod ("" none)
+    ModDpsValue tabDpsShown(int which) const;            // 0-1 the supports, 2 the tempered mod
 
     struct Candidate {
         QString source;
@@ -122,6 +138,7 @@ signals:
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private:
     static constexpr int kSkills = 3;     // innate + up to 2 equipped
@@ -132,6 +149,12 @@ private:
     QString whyNot(int slot, const nlohmann::json& card) const;
     void refresh();
     void refreshPanel();
+    ModDps* modDps_ = nullptr;
+    std::vector<std::pair<QString, PickRow*>> modPicks_;   // the open tab's mods that can be picked, with their rows
+    QCheckBox* ownDps_ = nullptr;              // "Affix DPS %"
+    ModDpsPass modDpsPass();
+    void putMod(nlohmann::json& entry, int which, const std::string& mod) const;
+    nlohmann::json withMod(int which, const std::string& mod) const;   // the build with it on the open slot's skill
     void apply();   // after an edit: lines, warnings, the view, and changed()
     void finish();
     void changeFollower();

@@ -1,9 +1,11 @@
 #include "PrismDialog.h"
+#include "ModDps.h"
 #include "Searchable.h"
 #include "Theme.h"
 
 #include "CraftDialog.h"
 
+#include <QAbstractItemView>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -67,7 +69,12 @@ PrismDialog::PrismDialog(const nlohmann::json& prisms, const nlohmann::json& pri
     area_ = new QComboBox;
     area_->addItem("(none)", QString());
     for (const auto& a : prisms_["area"]) area_->addItem(qs(a.get<std::string>()) + " (columns x rows)", qs(a.get<std::string>()));
-    form->addRow("Slot 1: area", area_);
+    auto* areaRow = new QHBoxLayout;
+    areaRow->addWidget(area_, 1);
+    areaDps_ = new ModDpsLabel;
+    areaRow->addWidget(areaDps_);
+    form->addRow("Slot 1: area", areaRow);
+    areaDps_->clearValue();
 
     slot2_ = new QComboBox;
     makeSearchable(slot2_);
@@ -165,21 +172,20 @@ void PrismDialog::fillSlot3() {
     slot3_->setCurrentIndex(std::max(0, slot3_->findData(keep)));
 }
 
-void PrismDialog::updateRolls() {
-    const int b = base_->currentData().toInt();
-    QString baseText;
-    if (b >= 0) {
-        const auto& base = prisms_["base"][b];
-        if (base.value("kind", "") == "addition") {
-            QStringList lines;
-            for (const auto& l : base["lines"]) lines << qs(l.get<std::string>());
-            baseText = lines.join(" | ");
-        } else if (base.value("kind", "") == "replacement" && prisms_["replacements"].contains(base.value("core", ""))) {
-            QStringList lines;
-            for (const auto& l : prisms_["replacements"][base.value("core", "")]) lines << qs(l.get<std::string>());
-            baseText = lines.join(" | ");
-        }
+QString PrismDialog::baseLines(int b) const {
+    if (b < 0) return {};
+    const auto& base = prisms_["base"][b];
+    QStringList lines;
+    if (base.value("kind", "") == "addition") {
+        for (const auto& l : base["lines"]) lines << qs(l.get<std::string>());
+    } else if (base.value("kind", "") == "replacement" && prisms_["replacements"].contains(base.value("core", ""))) {
+        for (const auto& l : prisms_["replacements"][base.value("core", "")]) lines << qs(l.get<std::string>());
     }
+    return lines.join(" | ");
+}
+
+void PrismDialog::updateRolls() {
+    const QString baseText = baseLines(base_->currentData().toInt());
     if (baseText != baseRoll_->text()) baseRoll_->setText(baseText);
     if (slot2_->currentData().toString() != slot2Roll_->text()) slot2Roll_->setText(slot2_->currentData().toString());
     const bool legendary = rarity_->currentData().toString() == "legendary";
@@ -188,25 +194,40 @@ void PrismDialog::updateRolls() {
     if (slot3 != slot3Roll_->text()) slot3Roll_->setText(slot3);
 }
 
-nlohmann::json PrismDialog::prism() const {
-    nlohmann::json p = {{"rarity", rarity_->currentData().toString().toStdString()}};
-    if (old_.contains("slot")) p["slot"] = old_["slot"];   // an installed prism stays where it is
-    QStringList extra;
-    for (const QString& l : extra_->toPlainText().split('\n'))
-        if (!l.trimmed().isEmpty()) extra << l.trimmed();
-    p["lines"] = nlohmann::json::array();
-    for (const QString& l : extra) p["lines"].push_back(l.toStdString());
+nlohmann::json PrismDialog::prism() const { return prismOf(choice()); }
 
-    const std::string slot3Raw = slot3_->isEnabled() ? slot3_->currentData().toString().toStdString() : "";
+PrismDialog::Choice PrismDialog::choice() const {
+    Choice c;
+    c.rarity = rarity_->currentData().toString().toStdString();
+    c.base = base_->currentData().toInt();
+    c.baseText = baseRoll_->text();
+    c.baseValues = baseRoll_->values();
+    c.area = area_->currentData().toString();
+    c.slot2 = slot2_->currentData().toString();
+    c.slot2Values = slot2Roll_->values();
+    if (slot3_->isEnabled()) c.slot3 = slot3_->currentData().toString();
+    c.slot3Values = slot3Roll_->values();
+    for (const QString& l : extra_->toPlainText().split('\n'))
+        if (!l.trimmed().isEmpty()) c.extra << l.trimmed();
+    return c;
+}
+
+nlohmann::json PrismDialog::prismOf(const Choice& c) const {
+    nlohmann::json p = {{"rarity", c.rarity}};
+    if (old_.contains("slot")) p["slot"] = old_["slot"];   // an installed prism stays where it is
+    p["lines"] = nlohmann::json::array();
+    for (const QString& l : c.extra) p["lines"].push_back(l.toStdString());
+
+    const std::string slot3Raw = c.slot3.toStdString();
     const bool mutation = slot3Raw.find("Mutated Core Talents") != std::string::npos;
-    const int b = base_->currentData().toInt();
+    const int b = c.base;
     if (b >= 0) {
         const auto& base = prisms_["base"][b];
         const std::string kind = base.value("kind", "");
         p["base_text"] = base.value("text", "");
-        p["base_values"] = baseRoll_->values();
+        p["base_values"] = c.baseValues;
         nlohmann::json lines = nlohmann::json::array();
-        for (const QString& l : splitLines(baseRoll_->resolved())) lines.push_back(l.toStdString());
+        for (const QString& l : splitLines(RollEditor::resolve(c.baseText, c.baseValues))) lines.push_back(l.toStdString());
         if (kind == "amplify") p["amplify"] = true;
         // A replacement core talent replaces the page's core talent; with a mutation in slot 3 it is
         // added on top instead, once (owner): the mutation's own text below brings it.
@@ -214,20 +235,20 @@ nlohmann::json PrismDialog::prism() const {
         else if (kind != "replacement") p["core_add"] = lines;
         if (kind == "replacement" && !mutation) p["core"] = base.value("core", "");   // the page's only core option
     }
-    if (!area_->currentData().toString().isEmpty()) p["area"] = area_->currentData().toString().toStdString();
-    if (!slot2_->currentData().toString().isEmpty()) {
-        p["slot2_text"] = slot2_->currentData().toString().toStdString();
-        p["slot2_values"] = slot2Roll_->values();
-        p["slot2"] = slot2Roll_->resolved().toStdString();
+    if (!c.area.isEmpty()) p["area"] = c.area.toStdString();
+    if (!c.slot2.isEmpty()) {
+        p["slot2_text"] = c.slot2.toStdString();
+        p["slot2_values"] = c.slot2Values;
+        p["slot2"] = RollEditor::resolve(c.slot2, c.slot2Values).toStdString();
     }
     if (!slot3Raw.empty()) {
         p["slot3_text"] = slot3Raw;
-        p["slot3_values"] = slot3Roll_->values();
-        p["slot3"] = slot3Roll_->resolved().toStdString();
+        p["slot3_values"] = c.slot3Values;
+        p["slot3"] = RollEditor::resolve(c.slot3, c.slot3Values).toStdString();
         // A mutation adds its named core talent's effect to the page's core talent.
         if (mutation) {
             static const QRegularExpression named(R"(\[[^\]]+\]\s*(.*)$)");
-            const auto m = named.match(slot3Roll_->resolved());
+            const auto m = named.match(RollEditor::resolve(c.slot3, c.slot3Values));
             if (m.hasMatch()) {
                 if (!p.contains("core_add")) p["core_add"] = nlohmann::json::array();
                 for (const QString& l : splitLines(m.captured(1))) p["core_add"].push_back(l.toStdString());
@@ -245,6 +266,108 @@ nlohmann::json PrismDialog::prism() const {
         p["name"] = "Ethereal Prism";
     return p;
 }
+
+// --- DPS values ----------------------------------------------------------------------------------
+
+namespace {
+
+// Nothing is worked out with the prism nowhere on the tree.
+void useDps(ModDps* modDps, const PrismDps& dps, std::function<ModDpsPass()> collect) {
+    if (dps.with && dps.dps) modDps->setFunctions(dps.dps, std::move(collect));
+}
+
+} // namespace
+
+void PrismDialog::setDps(PrismDps dps) {
+    dps_ = std::move(dps);
+    if (!modDps_) {
+        modDps_ = new ModDps(this);
+        findChild<QDialogButtonBox*>()->addButton(ModDps::ownBox(), QDialogButtonBox::ResetRole);
+        for (QComboBox* box : {rarity_, base_, area_, slot2_, slot3_})
+            connect(box, &QComboBox::currentIndexChanged, modDps_, [this] { modDps_->refresh(); });
+        for (RollEditor* roll : {baseRoll_, slot2Roll_, slot3Roll_})
+            connect(roll, &RollEditor::changed, modDps_, [this] { modDps_->refresh(); });
+        connect(extra_, &QPlainTextEdit::textChanged, modDps_, [this] { modDps_->refresh(); });
+    }
+    useDps(modDps_, dps_, [this] { return modDpsPass(); });
+}
+
+ModDpsPass PrismDialog::modDpsPass() {
+    const Choice now = choice();
+    ModDpsPass pass;
+    pass.key = prismOf(now).dump();
+    pass.build = [this, now] { return dps_.with(prismOf(now)); };
+    const auto ask = [&](const QString& id, const Choice& c, bool own) {
+        ModDpsAsk a;
+        a.id = id;
+        a.own = own;
+        const nlohmann::json p = prismOf(c);
+        a.key = p.dump();
+        a.build = [this, p] { return dps_.with(p); };
+        return a;
+    };
+    const auto own = [&](const QString& id, const Choice& c, QWidget* at, std::function<void(const ModDpsValue&)> show) {
+        ModDpsAsk a = ask(id, c, true);
+        a.show = std::move(show);
+        a.onScreen = ModDps::onScreen(at);
+        pass.asks.push_back(std::move(a));
+    };
+    const auto entry = [&](const QString& id, const Choice& c, QComboBox* box, int k) {
+        const QString text = box->itemText(k);
+        ModDpsAsk a = ask(id + " " + text, c, false);
+        if (k == box->currentIndex()) a.key = pass.key;
+        a.show = [column = QPointer<ModDpsDelegate>(ModDpsDelegate::on(box)), text](const ModDpsValue& v) {
+            if (column) column->set(text, v);
+        };
+        a.onScreen = ModDps::onScreen(box->view()->viewport());
+        pass.asks.push_back(std::move(a));
+    };
+    const auto rollOf = [](RollEditor* roll) {
+        return [roll = QPointer<RollEditor>(roll)](const ModDpsValue& v) {
+            if (roll) roll->setDps(v);
+        };
+    };
+    // The base affix; one that brings no core talent takes a mutation of it out of slot 3 (fillSlot3).
+    const auto based = [&](int b) {
+        Choice c = now;
+        c.base = b;
+        c.baseText = baseLines(b);
+        c.baseValues.clear();
+        const std::string core = b >= 0 && prisms_["base"][b].value("kind", "") == "replacement" ? prisms_["base"][b].value("core", "") : "";
+        for (const auto& s : prisms_["slot3"])
+            if (s.value("kind", "") == "mutation" && qs(s.value("text", "")) == c.slot3 &&
+                (core.empty() || !c.slot3.contains("[" + qs(core) + "]")))
+                c.slot3.clear();
+        return c;
+    };
+    if (now.base >= 0) own("base", based(-1), baseRoll_, rollOf(baseRoll_));
+    for (int k = 0; k < base_->count(); ++k) entry("base", based(base_->itemData(k).toInt()), base_, k);
+    const auto areaed = [&](const QString& area) {
+        Choice c = now;
+        c.area = area;
+        return c;
+    };
+    if (now.area.isEmpty()) areaDps_->clearValue();
+    else own("area", areaed({}), areaDps_, [label = areaDps_](const ModDpsValue& v) { label->setValue(v); });
+    for (int k = 0; k < area_->count(); ++k) entry("area", areaed(area_->itemData(k).toString()), area_, k);
+    for (const bool second : {true, false}) {
+        QComboBox* box = second ? slot2_ : slot3_;
+        RollEditor* roll = second ? slot2Roll_ : slot3Roll_;
+        if (!box->isEnabled()) continue;
+        const QString id = second ? "slot2" : "slot3";
+        const auto with = [&](const QString& text) {
+            Choice c = now;
+            (second ? c.slot2 : c.slot3) = text;
+            (second ? c.slot2Values : c.slot3Values).clear();
+            return c;
+        };
+        if (!(second ? now.slot2 : now.slot3).isEmpty()) own(id, with({}), roll, rollOf(roll));
+        for (int k = 0; k < box->count(); ++k) entry(id, with(box->itemData(k).toString()), box, k);
+    }
+    return pass;
+}
+
+ModDpsValue PrismDialog::shownDps(const QString& id) const { return modDps_ ? modDps_->last(id) : ModDpsValue{}; }
 
 // --- Prism inventory -----------------------------------------------------------------------------
 
@@ -301,10 +424,12 @@ PrismInventoryDialog::PrismInventoryDialog(const nlohmann::json& prisms, nlohman
     connect(craft, &QPushButton::clicked, this, [this] {
         if (inverse_) {
             InverseDialog dialog(nlohmann::json::object(), this);
+            dialog.setDps(dps_);
             if (dialog.exec() != QDialog::Accepted) return;
             inventory_.push_back(dialog.inverse());
         } else {
             PrismDialog dialog(prisms_, nlohmann::json::object(), this);
+            dialog.setDps(dps_);
             if (dialog.exec() != QDialog::Accepted) return;
             inventory_.push_back(dialog.prism());
         }
@@ -372,10 +497,12 @@ void PrismInventoryDialog::showCards() {
         connect(edit, &QPushButton::clicked, this, [this, i] {
             if (inverse_) {
                 InverseDialog dialog(inventory_[i], this);
+                dialog.setDps(dps_);
                 if (dialog.exec() != QDialog::Accepted) return;
                 inventory_[i] = dialog.inverse();
             } else {
                 PrismDialog dialog(prisms_, inventory_[i], this);
+                dialog.setDps(dps_);
                 if (dialog.exec() != QDialog::Accepted) return;
                 inventory_[i] = dialog.prism();
             }
@@ -443,6 +570,8 @@ InverseDialog::InverseDialog(const nlohmann::json& inverse, QWidget* parent)
         row->addWidget(tempered_[i]);
         row->addWidget(effect_[i], 1);
         row->addWidget(value);
+        effectDps_[i] = new ModDpsLabel;
+        row->addWidget(effectDps_[i]);
         form->addRow(QString("Reflected %1 talents").arg(kInverseNames[i]), row);
     }
     layout->addLayout(form);
@@ -451,6 +580,41 @@ InverseDialog::InverseDialog(const nlohmann::json& inverse, QWidget* parent)
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+}
+
+// Each Tempered effect's DPS: against it at -100%, as untempered.
+void InverseDialog::setDps(PrismDps dps) {
+    dps_ = std::move(dps);
+    if (!modDps_) {
+        modDps_ = new ModDps(this);
+        findChild<QDialogButtonBox*>()->addButton(ModDps::ownBox(), QDialogButtonBox::ResetRole);
+        for (int i = 0; i < 3; ++i) {
+            connect(tempered_[i], &QCheckBox::toggled, modDps_, [this] { modDps_->refresh(); });
+            connect(effect_[i], &QSlider::valueChanged, modDps_, [this] { modDps_->refresh(); });
+        }
+    }
+    useDps(modDps_, dps_, [this] {
+        ModDpsPass pass;
+        const nlohmann::json now = inverse();
+        pass.key = now.dump();
+        pass.build = [this, now] { return dps_.with(now); };
+        for (int i = 0; i < 3; ++i) {
+            if (now.value(kInverseKeys[i], -100.0) <= -100.0) {
+                effectDps_[i]->clearValue();
+                continue;
+            }
+            nlohmann::json without = now;
+            without[kInverseKeys[i]] = -100.0;
+            ModDpsAsk ask;
+            ask.id = kInverseKeys[i];
+            ask.own = true;
+            ask.key = without.dump();
+            ask.build = [this, without] { return dps_.with(without); };
+            ask.show = [label = effectDps_[i]](const ModDpsValue& v) { label->setValue(v); };
+            pass.asks.push_back(std::move(ask));
+        }
+        return pass;
+    });
 }
 
 nlohmann::json InverseDialog::inverse() const {

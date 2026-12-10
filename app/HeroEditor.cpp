@@ -3,6 +3,7 @@
 #include "CheckColour.h"
 #include "CraftUndo.h"
 #include "DpsStrip.h"
+#include "ModDps.h"
 #include "HoverStyle.h"
 #include "Editors.h"
 #include "GameImages.h"
@@ -108,6 +109,17 @@ const nlohmann::json& pool(const nlohmann::json& crafting, int memory, const cha
 }
 
 const char* kBaseSlot = "Base";
+
+// An affix's tiers in its pool that this rarity can roll.
+std::vector<std::pair<int, QString>> poolTiers(const nlohmann::json& rows, int rarity, const QString& family) {
+    std::vector<std::pair<int, QString>> tiers;
+    for (const auto& a : rows)
+        if (familyKey(qs(a.value("text", ""))) == family) {
+            const int tier = std::atoi(a.value("tier", "9").c_str());
+            if (tier >= kBestTier[rarity]) tiers.emplace_back(tier, qs(a.value("text", "")));
+        }
+    return tiers;
+}
 
 QString formatNumber(double v) {
     QString s = QString::number(v, 'f', 2);
@@ -920,6 +932,34 @@ void HeroEditor::refreshRevival(bool lists) {
     updating_ = wasUpdating;
 }
 
+// What goes in the base trait slot when a revival line opens it, worn there.
+nlohmann::json HeroEditor::openedSlotEntry(const BaseSlot& slot, bool picked) {
+    nlohmann::json entry = {{"slot", kBaseSlot}, {"name", kMemoryNames[slot.type]}, {"lines", nlohmann::json::array()},
+                            {"trait_level_bonus", 1},
+                            {"memory", {{"rarity", slot.maxRarity}, {"level", 1}, {"base", 0},
+                                        {"fixed", nlohmann::json::array()}, {"random", nlohmann::json::array()}}}};
+    // A build opened, imported or loaded from a share code with the revival but no memory in the slot keeps it
+    // empty (owner, 2026-11-01: a spare memory from the inventory was put in unasked).
+    if (!picked) entry.erase("memory");
+    // A spare memory of the slot's type (newest first) goes in rather than a new one.
+    if ((*build_)["memory_equipped"].is_object()) (*build_)["memory_equipped"].erase(kBaseSlot);
+    nlohmann::json& inv = inventory();
+    for (auto it = inv.rbegin(); picked && it != inv.rend(); ++it) {
+        const long long id = it->value("id", 0LL);
+        bool worn = false;
+        for (int s = 0; s < 3; ++s) worn = worn || equippedId(s) == id;
+        if (worn || it->value("name", "") != kMemoryNames[slot.type] || it->contains("revival") ||
+            (it->contains("memory") && (*it)["memory"].value("rarity", 4) > slot.maxRarity))
+            continue;
+        entry = *it;
+        entry.erase("id");
+        entry["slot"] = kBaseSlot;
+        (*build_)["memory_equipped"][kBaseSlot] = id;
+        break;
+    }
+    return entry;
+}
+
 // Adds, retypes or removes the 4th (base trait) memory to match the revival line, then recomputes its lines.
 void HeroEditor::syncBaseSlot(bool picked) {
     nlohmann::json& memories = (*build_)["hero_memories"];
@@ -932,29 +972,7 @@ void HeroEditor::syncBaseSlot(bool picked) {
         return;
     }
     if (memories.size() < 4 || memories[3].value("name", "") != kMemoryNames[slot.type]) {
-        nlohmann::json entry = {{"slot", kBaseSlot}, {"name", kMemoryNames[slot.type]}, {"lines", nlohmann::json::array()},
-                                {"trait_level_bonus", 1},
-                                {"memory", {{"rarity", slot.maxRarity}, {"level", 1}, {"base", 0},
-                                            {"fixed", nlohmann::json::array()}, {"random", nlohmann::json::array()}}}};
-        // A build opened, imported or loaded from a share code with the revival but no memory in the slot keeps it
-        // empty (owner, 2026-11-01: a spare memory from the inventory was put in unasked).
-        if (!picked) entry.erase("memory");
-        // A spare memory of the slot's type (newest first) goes in rather than a new one.
-        if ((*build_)["memory_equipped"].is_object()) (*build_)["memory_equipped"].erase(kBaseSlot);
-        nlohmann::json& inv = inventory();
-        for (auto it = inv.rbegin(); picked && it != inv.rend(); ++it) {
-            const long long id = it->value("id", 0LL);
-            bool worn = false;
-            for (int s = 0; s < 3; ++s) worn = worn || equippedId(s) == id;
-            if (worn || it->value("name", "") != kMemoryNames[slot.type] || it->contains("revival") ||
-                (it->contains("memory") && (*it)["memory"].value("rarity", 4) > slot.maxRarity))
-                continue;
-            entry = *it;
-            entry.erase("id");
-            entry["slot"] = kBaseSlot;
-            (*build_)["memory_equipped"][kBaseSlot] = id;
-            break;
-        }
+        const nlohmann::json entry = openedSlotEntry(slot, picked);
         if (memories.size() < 4) memories.push_back(entry);
         else memories[3] = entry;
     }
@@ -1341,12 +1359,7 @@ void HeroEditor::refreshAffixRows(int i) {
             // Tiers of the chosen family allowed at this rarity, best first.
             row.tier->clear();
             const QString family = row.family->currentData().toString();
-            std::vector<std::pair<int, QString>> tiers;
-            for (const auto& a : rowsData)
-                if (familyKey(qs(a.value("text", ""))) == family) {
-                    const int tier = std::atoi(a.value("tier", "9").c_str());
-                    if (tier >= kBestTier[rarity]) tiers.emplace_back(tier, qs(a.value("text", "")));
-                }
+            std::vector<std::pair<int, QString>> tiers = poolTiers(rowsData, rarity, family);
             // Tiers tlidb leaves out: the owner's table (memory_tiers_owner.json, e.g. T0 Critical Strike Damage
             // +(60–68)%), then a tier only the game log named (an imported row's own text, e.g. a Memory Revival
             // upgrade). Each keeps its text in the saved row.
@@ -1472,6 +1485,7 @@ void HeroEditor::buildEnhancingUndo(int i, QVBoxLayout* column) {
         });
     auto* row = new QHBoxLayout;
     row->addWidget(enhanceUndo_[i]->buttons());
+    row->addWidget(ModDps::ownBox());
     row->addStretch(1);
     column->addLayout(row);
 }
@@ -1491,6 +1505,8 @@ void HeroEditor::setDpsFunction(std::function<double(const nlohmann::json&)> dps
     for (DpsStrip* strip : enhanceDps_)
         if (strip)
             strip->setFunctions(dps, [this] { return build_ ? *build_ : nlohmann::json::object(); });
+    if (!modDps_) modDps_ = new ModDps(this);
+    modDps_->setFunctions(dps, [this] { return modDpsPass(); });
 }
 
 // --- The game-style page ------------------------------------------------------------------------
@@ -2087,6 +2103,79 @@ HeroEditor::MemoryView HeroEditor::viewOf(const nlohmann::json& entry, int slot)
         v.revivalName = tag.match(text).captured(1);
     }
     return v;
+}
+
+// A memory entry's modifier lines in a slot, as memoryLines gives them for the panel's.
+QStringList HeroEditor::entryLines(const nlohmann::json& entry, int slot) const {
+    const MemoryView v = viewOf(entry, slot);
+    QStringList out = v.custom;
+    if (entry.contains("memory")) {
+        if (!v.base.isEmpty()) out << v.base;
+        for (const auto* rows : {&v.fixed, &v.random})
+            for (const auto& [tier, text] : *rows) out << text.split(" | ");
+    }
+    if (slot < 3 && entry.contains("memory")) out << v.revival;
+    return out;
+}
+
+// The build with `entry` worn in the slot, what follows from it included: the Special slot its revival opens or closes
+// (as picking one does), the trait levels and the revival's fourth trait.
+nlohmann::json HeroEditor::withMemory(int slot, const nlohmann::json& entry) {
+    nlohmann::json copy = *build_;
+    nlohmann::json* const own = build_;
+    build_ = &copy;
+    nlohmann::json& memories = copy["hero_memories"];
+    const auto write = [&](int i) {
+        nlohmann::json lines = nlohmann::json::array();
+        for (const QString& l : entryLines(memories[i], i)) lines.push_back(l.toStdString());
+        memories[i]["lines"] = lines;
+        memories[i]["trait_level_bonus"] = traitLevel(i);
+    };
+    memories[slot] = entry;
+    write(slot);
+    if (const BaseSlot base = baseSlot(); !base.open) {
+        while (memories.size() > 3) memories.erase(memories.size() - 1);
+    } else {
+        if (memories.size() < 4 || memories[3].value("name", "") != kMemoryNames[base.type]) {
+            const nlohmann::json opened = openedSlotEntry(base, true);
+            if (memories.size() < 4) memories.push_back(opened);
+            else memories[3] = opened;
+        }
+        if (memories[3].contains("memory")) {
+            if (memories[3]["memory"].value("rarity", 4) > base.maxRarity) memories[3]["memory"]["rarity"] = base.maxRarity;
+            write(3);
+        }
+    }
+    if (!fourthTraitOpen()) copy["traits"].erase("extra_pick");
+    writeTraits();
+    build_ = own;
+    return copy;
+}
+
+// The saved row of an affix put in the slot's panel (its tier `tier` when this rarity rolls it, else its best), at the
+// top of its rolls: as reconstruct() would.
+nlohmann::json HeroEditor::affixEntry(int i, bool fixed, const QString& family, const QString& tier) const {
+    const int rarity = panels_[i].rarity->currentIndex();
+    const char* kind = fixed ? "Fixed Affix" : "Random Affix";
+    auto tiers = poolTiers(pool(crafting_, memoryType(i), kind), rarity, family);
+    std::map<int, QString> owner;   // tiers only the owner's table has: the row keeps its text
+    for (const auto& o : crafting_.value("memory_tiers_owner", nlohmann::json::object()).value(kind, nlohmann::json::array())) {
+        const int t = std::atoi(o.value("tier", "9").c_str());
+        if (t < kBestTier[rarity] || familyKey(qs(o.value("upgrades", o.value("text", "")))) != family) continue;
+        if (std::any_of(tiers.begin(), tiers.end(), [t](const auto& x) { return x.first == t; })) continue;
+        tiers.emplace_back(t, qs(o.value("text", "")));
+        owner[t] = tiers.back().second;
+    }
+    if (tiers.empty()) return nullptr;
+    std::sort(tiers.begin(), tiers.end());
+    auto at = std::find_if(tiers.begin(), tiers.end(), [&](const auto& x) { return QString::number(x.first) == tier; });
+    if (at == tiers.end()) at = tiers.begin();
+    nlohmann::json row = {{"family", family.toStdString()}, {"tier", std::to_string(at->first)}, {"values", nlohmann::json::array()}};
+    if (const auto o = owner.find(at->first); o != owner.end()) {
+        row["text"] = o->second.toStdString();
+        row["upgraded"] = true;
+    }
+    return row;
 }
 
 void HeroEditor::clearCard() {
@@ -3137,6 +3226,7 @@ void HeroEditor::refreshEnhancing(int i) {
 
     auto* layout = static_cast<QVBoxLayout*>(enhanceCard_[i]->layout());
     clearBox(layout);
+    for (QPointer<ModDpsLabel>& l : affixDps_[i]) l.clear();
     auto* header = new QWidget;
     header->setStyleSheet(QString("background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %1, stop:1 #2a1412);")
                               .arg(v.rarity >= 0 ? rarityHeader(v.rarity) : "#4a4a4a"));
@@ -3162,8 +3252,12 @@ void HeroEditor::refreshEnhancing(int i) {
                                    "color: #9a9284; padding: 4px 12px;"));
     } else {
         section("Base Stats");
-        layout->addWidget(cardText(v.base + (v.baseNote.isEmpty() ? QString() : "  " + v.baseNote),
-                                   "color: #f4eee2; font-weight: bold; padding: 0 12px;", 1.05));
+        auto* baseRow = new QHBoxLayout;
+        baseRow->setContentsMargins(0, 0, 20, 0);
+        baseRow->addWidget(cardText(v.base + (v.baseNote.isEmpty() ? QString() : "  " + v.baseNote),
+                                    "color: #f4eee2; font-weight: bold; padding: 0 12px;", 1.05), 1);
+        baseRow->addWidget(affixDps(i, 4));
+        layout->addLayout(baseRow);
         AffixRow* rows[] = {&p.fixed[0], &p.fixed[1], &p.random[0], &p.random[1]};
         auto addRow = [&](int r, bool open) {
             AffixRow& row = *rows[r];
@@ -3192,6 +3286,7 @@ void HeroEditor::refreshEnhancing(int i) {
             label->setStyleSheet(QString("background: transparent; border: none; color: %1; font-weight: bold;").arg(open ? "#f0eadf" : "#7a7366"));
             label->setAttribute(Qt::WA_TransparentForMouseEvents);
             inner->addWidget(label, 1);
+            if (open && !row.roll->text().isEmpty()) inner->addWidget(affixDps(i, r));
             button->setMinimumHeight(label->sizeHint().height() + 18);
             button->setEnabled(open);
             connect(button, &QPushButton::clicked, this, [this, i, r] { selectAffix(i, r); });
@@ -3273,6 +3368,7 @@ void HeroEditor::refreshEnhancing(int i) {
     }
     levelCap_[i]->setText(QString("/ %1").arg(kCap[rarity]));
     revivalBoxes_[i]->setEnabled(i < 3);
+    if (modDps_) modDps_->refresh();
 }
 
 void HeroEditor::selectAffix(int slot, int row) {

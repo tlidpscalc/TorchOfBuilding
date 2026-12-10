@@ -4,6 +4,7 @@
 #include "DpsStrip.h"
 #include "GameImages.h"
 #include "GearView.h"
+#include "ModDps.h"
 #include "Searchable.h"
 #include "Theme.h"
 
@@ -180,25 +181,37 @@ RollEditor::RollEditor(QWidget* parent) : QWidget(parent) {
     preview_ = new QLabel;
     preview_->setWordWrap(true);
     preview_->setMinimumWidth(360);   // else its height is worked out for a sliver of width: tall gaps round one line
-    layout->addWidget(preview_);
+    auto* line = new QHBoxLayout;
+    line->addWidget(preview_, 1);
+    dps_ = new ModDpsLabel;
+    line->addWidget(dps_, 0, Qt::AlignTop);
+    layout->addLayout(line);
+    dps_->clearValue();
     grid_ = new QGridLayout;
     layout->addLayout(grid_);
 }
 
-QString RollEditor::resolved() const {
+QString RollEditor::resolved() const { return resolve(text_, values_); }
+
+void RollEditor::setDps(const ModDpsValue& value) {
+    if (text_.isEmpty()) dps_->clearValue();
+    else dps_->setValue(value);
+}
+
+QString RollEditor::resolve(const QString& text, const std::vector<double>& values) {
     QString out;
     qsizetype last = 0;
     std::size_t i = 0;
-    auto it = rangePattern().globalMatch(text_);
+    auto it = rangePattern().globalMatch(text);
     while (it.hasNext()) {
         const auto m = it.next();
         const int decimals = std::max(decimalsOf(m.captured(1)), decimalsOf(m.captured(2)));
-        out += text_.mid(last, m.capturedStart() - last);
-        out += formatValue(i < values_.size() ? values_[i] : m.captured(2).toDouble(), decimals);
+        out += text.mid(last, m.capturedStart() - last);
+        out += formatValue(i < values.size() ? values[i] : std::max(m.captured(1).toDouble(), m.captured(2).toDouble()), decimals);
         last = m.capturedEnd();
         ++i;
     }
-    return out + text_.mid(last);
+    return out + text.mid(last);
 }
 
 QString RollEditor::ranged() const {
@@ -292,6 +305,7 @@ void RollEditor::setText(const QString& text, const std::vector<double>& values)
 
 void RollEditor::refreshPreview() {
     preview_->setText(text_.isEmpty() ? QString() : format_ ? format_(text_, values_) : resolved());
+    if (text_.isEmpty()) dps_->clearValue();
 }
 
 // --- CraftDialog ---------------------------------------------------------------------------------
@@ -1562,15 +1576,22 @@ void CraftDialog::refreshBoard() {
         }
         delete item;
     }
+    picks_.clear();
+    // mod: what picking it puts on the item, for its DPS.
     auto addRow = [this](const QString& text, const QString& tier, const QColor& colour, bool enabled, const QString& why,
-                         bool selected, std::function<void()> pick) {
+                         bool selected, ModPick mod, std::function<void()> pick) {
         auto* row = new PickRow;
         row->setContent(text, tier, colour, enabled, why);
         row->setSelected(selected);
         // After the click is done: picking rebuilds these rows.
         connect(row, &PickRow::clicked, this, [this, pick] { QTimer::singleShot(0, this, pick); });
         pickLayout_->insertWidget(pickLayout_->count() - 1, row);
+        mod.row = row;
+        mod.same = selected;
+        if (enabled && modDps_) row->setDps(modDps_->last(QString("pick %1 %2").arg(boardSlot_).arg(text)));
+        if (enabled) picks_.push_back(std::move(mod));
     };
+    const ModPlace there = placeOf(boardSlot_ >= 8 ? 8 + baseSlot : boardSlot_);
     QString warning;
     const int graft = boardSlot_ < 6 ? graftAt(boardSlot_) : -1;
     const bool organs = mode == 0 && vorax && tab == 3;
@@ -1607,7 +1628,7 @@ void CraftDialog::refreshBoard() {
                 const bool selected = graft >= 0 && organLine_[graft]->currentData().toString() == text;
                 const int slot = boardSlot_;
                 addRow(QString(text).replace(" | ", "\n"), "T1", tierColor(1), why.isEmpty(), why, selected,
-                       [this, slot, legendary, text] { graftLine(slot, legendary, text); });
+                       graftPick(slot, legendary, entry), [this, slot, legendary, text] { graftLine(slot, legendary, text); });
             }
     } else if (mode == 0) {
         tierBar_->setTiers(boardTiers(boardSlot_), tierChoice_);
@@ -1621,7 +1642,7 @@ void CraftDialog::refreshBoard() {
             const long long family = p.family;
             const std::string tier = tierChoice_;
             addRow(p.text, p.highest, tierColor(rank), p.enabled, limit ? QString() : p.why, p.family == current,
-                   [this, family, tier] { setAffix(boardSlot_, family, tier); });
+                   affixPick(boardSlot_, family, tier), [this, family, tier] { setAffix(boardSlot_, family, tier); });
         }
         if (library == "Ultimate" && ilvl_->currentData().toInt() < 100) warning = "Unable to add Ultimate Affixes to non-Priceless gear.";
     } else if (mode == 1) {
@@ -1632,7 +1653,7 @@ void CraftDialog::refreshBoard() {
             if (!label.startsWith(kind)) continue;
             const QString text = tower_->itemData(i).toString();
             addRow(QString(text).replace(" | ", "\n") + "\n" + label.section(':', 0, 0), {}, {}, true, {},
-                   i == tower_->currentIndex(), [this, i] { tower_->setCurrentIndex(i); });
+                   i == tower_->currentIndex(), ModPick{nullptr, there, "tower", text}, [this, i] { tower_->setCurrentIndex(i); });
         }
     } else if (mode == 3) {
         // The type's base affixes, or after a Mutation its Corrosion Base ones, each with tlidb's tier.
@@ -1642,7 +1663,7 @@ void CraftDialog::refreshBoard() {
                 const QString text = qs(a.get<std::string>());
                 const int tier = baseAffixTier(text);
                 addRow(QString(text).replace(" | ", "\n"), QString("T%1").arg(tier), tierColor(tier), true, {}, text == current,
-                       [this, text, baseSlot] {
+                       ModPick{nullptr, there, "base_affix", text}, [this, text, baseSlot] {
                            if (baseSlot < static_cast<int>(baseAffixes_.size())) {
                                baseAffixes_[baseSlot]->setText(text);
                                updateSummary();
@@ -1662,7 +1683,8 @@ void CraftDialog::refreshBoard() {
             const int group = !m.hasMatch() ? 0 : isUltimateRitual(ss(m.captured(1))) ? 2 : 1;
             if (group != tab) continue;
             const QString shown = m.hasMatch() ? m.captured(1) + "\n" + text.mid(m.capturedEnd()).replace(" | ", "\n") : text;
-            addRow(shown, {}, {}, true, {}, i == blending_->currentIndex(), [this, i] { blending_->setCurrentIndex(i); });
+            addRow(shown, {}, {}, true, {}, i == blending_->currentIndex(), ModPick{nullptr, there, "blending", text},
+                   [this, i] { blending_->setCurrentIndex(i); });
         }
     }
     boardWarning_->setText(warning);
@@ -1671,6 +1693,7 @@ void CraftDialog::refreshBoard() {
     // The chosen line's corrosion upgrade and roll.
     slotDetail_->setCurrentIndex(boardSlot_ >= 8 ? 8 + baseSlot : graft >= 0 ? 10 + graft : boardSlot_);
     detailBox_->setVisible(slotFilled);
+    refreshModDps();
 }
 
 void CraftDialog::addBaseAffix(const QString& text, const std::vector<double>& values) {
@@ -2094,6 +2117,7 @@ void CraftDialog::updateSummary() {
     refreshBoard();
     refreshLegendaryBoard();
     if (dpsStrip_) dpsStrip_->schedule();
+    refreshModDps();
     if (undo_) undo_->note();
 }
 
@@ -2452,11 +2476,17 @@ void CraftDialog::setDpsPreview(DpsPreview preview) {
     }
     if (!dpsPreview_.dps || !dpsPreview_.with) {
         dpsStrip_->setFunctions({}, {});
+        if (modDps_) modDps_->setFunctions({}, {});
         return;
     }
     dpsStrip_->setFunctions(dpsPreview_.dps, [this] { return dpsPreview_.with(item()); });
     dpsStrip_->setTitle("DPS with this item in " + dpsPreview_.slot);
     dpsStrip_->setBase(dpsPreview_.base, dpsPreview_.wornLabel);
+    if (!modDps_) {
+        modDps_ = new ModDps(this);
+        undo_->buttons()->layout()->addWidget(ModDps::ownBox());
+    }
+    modDps_->setFunctions(dpsPreview_.dps, [this] { return modDpsPass(); });
 }
 
 CraftDialog::DpsShown CraftDialog::dpsShown() const {

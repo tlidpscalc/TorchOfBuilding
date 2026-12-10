@@ -83,6 +83,10 @@
 #include <stdlib.h>
 #endif
 
+// craft_selftest_mods.cpp: the DPS beside each mod in the crafting windows.
+void checkModDps(const tob::GameData& game, const CraftData& data, const nlohmann::json& mia, const nlohmann::json& grosa,
+                 const std::function<void(bool, const std::string&)>& check);
+
 namespace {
 
 nlohmann::json readJson(const std::filesystem::path& p) {
@@ -2576,6 +2580,8 @@ void checkMiaEditors(const tob::GameData& game, const CraftData& data, const nlo
     checkNetherKingCraftCounts(data);
     checkSlateInventoryDps(game, data, mia);
     checkLoadoutBar(game, data, mia);
+    const std::filesystem::path builds = priceCheckLog.parent_path().parent_path().parent_path() / "data" / "builds";
+    checkModDps(game, data, mia, readJson(builds / "Corrosive Throw Grosa2 No Supports.json"), check);
 }
 
 // Reset All leaves the base trait; a click on the base trait switches it off (its lines stop counting) and back on (the

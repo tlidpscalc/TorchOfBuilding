@@ -1,4 +1,5 @@
 #include "FollowerEditor.h"
+#include "ModDps.h"
 #include "CheckColour.h"
 #include "HoverStyle.h"
 #include "CraftBoard.h"
@@ -16,6 +17,7 @@
 #include <QGridLayout>
 #include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QCheckBox>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -609,7 +611,14 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     remove_ = new QPushButton("Remove");
     styleTartarus(panel, categories_, remove_);
     connect(remove_, &QPushButton::clicked, this, [this] { QTimer::singleShot(0, this, [this] { equip({}); }); });
-    panelLayout->addWidget(remove_, 0, Qt::AlignRight);
+    auto* removeRow = new QHBoxLayout;
+    ownDps_ = ModDps::ownBox();
+    ownDps_->setStyleSheet("color: #ddd;");
+    ownDps_->hide();   // until the page has a DPS function
+    removeRow->addWidget(ownDps_);
+    removeRow->addStretch(1);
+    removeRow->addWidget(remove_);
+    panelLayout->addLayout(removeRow);
     modTabs_ = new QTabBar;
     modTabs_->setExpanding(true);
     connect(modTabs_, &QTabBar::currentChanged, this, [this](int i) {
@@ -995,7 +1004,7 @@ void FollowerEditor::refreshPanel() {
     for (int s = 0; s < supportCount; ++s) tabs.emplace_back(QString("Support %1").arg(s + 1), s);
     if (c && slot_ > 0) tabs.emplace_back("Tempered", 2);
     bool same = modTabs_->count() == static_cast<int>(tabs.size());
-    for (int i = 0; same && i < modTabs_->count(); ++i) same = modTabs_->tabText(i) == tabs[i].first;
+    for (int i = 0; same && i < modTabs_->count(); ++i) same = modTabs_->tabText(i).startsWith(tabs[i].first);   // after it, its mod's DPS
     if (!same) {
         while (modTabs_->count() > 0) modTabs_->removeTab(0);
         for (const auto& [label, which] : tabs) modTabs_->setTabData(modTabs_->addTab(label), which);
@@ -1008,6 +1017,7 @@ void FollowerEditor::refreshPanel() {
         modTab_ = modTabs_->tabData(tab).toInt();
     }
     modTabs_->setVisible(!tabs.empty());
+    modPicks_.clear();
     clearLayout(modRows_, 1);
     if (!tabs.empty()) {
         const int which = modTab_;
@@ -1018,14 +1028,15 @@ void FollowerEditor::refreshPanel() {
         const std::string current = which == 2 ? entry.value("tempered", "") : supportAt(which);
         const std::string other = which < 2 ? supportAt(1 - which) : std::string();
         auto addRow = [this](const QString& text, const QString& tier, const QColor& colour, bool enabled, const QString& why,
-                             bool selected, std::function<void()> pick) {
+                             bool selected, const std::string& mod, std::function<void()> pick) {
             auto* row = new PickRow;
+            if (enabled) modPicks_.emplace_back(qs(mod), row);
             row->setContent(text, tier, colour, enabled, why);
             row->setSelected(selected);
             connect(row, &PickRow::clicked, this, [this, pick] { QTimer::singleShot(0, this, pick); });
             modRows_->insertWidget(modRows_->count() - 1, row);
         };
-        addRow(which == 2 ? "(not tempered)" : "(no support)", {}, {}, true, {}, current.empty(),
+        addRow(which == 2 ? "(not tempered)" : "(no support)", {}, {}, true, {}, current.empty(), {},
                [this, which] { pickMod(which, {}); });
         for (const auto& m : pool(followers_, name, which == 2 ? "temper" : "drop")) {
             const std::string mod = m.value("name", "");
@@ -1033,7 +1044,8 @@ void FollowerEditor::refreshPanel() {
             for (const auto& l : m["lines"]) text << qs(l.get<std::string>());
             const bool taken = which < 2 && mod == other && mod != current;
             addRow(text.join("\n"), which == 2 ? "T0" : "T1", tierColor(which == 2 ? 0 : 1), !taken,
-                   taken ? QString("Already on this skill") : QString(), mod == current, [this, which, mod] { pickMod(which, qs(mod)); });
+                   taken ? QString("Already on this skill") : QString(), mod == current, mod,
+                   [this, which, mod] { pickMod(which, qs(mod)); });
         }
     }
     // A skill with a stacking buff carries the number of stacks to calculate with (owner).
@@ -1042,7 +1054,84 @@ void FollowerEditor::refreshPanel() {
     stacksLabel_->setVisible(stacking);
     stacks_->setValue(entry.value("stacks", 0));
     updating_ = wasUpdating;
+    if (modDps_) modDps_->refresh();
 }
+
+void FollowerEditor::setDpsFunction(std::function<double(const nlohmann::json&)> dps) {
+    if (!modDps_) modDps_ = new ModDps(this);
+    modDps_->setFunctions(std::move(dps), [this] { return modDpsPass(); });
+    ownDps_->show();
+}
+
+// The build may have changed on another tab.
+void FollowerEditor::showEvent(QShowEvent* event) {
+    QWidget::showEvent(event);
+    if (modDps_) modDps_->refresh();
+}
+
+nlohmann::json FollowerEditor::withMod(int which, const std::string& mod) const {
+    nlohmann::json copy = *build_;
+    nlohmann::json entry = skillAt(slot_);
+    putMod(entry, which, mod);
+    nlohmann::json& f = copy["follower"];
+    if (slot_ == 0) f["innate"] = entry;
+    else f["skills"][static_cast<std::size_t>(slot_ - 1)] = entry;
+    writeLines(copy, followers_, skills_);
+    return copy;
+}
+
+ModDpsPass FollowerEditor::modDpsPass() {
+    ModDpsPass pass;
+    if (!build_ || slot_ < 0 || !panel_->isVisible()) return pass;
+    const nlohmann::json entry = skillAt(slot_);
+    pass.key = std::to_string(std::hash<std::string>{}(build_->dump()));
+    pass.build = [this] { return *build_; };
+    const std::string at = pass.key + "|" + std::to_string(slot_) + "|";
+    const auto held = [&](int which) {
+        if (which == 2) return entry.value("tempered", "");
+        const auto supports = entry.value("supports", nlohmann::json::array());
+        return which < static_cast<int>(supports.size()) && supports[which].is_string() ? supports[which].get<std::string>() : std::string();
+    };
+    const auto ask = [&](const QString& id, int which, const std::string& mod, bool own) {
+        ModDpsAsk a;
+        a.id = id;
+        a.own = own;
+        a.key = mod == held(which) ? pass.key : at + std::to_string(which) + "|" + mod;
+        a.build = [this, which, mod] { return withMod(which, mod); };
+        return a;
+    };
+    for (int i = 0; i < modTabs_->count(); ++i) {
+        const int which = modTabs_->tabData(i).toInt();
+        const QString name = modTabs_->tabText(i).section("  ", 0, 0);   // "Support 1  +1.10%"
+        if (held(which).empty()) {
+            modTabs_->setTabText(i, name);
+            modTabs_->setTabToolTip(i, {});
+            continue;
+        }
+        ModDpsAsk a = ask(QString("slot %1 tab %2").arg(slot_).arg(which), which, {}, true);
+        a.show = [this, name, i](const ModDpsValue& v) {
+            modTabs_->setTabText(i, v.hidden ? name : name + "  " + v.percent());
+            modTabs_->setTabToolTip(i, v.tip(true));
+        };
+        a.onScreen = ModDps::onScreen(modTabs_);
+        pass.asks.push_back(std::move(a));
+    }
+    for (const auto& [mod, row] : modPicks_) {
+        ModDpsAsk a = ask(QString("slot %1 pick %2 %3").arg(slot_).arg(modTab_).arg(mod), modTab_, mod.toStdString(), false);
+        a.show = [row = QPointer<PickRow>(row)](const ModDpsValue& v) {
+            if (row) row->setDps(v);
+        };
+        a.onScreen = ModDps::onScreen(row);
+        pass.asks.push_back(std::move(a));
+    }
+    return pass;
+}
+
+ModDpsValue FollowerEditor::modDpsShown(const QString& mod) const {
+    return modDps_->last(QString("slot %1 pick %2 %3").arg(slot_).arg(modTab_).arg(mod));
+}
+
+ModDpsValue FollowerEditor::tabDpsShown(int which) const { return modDps_->last(QString("slot %1 tab %2").arg(slot_).arg(which)); }
 
 void FollowerEditor::apply() {
     if (!build_) return;
@@ -1089,19 +1178,23 @@ void FollowerEditor::equip(const QString& skill) {
     apply();
 }
 
+void FollowerEditor::putMod(nlohmann::json& e, int which, const std::string& mod) const {
+    if (which == 2) {
+        if (mod.empty()) e.erase("tempered");
+        else e["tempered"] = mod;
+    } else {
+        nlohmann::json sups = e.value("supports", nlohmann::json::array());
+        while (static_cast<int>(sups.size()) <= which) sups.push_back("");
+        sups[which] = mod;
+        e["supports"] = sups;
+    }
+}
+
 void FollowerEditor::pickMod(int which, const QString& mod) {
     if (!build_ || slot_ < 0) return;
     nlohmann::json e = skillAt(slot_);
     if (e.value("name", "").empty()) return;
-    if (which == 2) {
-        if (mod.isEmpty()) e.erase("tempered");
-        else e["tempered"] = mod.toStdString();
-    } else {
-        nlohmann::json sups = e.value("supports", nlohmann::json::array());
-        while (static_cast<int>(sups.size()) <= which) sups.push_back("");
-        sups[which] = mod.toStdString();
-        e["supports"] = sups;
-    }
+    putMod(e, which, mod.toStdString());
     setSkillAt(slot_, e);
     modTab_ = which;
     apply();

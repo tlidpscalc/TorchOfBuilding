@@ -1,5 +1,7 @@
 #pragma once
 
+struct PrismDps;
+
 #include <QStringList>
 #include <QWidget>
 
@@ -144,6 +146,7 @@ private:
     void stopPlacing();
     bool install(int page, bool inverse, int index, int col, int row);
     bool takeOff(int page, bool inverse);
+    PrismDps prismDps(bool inverse);
     void slotMenu(int page, bool inverse);
     QString placementPreview(int page, int col, int row) const;
     bool eventFilter(QObject* watched, QEvent* event) override;

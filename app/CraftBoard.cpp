@@ -54,9 +54,26 @@ void BoardSlot::setSelected(bool selected) {
     update();
 }
 
+void BoardSlot::setDps(const ModDpsValue& value) {
+    if (value.hidden) return clearDps();
+    dps_ = value;
+    setToolTip(value.tip(true));
+    if (!hasDps_) updateGeometry();
+    hasDps_ = true;
+    update();
+}
+
+void BoardSlot::clearDps() {
+    dps_ = {};
+    setToolTip({});
+    if (hasDps_) updateGeometry();
+    hasDps_ = false;
+    update();
+}
+
 int BoardSlot::heightForWidth(int width) const {
     const QFontMetrics metrics(textFont());
-    const QRect text = metrics.boundingRect(QRect(0, 0, std::max(80, width - kStrip - kRing - 12), 10000), Qt::TextWordWrap, text_);
+    const QRect text = metrics.boundingRect(QRect(0, 0, std::max(80, width - kStrip - kRing - 12 - (hasDps_ ? kModDpsWidth : 0)), 10000), Qt::TextWordWrap, text_);
     return std::max(46, text.height() + 18);
 }
 
@@ -96,8 +113,12 @@ void BoardSlot::paintEvent(QPaintEvent*) {
     }
     p.setFont(textFont());
     p.setPen(empty_ ? t.muted : textColour_.isValid() ? theme::readable(textColour_, t.base) : t.text);
-    p.drawText(QRectF(r.left() + kStrip + 4, r.top(), r.width() - kStrip - kRing - 8, r.height()),
+    p.drawText(QRectF(r.left() + kStrip + 4, r.top(), r.width() - kStrip - kRing - 8 - (hasDps_ ? kModDpsWidth : 0), r.height()),
                Qt::AlignVCenter | Qt::AlignLeft | Qt::TextWordWrap, text_);
+    if (hasDps_) {
+        p.setFont(scaled(font(), 1.05));
+        paintModDps(p, QRectF(r.right() - kRing - kModDpsWidth, r.top(), kModDpsWidth - 4, r.height()), dps_, t.base);
+    }
     // The ring on the right; a blue check when selected.
     const QRectF ring(r.right() - kRing + 6, r.center().y() - 11, 22, 22);
     if (selected_) {
@@ -162,9 +183,17 @@ void PickRow::setSelected(bool selected) {
     update();
 }
 
+void PickRow::setDps(const ModDpsValue& value) {
+    dps_ = value;
+    setToolTip(value.tip(false));
+    if (!hasDps_) updateGeometry();
+    hasDps_ = true;
+    update();
+}
+
 int PickRow::heightForWidth(int width) const {
     const QFontMetrics metrics(textFont());
-    const QRect text = metrics.boundingRect(QRect(0, 0, std::max(80, width - 20 - 56), 10000), Qt::TextWordWrap, shown());
+    const QRect text = metrics.boundingRect(QRect(0, 0, std::max(80, width - 20 - 56 - (hasDps_ ? kModDpsWidth : 0)), 10000), Qt::TextWordWrap, shown());
     return std::max(40, text.height() + 16);
 }
 
@@ -182,8 +211,12 @@ void PickRow::paintEvent(QPaintEvent*) {
     p.drawPath(rowBox(r));
     p.setFont(textFont());
     p.setPen(enabled_ ? t.textStrong : t.muted);
-    p.drawText(QRectF(r.left() + 12, r.top(), r.width() - 12 - 56, r.height()), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextWordWrap,
+    p.drawText(QRectF(r.left() + 12, r.top(), r.width() - 12 - 56 - (hasDps_ ? kModDpsWidth : 0), r.height()), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextWordWrap,
                shown());
+    if (hasDps_) {
+        p.setFont(scaled(font(), 1.05));
+        paintModDps(p, QRectF(r.right() - 56 - kModDpsWidth, r.top(), kModDpsWidth - 4, r.height()), dps_, ground);
+    }
     if (!tier_.isEmpty()) {
         QPixmap box = tierBox(tier_, enabled_ ? colour_ : colour_.darker(200), 1.2);
         const QSizeF size = box.deviceIndependentSize();

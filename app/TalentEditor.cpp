@@ -1855,6 +1855,7 @@ void TalentEditor::editPrism(int row, bool inverse) {
                                                    "Click it on the tree to edit it or take it off.")
                                                .arg(what).arg(installedOn + 1);
     PrismInventoryDialog dialog(prisms_, inventory, inverse, note, installedOn < 0, this);
+    dialog.setDps(prismDps(inverse));
     dialog.exec();
     if (inventory != before) emit changed();
     if (dialog.chosen() >= 0) startPlacing(row, inverse, dialog.chosen());
@@ -2749,6 +2750,25 @@ bool TalentEditor::takeOff(int page, bool inverse) {
     return true;
 }
 
+// For the crafting windows' DPS (PrismDps): the build with the one being crafted in place of the one installed. None
+// without one on the tree, since what it reaches depends on where it lies.
+PrismDps TalentEditor::prismDps(bool inverse) {
+    const char* key = inverse ? "inverse" : "prism";
+    int page = -1;
+    for (int r = 0; r < 4; ++r)
+        if (panel(r).contains(key)) page = r;
+    if (page < 0 || !dpsAsker_->dps()) return {};
+    return {[this, key, page](const nlohmann::json& prism) {
+                nlohmann::json copy = *build_;
+                nlohmann::json& at = copy["talents"][page][key];
+                const nlohmann::json slot = at.value("slot", nlohmann::json());
+                at = prism;
+                if (!slot.is_null()) at["slot"] = slot;
+                return copy;
+            },
+            dpsAsker_->dps()};
+}
+
 void TalentEditor::slotMenu(int page, bool inverse) {
     QMenu menu(this);
     QAction* edit = menu.addAction("Edit affixes...");
@@ -2758,10 +2778,12 @@ void TalentEditor::slotMenu(int page, bool inverse) {
     if (picked != edit) return;
     if (inverse) {
         InverseDialog dialog(panel(page)["inverse"], this);
+        dialog.setDps(prismDps(true));
         if (dialog.exec() != QDialog::Accepted) return;
         panel(page)["inverse"] = dialog.inverse();
     } else {
         PrismDialog dialog(prisms_, panel(page)["prism"], this);
+        dialog.setDps(prismDps(false));
         if (dialog.exec() != QDialog::Accepted) return;
         panel(page)["prism"] = dialog.prism();
     }

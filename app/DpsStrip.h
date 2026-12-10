@@ -15,6 +15,8 @@ class QLabel;
 class QShowEvent;
 class QTimer;
 
+QString shortDps(double v);   // 7.941e12 -> "7.941T" (as the Config tab shows DPS)
+
 // The editors' DPS strip (owner, 2026-11-21: the Crafter, Hero Memory Enhancing and Slate crafting): the build's DPS
 // with what is being edited, the change against a base build (DPS and %), and the base's DPS. schedule() after each
 // edit restarts a short timer; when it runs out the edited build is asked for (window's thread) and both DPS are worked

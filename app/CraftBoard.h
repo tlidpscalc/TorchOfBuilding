@@ -7,6 +7,8 @@
 
 #include <vector>
 
+#include "ModDps.h"
+
 class QHBoxLayout;
 
 // The Crafter's game-style pieces (owner's screenshots, 2026-10-31).
@@ -23,6 +25,10 @@ public:
     void setContent(const QString& text, const QString& tier, const QColor& colour, const QPixmap& icon = {},
                     bool empty = false, const QColor& textColour = {});
     void setSelected(bool selected);
+    void setDps(const ModDpsValue& value);   // what its mod adds, left of the ring
+    void clearDps();
+    const ModDpsValue& dps() const { return dps_; }
+    bool showsDps() const { return hasDps_; }
     QString text() const { return text_; }
     bool hasHeightForWidth() const override { return true; }
     int heightForWidth(int width) const override;
@@ -42,6 +48,8 @@ private:
     QString text_, tier_;
     QColor colour_, textColour_;
     QPixmap icon_;
+    ModDpsValue dps_;
+    bool hasDps_ = false;
     bool empty_ = false, selected_ = false, hover_ = false;
 };
 
@@ -54,6 +62,9 @@ public:
     explicit PickRow(QWidget* parent = nullptr);
     void setContent(const QString& text, const QString& tier, const QColor& colour, bool enabled, const QString& why = {});
     void setSelected(bool selected);
+    void setDps(const ModDpsValue& value);   // the change from picking it, left of the tier box
+    const ModDpsValue& dps() const { return dps_; }
+    bool showsDps() const { return hasDps_; }
     QString text() const { return text_; }
     bool available() const { return enabled_; }
     bool hasHeightForWidth() const override { return true; }
@@ -74,6 +85,8 @@ private:
     QFont textFont() const;
     QString text_, tier_, why_;
     QColor colour_;
+    ModDpsValue dps_;
+    bool hasDps_ = false;
     bool enabled_ = true, selected_ = false, hover_ = false;
 };
 

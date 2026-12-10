@@ -4,6 +4,7 @@
 #include "DpsAsk.h"
 #include "CraftUndo.h"
 #include "DpsStrip.h"
+#include "ModDps.h"
 #include "GameImages.h"
 #include "Searchable.h"
 #include "Theme.h"
@@ -2621,7 +2622,14 @@ int SlateEditor::deletePicked(bool ask) {
 
 bool SlateEditor::editSlate(int index, const std::function<void(nlohmann::json&)>& change, bool moves) {
     if (!build_ || index < 0 || index >= static_cast<int>(slates().size())) return false;
-    nlohmann::json& s = slates()[index];
+    craftChange(slates()[index], change, moves);
+    notify({});
+    commit();
+    return !slates()[index].contains("unsettled");
+}
+
+// A change to one slate and what follows on it; the board's part is updateSparks'.
+void SlateEditor::craftChange(nlohmann::json& s, const std::function<void(nlohmann::json&)>& change, bool moves) {
     const nlohmann::json before = s;
     change(s);
     // A god slate named as the game names it follows its new god and shape; a name of the owner's own stays.
@@ -2630,10 +2638,7 @@ bool SlateEditor::editSlate(int index, const std::function<void(nlohmann::json&)
         s["name"] = godSlateName(s);
     if (isNetherKing(s)) applyAnchor(s);
     if (moves && s.contains("cell")) s["unsettled"] = kPending;   // settles (counts) again only where it fits
-    notify({});
     writeLines(s);
-    commit();
-    return !slates()[index].contains("unsettled");
 }
 
 std::pair<nlohmann::json, bool> SlateEditor::dropAt(int index, Cell target, std::optional<Cell> grab, const nlohmann::json* as) {
@@ -3838,6 +3843,9 @@ void SlateEditor::openCrafter() {
         craftDps_->setFunctions(dpsOf_, [this] { return build_ ? *build_ : nlohmann::json::object(); });
         connect(this, &SlateEditor::changed, craftDps_, &DpsStrip::schedule);
         column->addWidget(craftDps_);
+        modDps_ = new ModDps(crafter_);
+        modDps_->setFunctions(dpsOf_, [this] { return modDpsPass(); });
+        connect(this, &SlateEditor::changed, modDps_, [this] { modDps_->refresh(); });
 
         // Left: the slate and its nodes.
         auto* left = new QVBoxLayout;
@@ -4039,12 +4047,16 @@ QWidget* SlateEditor::makeCraftUndo() {
             }, isNetherKing(*s));   // a Nether King's Brands are cells: where they land decides whether it counts
             refreshCrafter();
         });
+    QCheckBox* ownBox = ModDps::ownBox();
+    ownBox->setStyleSheet("color: #ddd;");   // on the window's dark ground
+    craftUndo_->buttons()->layout()->addWidget(ownBox);
     return craftUndo_->buttons();
 }
 
 void SlateEditor::refreshCrafter() {
     if (!crafter_) return;
     nlohmann::json* s = selected();
+    craftSlotRows_.clear();
     while (QLayoutItem* item = craftSlotsBox_->takeAt(0)) {
         delete item->widget();
         delete item;
@@ -4110,6 +4122,8 @@ void SlateEditor::refreshCrafter() {
             refreshCrafter();
         });
         craftSlotsBox_->addWidget(box);
+        craftSlotRows_.push_back(box);
+        if (!empty && modDps_->active()) box->setDps(modDps_->last(QString("node %1").arg(i)));
     }
     craftSlotsBox_->addStretch(1);
     craftFilters_["Ultimate"]->setVisible(netherKing);
@@ -4126,6 +4140,8 @@ void SlateEditor::showCraftOptions() {
         delete item;
     }
     craftShown_.clear();
+    craftOptionRows_.clear();
+    if (modDps_) modDps_->refresh();
     const auto nodes = craftSlots();
     if (nodes.empty()) return;
     const CraftSlot& slot = nodes[craftSlot_];
@@ -4157,6 +4173,8 @@ void SlateEditor::showCraftOptions() {
             shown += "   (" + o.pool + ")";
         row->setContent(shown, tierLabelOf(o.cls), talentColour(o.cls), o.enabled, o.why);
         row->setSelected(o.text == slot.text);
+        craftOptionRows_.push_back(row);
+        if (o.enabled && modDps_->active()) row->setDps(modDps_->last(QString("pick %1 %2").arg(craftSlot_).arg(o.text)));
         // At least its text's height: a long list scrolls rather than squeezing its rows into the window.
         row->setMinimumHeight(row->heightForWidth(std::max(400, craftRowsHost_->width() - 12)));
         height += row->minimumHeight() + craftRows_->spacing();

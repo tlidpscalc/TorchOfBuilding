@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CraftDialog.h"
+#include "ModDps.h"
 #include "DpsAsk.h"
 
 #include <QColor>
@@ -21,6 +22,10 @@ QString familyKey(const QString& text);
 
 class CraftUndo;
 class DpsStrip;
+class ModDps;
+class ModDpsLabel;
+struct ModDpsAsk;
+struct ModDpsPass;
 class QCheckBox;
 class QComboBox;
 class QDialog;
@@ -82,6 +87,14 @@ public:
     QString traitDpsText(const QString& name) const;   // the same, worked out at once (checks)
     void waitForDps();
     DpsStrip* enhancingDps(int slot) const { return enhanceDps_[slot]; }   // self-test
+    // Each mod's DPS in the open Enhancing window (owner, 2026-12-10; app/HeroModDps.cpp), and for the self-test: what
+    // the card's affix row (0-1 fixed, 2-3 random, 4 the base stat) shows, a listed affix's and a revival's.
+    ModDps* modDps() const { return modDps_; }
+    ModDpsValue affixDpsShown(int slot, int row) const;
+    ModDpsValue possibleDps(int slot, const QString& family) const;
+    ModDpsValue revivalDps(int slot, const QString& family) const;   // "": the one it has
+    QStringList revivalKeys(int slot) const;
+    void pickRevival(int slot, const QString& family);
     CraftUndo* enhancingUndo(int slot) const { return enhanceUndo_[slot]; }   // the Enhancing window's Undo / Redo
     // Rewrites the lines and trait levels of the memories built from pools (after an import set only their
     // "memory" part). An imported memory's logged base stat value ("logged_base") turns on the +60% revival boost
@@ -267,6 +280,17 @@ private:
     void fitPortrait();   // the portrait's size from the page's width
     void showCardAt(const QRect& globalAnchor);
     void clearCard();
+    ModDps* modDps_ = nullptr;
+    QPointer<ModDpsLabel> affixDps_[4][5];   // the card's values, by affix row (affixDpsShown)
+    ModDpsLabel* affixDps(int i, int row);
+    ModDpsPass modDpsPass();
+    void memoryAsks(int i, ModDpsPass& pass);
+    void revivalAsks(int i, ModDpsPass& pass);
+    ModDpsAsk memoryAsk(int i, const QString& id, const nlohmann::json& entry, bool own, const std::string& context);
+    QStringList entryLines(const nlohmann::json& entry, int slot) const;
+    nlohmann::json withMemory(int slot, const nlohmann::json& entry);
+    nlohmann::json affixEntry(int i, bool fixed, const QString& family, const QString& tier) const;
+    nlohmann::json openedSlotEntry(const BaseSlot& slot, bool picked);
     void buildEnhancing(int i);
     void refreshEnhancing(int i);
     void refreshInventory(int i);

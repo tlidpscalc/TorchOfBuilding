@@ -29,6 +29,11 @@ add_library(tob_app_ui STATIC
     DpsStrip.h
     DpsStrip.cpp
     CheckColour.h
+    ModDps.h
+    ModDps.cpp
+    CraftModDps.cpp
+    HeroModDps.cpp
+    SlateModDps.cpp
     DpsAsk.h
     DpsAsk.cpp
     LoadoutBar.h
@@ -168,5 +173,5 @@ target_link_libraries(tob_app_linkcheck PRIVATE tob_app_main)
 set_target_properties(tob_app_linkcheck PROPERTIES WIN32_EXECUTABLE ON)
 
 # Headless crafter check (not shipped): QT_QPA_PLATFORM=offscreen tob_craft_selftest <data dir>
-qt_add_executable(tob_craft_selftest craft_selftest.cpp)
+qt_add_executable(tob_craft_selftest craft_selftest.cpp craft_selftest_mods.cpp)
 target_link_libraries(tob_craft_selftest PRIVATE tob_app_ui)

@@ -339,7 +339,6 @@ const std::vector<Re>& inertPatterns() {
            R"(^projectiles from this skill always penetrate$|)"
            R"(^the projectiles launched by this skill are not affected by penetrate, jump, or return effects$|)"
            R"(^the projectile lasts for [\d.]+ ?s$|)"   // Star Stalker's own projectile
-           R"(^[+-]?\d+ horizontal projectile penetrations?(?:\(s\))?$|)"
            R"(^if a shadow's first thrust inflicts trauma, the trauma inflicted by its second thrust will spread(?: to nearby enemies)?$|)"
            // The follower Frost Spike's description lines.
            R"(^fires \d+ icy blades on hit, dealing [\d-]+ attack cold damage$|^enemy frostbite rating increases this skill's damage and icy blade quantity$|)"
@@ -1469,6 +1468,9 @@ TOB_NOINLINE void readParts(std::string& s, ParseResult& result, const std::stri
         if (mod.stat == "Damage" && mod.type == ModType::Additional && mod.damageTypes == 0 &&
             std::any_of(mod.conditions.begin(), mod.conditions.end(), [](const Condition& c) { return c.flag == "main hand"; }))
             mod.stat = "WeaponBaseDamage";
+        // "... while Blur is not active".
+        for (Condition& c : mod.conditions)
+            if (c.flag == "blur is not active") c = {"blur", true};
         // An Elite nearby or targeted is always true on the dummy (owner): such lines count unless the Config says
         // the fight is not against an Elite, or (for "nearby") that the player stands further than 6 m away.
         bool nearbyToo = false;

@@ -290,6 +290,7 @@ struct CalcContext {
     VarResolver resolver;
     EvalContext ctx;
     double jumps{};
+    bool jumpsConfigured = false;   // the Config sets "jumps"
     bool stalker{};
     double stalkerStacks{};
     double movementSpeed{};
@@ -298,6 +299,7 @@ struct CalcContext {
     void situationDefaults();
     void varResolver();
     void regainedRecently();
+    void countJumps();
     void movementAndStacks();
     void attributes();
     void weaponSituation();

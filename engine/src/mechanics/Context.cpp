@@ -228,14 +228,18 @@ bool CalcContext::flagSet(std::string_view stat) {
     return db.flag(stat, ctx);
 }
 
-// Jumps (tlidb Chain manual): none unless a line adds them; Lightning Lasso's skill cannot Jump.
-void CalcContext::movementAndStacks() {
+// Jumps (tlidb Chain manual): none unless a line adds them; Lightning Lasso's skill cannot Jump. Counted again once Blur
+// is known, for "+3 Jump(s) when Blur is active" (owner, 2026-12-10).
+void CalcContext::countJumps() {
     jumps = base("LassoBolts") > 0.0 ? 0.0 : std::max(0.0, base("Jumps"));
-    if (!cfg.var("jumps")) cfg.vars["jumps"] = jumps;
+    if (!jumpsConfigured) cfg.vars["jumps"] = jumps;
+}
+
+void CalcContext::movementAndStacks() {
+    jumpsConfigured = cfg.var("jumps").has_value();
+    countJumps();
     // How far you stand from the dummy: in Proximity (4 m) unless Config says otherwise (owner, 2026-11-10).
     if (!cfg.var("metres from the dummy")) cfg.vars["metres from the dummy"] = 4.0;
-    // "+N Penetration(s)" lines (Stasis Vault's "always Penetrate" is not one of them, owner).
-    if (!cfg.var("projectile penetrations")) cfg.vars["projectile penetrations"] = std::max(0.0, base("ProjectilePenetrations"));
     if (!cfg.flags.contains("non-sentry main skill")) cfg.flags["non-sentry main skill"] = !(s.tags & bit(SkillTag::Sentry));
     // Sentries by the dummy: the main skill's, or another skill's that is used (LoadContext::otherSentries).
     if (!cfg.flags.contains("sentries near the enemy"))

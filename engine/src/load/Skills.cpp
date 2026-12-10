@@ -879,6 +879,9 @@ void LoadContext::auraAllies() {
             b.config.flags.try_emplace("on the tide", true);
             b.config.flags.try_emplace("enemy on the tide", true);
         }
+        // Youga's Stasis Vault (Spacetime Dictator puts it in a slot): up unless the Config says not, so the Stasis Vault
+        // branch's traits change DPS when picked (owner, 2026-12-10: taken as always up).
+        if (m.stat == "SpacetimeDictator") b.config.flags.try_emplace("stasis vault active", true);
         // Rosa's Holy Domain (owner, 2026-11-10): up with you and the dummy inside, Murderous Intent at its max 100,
         // unless the Config says not (HolyDomain.cpp; set here so Defences sees them too). Desperation's No Guard
         // counts the channeled stacks lost: its max 2 plus Max Channeled Stacks lines.

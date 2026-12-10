@@ -205,6 +205,9 @@ void CalcContext::projectileCount() {
         cfg.vars["unfired bolts"] = std::min<double>(kUnfiredBoltHoldCap, fired * r.tangles * castsCondensing);
     }
     r.unfiredBolts = cfg.varOr("unfired bolts", 0.0);
+    // "+N Penetration(s)" lines (Stasis Vault's "always Penetrate" is not one of them, owner), here because Frost Barb's
+    // needs the unfired bolts.
+    if (!cfg.var("projectile penetrations")) cfg.vars["projectile penetrations"] = std::max(0.0, base("ProjectilePenetrations"));
     // Later hits' coefficient: (100 - falloff)%, times "base damage coefficient for subsequent effects of Shotgun
     // Effect" bonuses (owner's reading: multiplicative).
     laterHit = (1.0 - falloffPct / 100.0) * db.more({"ShotgunSubsequent"}, ctx);
@@ -440,8 +443,8 @@ void CalcContext::projectileHits() {
     r.returnWorth = back;
 }
 
-// Stasis Vault (Spacetime Dictator; owner, 2026-11-10): while it is up (Config "stasis vault active", as Selves of All
-// Realms), every Projectile of a Clockwork Core skill Recalls at the vault's edge, once (+1 a Jump, up to +2, with I Will
+// Stasis Vault (Spacetime Dictator; owner, 2026-11-10): while it is up (Config "stasis vault active", on unless unticked),
+// every Projectile of a Clockwork Core skill Recalls at the vault's edge, once (+1 a Jump, up to +2, with I Will
 // Hunt You Down), unless its card says it cannot be Recalled, and hits the dummy again on the way back, as a returning
 // one does; "Recalled Projectiles" lines scale those hits. I Come to Claim My Due: each Recall adds its stacks of
 // Centralization, each set lasting 4 s on its own and the oldest refreshed at the cap, so the stacks held are the

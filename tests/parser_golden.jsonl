@@ -31,7 +31,7 @@
 {"in":"+1 Combo Points gained from Combo Starters for the supported skill","mods":[{"stat":"ComboPointsPerStarter","type":"Base","value":1.0}],"ok":true,"supportScoped":true}
 {"in":"+1 Erosion Skill Level","mods":[{"requiredTags":262144,"stat":"SkillLevel","type":"Base","value":1.0}],"ok":true}
 {"in":"+1 Fire Skill Level","mods":[{"requiredTags":32768,"stat":"SkillLevel","type":"Base","value":1.0}],"ok":true}
-{"in":"+1 Horizontal Projectile Penetration(s) for Minions summoned by this skill for every 10 Command","inert":true,"ok":true}
+{"in":"+1 Horizontal Projectile Penetration(s) for Minions summoned by this skill for every 10 Command","mods":[{"per":{"exact":false,"multiplies":false,"per":10.0,"var":"command"},"requiredTags":35184372088896,"stat":"ProjectilePenetrations","type":"Base","value":1.0}],"ok":true}
 {"in":"+1 Ignite limit","mods":[{"group":"ignite","stat":"AilmentLimit","type":"Base","value":1.0}],"ok":true}
 {"in":"+1 Ignite limit for Numbed enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"numbed","negate":false,"var":""}],"group":"ignite","stat":"AilmentLimit","type":"Base","value":1.0}],"ok":true}
 {"in":"+1 Jump(s) for the skill when the supported skill defeats an enemy","inert":true,"ok":true}
@@ -1350,7 +1350,7 @@
 {"in":"+39% chance for Attack Skills to deal Double Damage if you have consumed more than +100% of Max Life recently","mods":[{"conditions":[{"atLeast":100.000001,"flag":"","negate":false,"var":"life consumed recently"}],"requiredTags":1,"stat":"DoubleDamageChance","type":"Base","value":39.0}],"ok":true}
 {"in":"+398 gear Energy Shield","mods":[{"stat":"GearEnergyShield","type":"Base","value":398.0}],"ok":true}
 {"in":"+4 Active Skill Level","mods":[{"requiredTags":17592186044416,"stat":"SkillLevel","type":"Base","value":4.0}],"ok":true}
-{"in":"+4 Horizontal Projectile Penetration(s) of the supported skill","inert":true,"ok":true,"supportScoped":true}
+{"in":"+4 Horizontal Projectile Penetration(s) of the supported skill","mods":[{"requiredTags":64,"stat":"ProjectilePenetrations","type":"Base","value":4.0}],"ok":true,"supportScoped":true}
 {"in":"+4 Jumps for the supported skill","mods":[{"stat":"Jumps","type":"Base","value":4.0}],"ok":true,"supportScoped":true}
 {"in":"+4 Main Skill Level","mods":[{"requiredTags":70368744177664,"stat":"SkillLevel","type":"Base","value":4.0}],"ok":true}
 {"in":"+4 Max Spell Burst","mods":[{"stat":"MaxSpellBurst","type":"Base","value":4.0}],"ok":true}

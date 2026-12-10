@@ -72,7 +72,7 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `blessingEffects` (Blessings.cpp): writes Config "agility blessing max highest", "agility equals focus blessing", "focus blessing max highest", "highest blessing", "tenacity blessing max highest", "tenacity blessing on enemy", "total blessing"; built-in mods; r.defences; blessingsConsumed. after `blessingCounts` (agility, focus, tenacity); `blessingSources` (desecrationMax, maxAgility, maxFocus, maxTenacity); `applyElixirs` (elixirs)
 - `fervor` (Buffs.cpp): writes Config "additional beams", "fervor", "fervor rating", "metres moved recently"; built-in mods
 - `channelling` (Channelling.cpp): writes Config "additional max channeled stacks", "channeled stacks", "excess min channeled stacks", "seconds channeling"; built-in mods; barrageWaves, channelRounds, channelled, maxChannel, spendsChannel
-- `blur` (Buffs.cpp): writes Config "blur", "blur rating"; built-in mods; r.blurCycle, r.blurRating, r.blurRefreshed. after `blessingSources` (hasReaping)
+- `blur` (Buffs.cpp): writes Config "blur", "blur rating", "jumps"; built-in mods; jumps, r.blurCycle, r.blurRating, r.blurRefreshed. after `blessingSources` (hasReaping)
 - `playerBuffs` (Buffs.cpp): writes Config "attack aggression", "night feather", "spell aggression", "torment"; built-in mods. after `tangleCount` (r.tangles); `movementAndStacks` (stalker, stalkerStacks)
 - `bonusShares` (BonusShares.cpp): writes built-in mods. after `movementAndStacks` (movementSpeed)
 - `hasten` (Buffs.cpp): writes Config "hasten"; built-in mods

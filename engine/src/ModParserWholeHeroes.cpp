@@ -903,8 +903,8 @@ TOB_NOINLINE void addSupportAndSentryRules(std::vector<Rule>& r) {
 namespace {
 
 // Youga's The Ultimate One, the Stasis Vault branch (owner, 2026-11-10; docs/review/youga-ultimate-one-questions.md).
-// Spacetime Dictator puts Stasis Vault in the second Active slot; while it is up (Config "stasis vault active", as Selves
-// of All Realms), the Projectiles of a Clockwork Core skill Recall once at its edge (+1 a Jump with I Will Hunt You
+// Spacetime Dictator puts Stasis Vault in the second Active slot; while it is up (Config "stasis vault active", on
+// unless unticked), the Projectiles of a Clockwork Core skill Recall once at its edge (+1 a Jump with I Will Hunt You
 // Down) and hit again on the way back, as returning ones do. Projectiles.cpp counts the Recalls.
 TOB_NOINLINE void addYougaRules(std::vector<Rule>& r) {
     const auto youga = escapistRules(r);

@@ -204,6 +204,7 @@ void CalcContext::blur() {
     }
     cfg.vars["blur rating"] = rating;
     cfg.flags["blur"] = rating > 0;
+    countJumps();   // Context.cpp
     blurDefences();
     r.blurRating = rating;
     r.blurCycle = rating > 0 ? cycle : 0.0;

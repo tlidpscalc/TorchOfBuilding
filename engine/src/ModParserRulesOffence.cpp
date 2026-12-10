@@ -311,10 +311,13 @@ TOB_NOINLINE void addSkillRules(std::vector<Rule>& r) {
                          return true;
                      }});
     // "+2 Penetration(s) for this skill": the times a Projectile passes through (nothing on one dummy), counted for
-    // I Will Hunt You Down's "for every +1 Penetration(s) it has" (owner, 2026-11-10: these lines only).
-    r.push_back(Rule{re(R"(^([+-]?\d+) (?:projectile )?penetrations?(?: for the skill)?$)"),
+    // I Will Hunt You Down's "for every +1 Penetration(s) it has" (owner, 2026-11-10: these lines only). "+2 Horizontal
+    // Projectile Penetration(s)" counts on a skill with the Horizontal tag (owner, 2026-12-10).
+    r.push_back(Rule{re(R"(^([+-]?\d+) (horizontal )?(?:projectile )?penetrations?(?: for the skill)?$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         out.push_back(make("ProjectilePenetrations", ModType::Base, std::stod(m[1].str())));
+                         Mod mod = make("ProjectilePenetrations", ModType::Base, std::stod(m[1].str()));
+                         if (m[2].matched) mod.requiredTags = bit(SkillTag::Horizontal);
+                         out.push_back(std::move(mod));
                          return true;
                      }});
     r.push_back(Rule{re(R"(^lightning lasso bolts (\d+) cap (\d+)$)"),

@@ -1962,6 +1962,7 @@ TEST_CASE("Stasis Vault: Recalled Projectiles hit again; Recall count, Penetrati
         for (const char* p : picks) build["traits"]["nodes"].push_back({{"name", p}, {"level", 5}});
         auto& flags = build["config"]["flags"];
         if (vault) flags.push_back("stasis vault active");
+        else build["config"]["flags_off"].push_back("stasis vault active");
         for (const auto& [k, v] : vars.items()) build["config"]["vars"][k] = v;
         return calculateMainSkillDps(loadBuild(data, build));
     };
@@ -1988,6 +1989,41 @@ TEST_CASE("Stasis Vault: Recalled Projectiles hit again; Recall count, Penetrati
     CHECK(run({grasp, claim}, true, {{"centralization stacks", 10}}).hitDps >= Approx(none * 1.10));
     CHECK(run({grasp, claim}, true).hitDps == Approx(run({grasp, claim}, true, {{"centralization stacks", 54}}).hitDps));
     CHECK(run({grasp, claim}, true, {{"centralization stacks", 54}}).hitDps > run({grasp, claim}, true, {{"centralization stacks", 53}}).hitDps);
+
+    // Picking the traits is enough: the vault is up unless the Config says not, so I Will Hunt You Down changes the DPS.
+    const auto picked = [&](std::initializer_list<const char*> picks) {
+        nlohmann::json build = youga();
+        build["traits"]["nodes"] = {{{"name", "I Am the Ultimate One"}, {"level", 1}}};
+        for (const char* p : picks) build["traits"]["nodes"].push_back({{"name", p}, {"level", 5}});
+        return calculateMainSkillDps(loadBuild(data, build));
+    };
+    const SkillDpsResult graspPicked = picked({grasp}), huntPicked = picked({grasp, hunt});
+    CHECK(graspPicked.dps == Approx(up.dps));
+    CHECK(huntPicked.castsPerSecond == Approx(graspPicked.castsPerSecond * 0.5));
+    // Frost Barb's "+2 Penetration(s) ... when having at least 6 unfired Frost Bolt(s)" counts: +90% a Recall.
+    CHECK(huntPicked.unfiredBolts >= 6.0);
+    CHECK(huntPicked.hitsPerCast == Approx(down.hitsPerCast * (1.0 + 1.28 * 1.9)));
+    CHECK(huntPicked.dps != Approx(graspPicked.dps));
+
+    // "+N Horizontal Projectile Penetration(s)" counts on a Horizontal skill such as Homing Frost Bolt, and "+N Jump(s)
+    // when Blur is active" while Blur is up (owner, 2026-12-10). Frost Barb's 2 Penetrations are there throughout.
+    const auto withGear = [&](std::vector<std::string> lines, double jumps, double bonus) {
+        nlohmann::json build = youga();
+        build["traits"]["nodes"] = {{{"name", "I Am the Ultimate One"}, {"level", 1}}, {{"name", grasp}, {"level", 5}}, {{"name", hunt}, {"level", 5}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        CHECK(calculateMainSkillDps(loadBuild(data, build)).hitsPerCast ==
+              Approx(down.hitsPerCast * (1.0 + (1.0 + jumps) * 1.28 * (1.0 + bonus))));
+    };
+    withGear({"+1 Horizontal Projectile Penetration(s)"}, 0, 1.35);
+    withGear({"+2 Horizontal Projectile Penetration(s)"}, 0, 1.8);
+    withGear({"-1 Horizontal Projectile Penetration(s)"}, 0, 0.45);
+    withGear({"+2 Horizontal Projectile Penetration(s) while Blur is not active"}, 0, 1.8);
+    withGear({"+2 Horizontal Projectile Penetration(s) while Blur is not active", "Has Blur"}, 0, 0.9);
+    withGear({"+2 Jump(s) when Blur is active"}, 0, 0.9);
+    withGear({"+2 Jump(s) when Blur is active", "Has Blur"}, 2, 0.9);
+    const ParseResult horizontal = parseModLine("+4 Horizontal Projectile Penetration(s) of the supported skill", "test");
+    REQUIRE(horizontal.mods.size() == 1);
+    CHECK(horizontal.mods.at(0).requiredTags == bit(SkillTag::Horizontal));   // never on a skill without the tag
 
     // Only "+N Penetration(s)" lines count as Penetrations; Psionic Missile's card rules out Recall.
     const ParseResult pen = parseModLine("+2 Penetration for this skill", "test");

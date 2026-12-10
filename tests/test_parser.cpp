@@ -1119,6 +1119,7 @@ TEST_CASE("Blessing sources carry their rate; consuming lines") {
     CHECK(thunderclap.mods[0].value == 35.0);
     CHECK(thunderclap.mods[0].group == "Agility|1");
     CHECK(thunderclap.mods[0].damageTypes == bit(DamageType::Lightning));
+    CHECK(thunderclap.mods[0].requiredTags == bit(SkillTag::Main));
     CHECK(parseModLine("If the summoner has Tenacity Blessing stacks when casting this skill, consumes 1 stack of Tenacity "
                        "Blessing to make this cast deal +30% additional damage").mods.at(0).group == "Tenacity|1");
     const ParseResult waiting = parseModLine("Consumes all Agility Blessing every 8s. For each stack consumed, +5% additional "

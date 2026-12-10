@@ -234,9 +234,17 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
     double regular = std::min(max, configured.value_or(source ? max : 0.0));
     const double rate = !source ? 0.0 : generation(t) + (alsoFrom.empty() ? 0.0 : generation(alsoFrom));
     const bool full = regular >= max;   // before consumption, for "at max" (ASSUMED)
+    // A bonus for one damage type (Thunderclap's Lightning) spends the stacks whatever the cast deals: its type is asked
+    // for with it, or no mod with a type applies here.
+    auto castBonus = [&](const Mod& m) {
+        if (m.stat != "BlessingCastBonus" || !m.group.starts_with(t + "|")) return false;
+        EvalContext typed = ctx;
+        typed.damageTypes = m.damageTypes;
+        return db.applies(m, typed);
+    };
     double perCast = 0.0;
     for (const Mod& m : db.mods())
-        if (m.stat == "BlessingCastBonus" && m.group.starts_with(t + "|") && db.applies(m, ctx))
+        if (castBonus(m))
             perCast += std::stod(m.group.substr(t.size() + 1));
     if (perCast > 0.0) {
         const double demand = perCast * castsPerSecond.value_or(0.0);
@@ -244,7 +252,7 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
         if (!configured && share < 1.0) regular = 0.0;
         std::vector<Mod> added;   // db.add may move the mods the loop reads
         for (const Mod& m : db.mods()) {
-            if (m.stat != "BlessingCastBonus" || !m.group.starts_with(t + "|") || !db.applies(m, ctx)) continue;
+            if (!castBonus(m)) continue;
             Mod bonus = builtin("Damage", ModType::Additional, m.value * share, m.source);
             bonus.damageTypes = m.damageTypes;
             added.push_back(bonus);

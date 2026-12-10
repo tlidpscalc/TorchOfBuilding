@@ -1243,6 +1243,14 @@ TEST_CASE("Blessing consumption against generation (owner): spent per cast, take
     REQUIRE(slowRun.castsPerSecond > 0.1);
     CHECK(slowRun.hitDps == Approx(plain * (1.0 + 0.3 * 0.1 / slowRun.castsPerSecond)));
 
+    // Thunderclap: its bonus is Lightning Damage only.
+    const char* thunderclap = "If you have Agility Blessing stacks when casting the Main Skill, consumes 1 stack(s) of Agility "
+                              "Blessing to make that cast deal +35% additional Lightning Damage";
+    const char* agility = "+100% chance to gain 1 stack of Agility Blessing on hit";
+    CHECK(skillWith("Test Spark", {thunderclap, agility}).hitDps == Approx(1.35 * skillWith("Test Spark", {agility}).hitDps));
+    CHECK(skillWith("Test Bolt", {thunderclap, agility}).hitDps == Approx(skillWith("Test Bolt", {agility}).hitDps));
+    CHECK(skillWith("Test Spark", {thunderclap}).hitDps == Approx(skillWith("Test Spark", {}).hitDps));
+
     // Waiting Attack: one Agility stack every 4 s, all taken every 8 s: 2 stacks (+10%) and 1 held on average.
     const char* waiting = "Consumes all Agility Blessing every 8s. For each stack consumed, +5% additional damage in the next 8s";
     const char* every4 = "Gains a stack of Agility Blessing per 4 s while standing still";

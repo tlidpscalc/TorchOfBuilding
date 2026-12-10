@@ -356,14 +356,16 @@ TOB_NOINLINE void addNumbedAndBlessingRules(std::vector<Rule>& r) {
     // Thunderclap: "If you have Agility Blessing stacks when casting the Main Skill, consumes 1 stack(s) of Agility
     // Blessing to make that cast deal +35% additional Lightning Damage"; Burst Hammer: "If the summoner has Tenacity
     // Blessing stacks when casting this skill, consumes 1 stack of Tenacity Blessing to make this cast deal +30%
-    // additional damage". Group "<Type>|<stacks per cast>"; SkillDps works out how many casts get it.
-    r.push_back(Rule{re(R"(^if (?:you have|the summoner has) (focus|agility|tenacity) blessing stacks when casting (?:the main skill|this skill), )"
+    // additional damage". Group "<Type>|<stacks per cast>"; SkillDps works out how many casts get it. Thunderclap is the
+    // Main Skill's alone.
+    r.push_back(Rule{re(R"(^if (?:you have|the summoner has) (focus|agility|tenacity) blessing stacks when casting (the main skill|this skill), )"
                         R"(consumes (\d+) stacks? of (?:focus|agility|tenacity) blessing to make (?:that|this) cast deal )" +
                         std::string(kNum) + R"(% additional (?:(physical|fire|cold|lightning|erosion) )?damage$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         Mod mod = make("BlessingCastBonus", ModType::Base, std::stod(m[3].str()));
-                         mod.group = capitalised(m[1].str()) + "|" + m[2].str();
-                         if (m[4].matched) mod.damageTypes = damageTypeMaskFromString(m[4].str()).value_or(0);
+                         Mod mod = make("BlessingCastBonus", ModType::Base, std::stod(m[4].str()));
+                         mod.group = capitalised(m[1].str()) + "|" + m[3].str();
+                         if (m[2].str() == "the main skill") mod.requiredTags = bit(SkillTag::Main);
+                         if (m[5].matched) mod.damageTypes = damageTypeMaskFromString(m[5].str()).value_or(0);
                          out.push_back(std::move(mod));
                          return true;
                      }});

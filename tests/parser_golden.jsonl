@@ -3964,7 +3964,7 @@
 {"in":"[Soft Storm] While in Vigilant, for every 2 use(s) of Enhanced Skills by Spirit Magi, triggers the Ultimate","mods":[{"requiredTags":36283883716608,"stat":"SoftStormEvery","type":"Base","value":2.0}],"ok":true}
 {"in":"[Spell Ripple] Main Spell Skills on hit have a 50% chance to spawn a Pulse, dealing True Damage equal to 150% of Hit Damage. Interval: 0.03s","interval":0.03,"mods":[{"stat":"RippleChance","type":"Base","value":50.0},{"stat":"RipplePercent","type":"Base","value":150.0}],"ok":true}
 {"in":"[Thrice Lucky] Very Lucky Damage","mods":[{"stat":"VeryLuckyDamage","type":"Flag","value":1.0}],"ok":true}
-{"in":"[Thunderclap] If you have Agility Blessing stacks when casting the Main Skill, consumes 1 stack(s) of Agility Blessing to make that cast deal +35% additional Lightning Damage","mods":[{"damageTypes":8,"group":"Agility|1","stat":"BlessingCastBonus","type":"Base","value":35.0}],"ok":true}
+{"in":"[Thunderclap] If you have Agility Blessing stacks when casting the Main Skill, consumes 1 stack(s) of Agility Blessing to make that cast deal +35% additional Lightning Damage","mods":[{"damageTypes":8,"group":"Agility|1","requiredTags":70368744177664,"stat":"BlessingCastBonus","type":"Base","value":35.0}],"ok":true}
 {"in":"[Transition] When casting a skill, there is a 50% chance for that cast to deal +16% additional damage","mods":[{"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"adds 5 - 5 base wilt damage","mods":[{"group":"wilt","stat":"AilmentBaseMin","type":"Base","value":5.0},{"group":"wilt","stat":"AilmentBaseMax","type":"Base","value":5.0}],"ok":true}
 {"in":"beams fired by the skill are not affected by any bonuses.","inert":true,"ok":true}

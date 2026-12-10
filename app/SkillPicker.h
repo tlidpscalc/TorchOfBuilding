@@ -60,7 +60,8 @@ public:
     };
 
     // DPS changes for the picker's tiles, worked out away from the window: a job made on the GUI thread (it copies
-    // what it needs), run on another, stopping early when `cancel` is set. Each name's change as a fraction.
+    // what it needs), run on another, stopping early when `cancel` is set. Each name's change as a fraction (its DPS
+    // after showDps).
     using RankJob = std::function<std::map<QString, double>(const std::atomic<bool>& cancel)>;
     // The job for supports going in `slot` with `pending` already in place, all at base gem level `level`; a picked
     // one's change is what it adds.
@@ -74,6 +75,8 @@ public:
     // pick goes in, with the picked supports in place and at the offered gem level (again when it changes). The options'
     // changes are for `openedSlot` as it is, at level 20.
     void setRanker(Ranker ranker, int openedSlot);
+    // The ranker's numbers are the DPS itself, not changes as fractions (the main skill's picker).
+    void showDps();
     // Offers "Remove" (a skill picker on a filled slot).
     void setRemovable(bool removable);
     // Offers the base gem level (1-21, before "+X Skill Level" modifiers) for the picks, starting at `level`.

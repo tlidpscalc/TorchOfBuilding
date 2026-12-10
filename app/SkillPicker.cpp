@@ -72,6 +72,15 @@ QString changeText(double change) {
     return QString("%1%2%").arg(change > 0 ? "+" : "").arg(change * 100.0, 0, 'f', std::abs(change) < 0.1 ? 2 : 1);
 }
 
+// "3.92T": a tile's DPS (the main skill's picker).
+QString tileDpsText(double dps) {
+    if (std::isnan(dps)) return {};
+    static const char* kSuffix[] = {"", "K", "M", "B", "T", "Qa", "Qi"};
+    int i = 0;
+    for (; std::abs(dps) >= 1000.0 && i < 6; ++i) dps /= 1000.0;
+    return QString::number(dps, 'f', i == 0 ? 0 : 2) + kSuffix[i];
+}
+
 } // namespace
 
 // One skill in the picker's grid: its icon in a hexagon, its name under it (two lines at most) and its DPS change.
@@ -107,6 +116,7 @@ public:
         stale_ = false;
         update();
     }
+    void showDps() { showsDps_ = true; }   // the number is the DPS itself, not a change
     void setStale() {   // the number is being worked out again: shown dimmed till it comes
         stale_ = true;
         update();
@@ -149,7 +159,10 @@ protected:
             shown = fm.elidedText(shown, Qt::ElideRight, static_cast<int>(text.width() * 1.9));
         p.drawText(text, Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, shown);
         // DPS change, top left (as the game's level corner).
-        if (const QString c = std::isnan(change_) && stale_ ? QString::fromUtf8("…") : changeText(change_); !c.isEmpty()) {
+        if (const QString c = std::isnan(change_) && stale_ ? QString::fromUtf8("…")
+                              : showsDps_                          ? tileDpsText(change_)
+                                                                   : changeText(change_);
+            !c.isEmpty()) {
             QFont small = font();
             small.setPointSizeF(small.pointSizeF() * 0.85);
             small.setBold(true);
@@ -159,7 +172,7 @@ protected:
             p.setPen(Qt::NoPen);
             p.setBrush(QColor(t.base.red(), t.base.green(), t.base.blue(), 220));
             p.drawRoundedRect(pill, theme::radiusSmall(), theme::radiusSmall());
-            QColor pen = change_ > 0.00005 ? t.gain : change_ < -0.00005 ? t.loss : t.muted;
+            QColor pen = showsDps_ ? (change_ > 0.0 ? t.text : t.muted) : change_ > 0.00005 ? t.gain : change_ < -0.00005 ? t.loss : t.muted;
             if (stale_) pen.setAlpha(110);
             p.setPen(pen);
             p.drawText(pill, Qt::AlignCenter, c);
@@ -179,7 +192,7 @@ private:
     QColor colour_;
     QStringList tags_;
     QString haystack_;
-    bool hover_ = false, queued_ = false, stale_ = false;
+    bool hover_ = false, queued_ = false, stale_ = false, showsDps_ = false;
 };
 
 namespace {
@@ -764,6 +777,10 @@ void SkillPicker::setRanker(Ranker ranker, int openedSlot) {
         rankKey_ = QString::number(openedSlot) + "|20|";
     }
     rerank();
+}
+
+void SkillPicker::showDps() {
+    for (SkillTile* t : tiles_) t->showDps();
 }
 
 void SkillPicker::stopRanking(bool waitAll) {

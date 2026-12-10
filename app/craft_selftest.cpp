@@ -2614,10 +2614,43 @@ static void checkResetAndBaseTrait(HeroEditor& page, nlohmann::json& youga, cons
           "switching it back on restores the DPS and drops the field");
 }
 
+// The skill pickers' numbers (2026-12-10): the main skill's slot shows the DPS each skill gives there, another slot the
+// change; each the DPS of the build once the skill is picked at that level, best first.
+static void checkSkillRanks(const tob::GameData& game, SkillsEditor& cards, const nlohmann::json& build) {
+    const auto dpsOf = [&](const nlohmann::json& b) { return tob::calculateMainSkillDps(tob::loadBuild(game, b)).dps; };
+    for (const auto& [kind, index] : {std::pair<std::string, int>{"active", 0}, {"active", 2}, {"passive", 0}}) {
+        std::unique_ptr<SkillPicker> picker = cards.skillPicker(kind, index);
+        picker->offerLevel(20);
+        picker->waitRanksForTest();
+        const QStringList names = picker->shownForTest();
+        bool sorted = !names.isEmpty();
+        for (qsizetype i = 1; i < names.size(); ++i)
+            sorted = sorted && !(picker->changeForTest(names[i]) > picker->changeForTest(names[i - 1]));
+        check(sorted, "the skill picker (" + kind + " " + std::to_string(index + 1) + ") lists the best DPS first");
+        const QString best = names.value(0);
+        const nlohmann::json list = build["skills"][kind];
+        const std::string held = list[index].is_object() ? list[index].value("name", "") : "";
+        for (const int level : {20, 1}) {
+            picker->offerLevel(level);
+            picker->waitRanksForTest();
+            nlohmann::json after = build;
+            SkillsEditor editor(game.skills, game.traits);
+            editor.setBuild(&after);
+            editor.setSkillAt(kind, index, best, level);
+            const double dps = dpsOf(after), shown = picker->changeForTest(best);
+            const double want = kind == "active" && index == 0 ? dps : dps / dpsOf(build) - 1.0;
+            std::cout << "    " << kind << " " << index + 1 << " (" << held << "): " << best.toStdString() << " Lv " << level << " -> "
+                      << shown << "\n";
+            check(std::abs(shown - want) <= 1e-9 * std::max(1.0, std::abs(want)),
+                  "its number is the DPS picking the skill gives (level " + std::to_string(level) + ")");
+        }
+    }
+}
+
 // An active slot's picker (`all`: what it lists) lists actives only. The base gem level (2026-12-08): it offers slot 1's, 1 to 21; picking the same skill at another level
 // changes only "level", in one change (one Undo step), and 20 leaves it unwritten.
 static void checkPickerLevel(SkillsEditor& cards, nlohmann::json& build, const SkillPicker& picker, const QStringList& all,
-                             const nlohmann::json& skills) {
+                             const tob::GameData& game) {
     check(all.contains("Chromatic Shot") && !all.contains("Precise: Frigid Domain") && !all.contains("Spell Tangle"),
           "an active slot's picker lists active skills only");
     nlohmann::json& slot0 = build["skills"]["active"][0];
@@ -2633,6 +2666,8 @@ static void checkPickerLevel(SkillsEditor& cards, nlohmann::json& build, const S
     cards.setSkillAt("active", 0, name, was);
     QObject::disconnect(counter);
     check(at21 && at20 && slot0.value("level", 20) == was, "a picked base gem level is written in one change; 20 is left unwritten");
+    const nlohmann::json& skills = game.skills;
+    checkSkillRanks(game, cards, build);
     // The main skill's support picker works its DPS changes out at the gem level picked: a listed support with a level
     // table (the best-ranked) adds less at level 1.
     cards.selectSkillForTest("active", 0);
@@ -4065,7 +4100,7 @@ int main(int argc, char* argv[]) {
                 skills->hide();
             }
 
-            checkPickerLevel(cards, gemma, *skills, all, game.skills);
+            checkPickerLevel(cards, gemma, *skills, all, game);
             // Myth, 2026-11-03: a skill's name on the left only selects its slot; the board's skill hexagon opens the
             // picker for it.
             {

@@ -829,25 +829,7 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
         activeGrid->setColumnStretch(1, 1);
         skillGroup_->addButton(pick, i);
         activeSlots_[i] = combo;
-        connect(combo, &QComboBox::currentIndexChanged, this, [this, i, combo] {
-            if (updating_ || !build_) return;
-            const QString name = combo->currentText();
-            if (name != "(empty)" && !activeNames_.contains(name) && !(magiInActiveSlots() && magusNames_.contains(name))) return;
-            nlohmann::json& skills = (*build_)["skills"];
-            nlohmann::json& active = arrayAt(skills, "active");
-            while (active.size() < kActiveSlots) active.push_back(nullptr);
-            nlohmann::json supports = nlohmann::json::array();
-            for (int s = 0; s < kSupportSlots; ++s) supports.push_back(nullptr);
-            active[i] = name == "(empty)" ? nlohmann::json(nullptr)
-                                          : nlohmann::json{{"name", name.toStdString()}, {"supports", supports}};
-            if (active[i].is_object()) setGemLevel(active[i], pickLevel_);
-            if (i == 0) {
-                skills["main"] = name == "(empty)" ? "" : name.toStdString();
-                applyTraitSupports(*build_, skillData_, traitData_);
-            }
-            selectSkill("active", i);
-            emit changed();
-        });
+        connect(combo, &QComboBox::currentIndexChanged, this, [this, i, combo] { putActive(i, combo->currentText()); });
     }
     connect(skillGroup_, &QButtonGroup::idClicked, this, [this](int id) {
         const std::string kind = id < kActiveSlots ? "active" : "passive";
@@ -3341,6 +3323,28 @@ SkillCard::Roll supportRollOf(const nlohmann::json& skillData, const nlohmann::j
 
 // ---- Pickers (owner, 2026-11-02: in place of the dropdowns, as the game's skill shop) ----
 
+namespace {
+// A build's DPS; NaN when it cannot be worked out (an error would end the worker thread).
+double dpsOrNaN(const std::function<double(const nlohmann::json&)>& dps, const nlohmann::json& build) {
+    try {
+        return dps(build);
+    } catch (...) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+}
+
+// Runs `work` for 0 to count - 1 on worker threads, no new one once `cancel` is set.
+void onWorkers(std::size_t count, const std::atomic<bool>& cancel, const std::function<void(std::size_t)>& work) {
+    const unsigned workers = std::max(1u, std::min<unsigned>(std::thread::hardware_concurrency(), 16u));
+    std::vector<std::future<void>> jobs;
+    for (unsigned w = 0; w < workers; ++w)
+        jobs.push_back(std::async(std::launch::async, [&, w] {
+            for (std::size_t i = w; i < count && !cancel; i += workers) work(i);
+        }));
+    for (auto& j : jobs) j.get();
+}
+} // namespace
+
 std::unique_ptr<SkillPicker> SkillsEditor::skillPicker(const std::string& kind, int index) {
     QStringList names = kind == "active" ? activeNames_ : passiveNames_;
     if (kind == "active" && magiInActiveSlots()) names += magusNames_;
@@ -3370,6 +3374,10 @@ std::unique_ptr<SkillPicker> SkillsEditor::skillPicker(const std::string& kind, 
         const auto it = skillLevels_.find(name.toStdString());
         return it != skillLevels_.end() ? it->second : 0;
     };
+    if (kind == "active" && index == 0) picker->showDps();
+    if (dpsOf_) picker->setRanker([this, kind, index](int, const std::vector<SkillPicker::Placement>&, const QStringList& ranked,
+                                                      int level) { return skillRankJob(kind, index, ranked, level); },
+                                  index);
     return picker;
 }
 
@@ -3377,19 +3385,66 @@ bool SkillsEditor::magiInActiveSlots() const {
     return build_ && build_->value("hero", "").find("Iris") != std::string::npos;
 }
 
+void SkillsEditor::placeSkill(nlohmann::json& build, const std::string& kind, int index, const std::string& name, int level,
+                              const nlohmann::json& skillData, const nlohmann::json& traitData) {
+    nlohmann::json& skills = build["skills"];
+    nlohmann::json& list = arrayAt(skills, kind.c_str());
+    while (static_cast<int>(list.size()) < (kind == "active" ? kActiveSlots : kPassiveSlots)) list.push_back(nullptr);
+    nlohmann::json& slot = list[index];
+    if (name.empty()) {
+        slot = nullptr;
+    } else if (!slot.is_object() || slot.value("name", "") != name) {
+        nlohmann::json supports = nlohmann::json::array();
+        for (int s = 0; s < kSupportSlots; ++s) supports.push_back(nullptr);
+        slot = {{"name", name}, {"supports", supports}};
+        if (kind == "passive") slot["enabled"] = true;
+    }
+    if (slot.is_object()) setGemLevel(slot, level);
+    if (kind == "active" && index == 0) {
+        skills["main"] = name;
+        applyTraitSupports(build, skillData, traitData);
+    }
+}
+
+// Active slot i's dropdown: puts `name` ("(empty)": none) in the build, at the picker's level if one is pending.
+void SkillsEditor::putActive(int i, const QString& name) {
+    if (updating_ || !build_) return;
+    if (name != "(empty)" && !activeNames_.contains(name) && !(magiInActiveSlots() && magusNames_.contains(name))) return;
+    placeSkill(*build_, "active", i, name == "(empty)" ? "" : name.toStdString(), pickLevel_, skillData_, traitData_);
+    selectSkill("active", i);
+    emit changed();
+}
+
 // Passive slot i's dropdown: puts `name` ("(empty)": none) in the build, at the picker's level if one is pending.
 void SkillsEditor::putPassive(int i, const QString& name) {
     if (updating_ || !build_) return;
     if (name != "(empty)" && !passiveNames_.contains(name)) return;
-    nlohmann::json& passive = arrayAt((*build_)["skills"], "passive");
-    while (passive.size() < kPassiveSlots) passive.push_back(nullptr);
-    nlohmann::json supports = nlohmann::json::array();
-    for (int s = 0; s < kSupportSlots; ++s) supports.push_back(nullptr);
-    passive[i] = name == "(empty)" ? nlohmann::json(nullptr)
-                                   : nlohmann::json{{"name", name.toStdString()}, {"enabled", true}, {"supports", supports}};
-    if (passive[i].is_object()) setGemLevel(passive[i], pickLevel_);
+    placeSkill(*build_, "passive", i, name == "(empty)" ? "" : name.toStdString(), pickLevel_, skillData_, traitData_);
     selectSkill("passive", i);
     emit changed();
+}
+
+// The DPS each of `names` gives in the slot, worked out with the skill placed as a pick places it. The main skill's slot
+// shows the DPS itself (a new main skill comes without the old one's supports, so a change would be a loss for all); the
+// others the change against the build as it is.
+SkillPicker::RankJob SkillsEditor::skillRankJob(const std::string& kind, int index, const QStringList& names, int level) {
+    if (!dpsOf_ || !build_) return {};
+    const bool main = kind == "active" && index == 0;
+    return [dps = dpsOf_, build = *build_, kind, index, names, level, main, &skillData = skillData_,
+            &traitData = traitData_](const std::atomic<bool>& cancel) {
+        std::map<QString, double> out;
+        const double base = main ? 0.0 : dpsOrNaN(dps, build);
+        if (!main && !(base > 0.0)) return out;
+        std::vector<double> value(names.size(), std::numeric_limits<double>::quiet_NaN());
+        onWorkers(value.size(), cancel, [&](std::size_t i) {
+            nlohmann::json with = build;
+            placeSkill(with, kind, index, names[static_cast<qsizetype>(i)].toStdString(), level, skillData, traitData);
+            const double now = dpsOrNaN(dps, with);
+            value[i] = main ? now : now / base - 1.0;
+        });
+        for (std::size_t i = 0; i < value.size(); ++i) out[names[static_cast<qsizetype>(i)]] = value[i];
+        return out;
+    };
 }
 
 bool SkillsEditor::setSkillAt(const std::string& kind, int index, const QString& name, int level) {
@@ -3542,20 +3597,11 @@ SkillPicker::RankJob SkillsEditor::supportRankJob(int slot, const std::vector<Sk
             return out;
         }
         std::vector<double> change(cases.size(), std::numeric_limits<double>::quiet_NaN());
-        const unsigned workers = std::max(1u, std::min<unsigned>(std::thread::hardware_concurrency(), 16u));
-        std::vector<std::future<void>> jobs;
-        for (unsigned w = 0; w < workers; ++w)
-            jobs.push_back(std::async(std::launch::async, [&, w] {
-                for (std::size_t i = w; i < cases.size() && !cancel; i += workers) {
-                    try {
-                        const double with = dps(cases[i].build);
-                        const double against = cases[i].base.is_null() ? baseDps : dps(cases[i].base);
-                        if (against > 0) change[i] = with / against - 1.0;
-                    } catch (...) {
-                    }
-                }
-            }));
-        for (auto& j : jobs) j.get();
+        onWorkers(cases.size(), cancel, [&](std::size_t i) {
+            const double with = dpsOrNaN(dps, cases[i].build);
+            const double against = cases[i].base.is_null() ? baseDps : dpsOrNaN(dps, cases[i].base);
+            if (against > 0) change[i] = with / against - 1.0;
+        });
         for (std::size_t i = 0; i < cases.size(); ++i) out[cases[i].name] = change[i];
         return out;
     };

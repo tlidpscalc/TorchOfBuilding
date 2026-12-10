@@ -135,6 +135,9 @@ public:
     void setCanvasStarsForTest(int stars);
     bool skillLocked(const std::string& kind, int index) const;   // given by an item or a trait: not replaced here
     int applySupports(const std::vector<SkillPicker::Placement>& places, int level = 0);   // level > 0: their base gem level
+    // The skill picker's: each skill's DPS in slot `index` as picking it puts it there (the main skill's slot), or the
+    // change it makes (the others).
+    SkillPicker::RankJob skillRankJob(const std::string& kind, int index, const QStringList& names, int level = 20);
     SkillPicker::RankJob supportRankJob(int slot, const std::vector<SkillPicker::Placement>& pending, const QStringList& names,
                                         int level = 20);
     QComboBox* rankSupportsForTest(int slot) {
@@ -165,6 +168,10 @@ private:
     void showModuleAffixes();
     void rankSupports(int slot);
     void openSkillPicker(const std::string& kind, int index);
+    void putActive(int i, const QString& name);    // active slot i's dropdown handler
+    // Puts `name` in `build`'s slot as a pick does: a new skill with no supports, the same one at another level (0: as is).
+    static void placeSkill(nlohmann::json& build, const std::string& kind, int index, const std::string& name, int level,
+                           const nlohmann::json& skillData, const nlohmann::json& traitData);
     void putPassive(int i, const QString& name);
     void setPickedLevel(nlohmann::json& sup, int level) const;   // a picked support's base gem level   // passive slot i's dropdown handler
     void openSupportPicker(int slot);

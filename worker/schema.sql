@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS reports (
     has_screenshot INTEGER NOT NULL DEFAULT 0
 );
 
--- Distinct builds (by the SHA-256 of their JSON); the file itself is in KV at builds/<hash>.json.
+-- Distinct builds (by the SHA-256 of their JSON); the file itself is in KV at builds/<hash>.json.gz.
 CREATE TABLE IF NOT EXISTS builds (
     hash TEXT PRIMARY KEY,
     first_seen TEXT NOT NULL,

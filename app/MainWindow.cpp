@@ -1012,6 +1012,10 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     if (slateEditor_) slateEditor_->waitForDps();
     if (summary_) summary_->waitForDps();
     if (loadouts_) loadouts_->waitForJob();
+    // A build saved on the way out is still uploading: quitting now would cut it off (two arrived in part, 2026-12).
+    autosaveTimer_->stop();
+    hide();
+    feedback::finishUploads(2000);
     // Closing the window ends the app, whatever else is open (a closed app was once left running with no window,
     // 2026-10-31; Qt's quit-on-last-window did not fire).
     QCoreApplication::quit();

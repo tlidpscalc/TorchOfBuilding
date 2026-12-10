@@ -118,6 +118,22 @@ async function rateLimit(env, key) {
     if (!success) throw new HttpError(429, "too many requests, slow down");
 }
 
+async function gzip(text) {
+    return new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+}
+
+// Saves one of a report's files; false when KV refuses it (its daily writes or its space used up), since the report
+// itself still matters without it.
+async function saveReportFile(env, key, data, contentType) {
+    try {
+        await env.FILES.put(key, data, { metadata: { contentType } });
+        return true;
+    } catch (error) {
+        console.error(`Report file not saved: ${error}`);
+        return false;
+    }
+}
+
 function fileUrl(env, key) {
     return `${String(env.PUBLIC_URL || "").replace(/\/+$/, "")}/f/${key}`;
 }
@@ -140,6 +156,7 @@ export function issueBody(report, links) {
     if (report.dps) parts.push("", `**App's DPS:** ${report.dps}`);
     if (links.build) parts.push("", `**Build file:** ${links.build}`);
     if (links.screenshot) parts.push("", "**Screenshot**", "", `![screenshot](${links.screenshot})`);
+    if (links.lost && links.lost.length) parts.push("", `**Not saved:** the ${links.lost.join(" and ")} sent with this report (storage refused it)`);
     parts.push("", `<sub>Report ${report.id}</sub>`);
     return parts.join("\n");
 }
@@ -188,6 +205,7 @@ export function reportMessage(kind, title, report, issueUrl, links) {
     const fields = [{ name: "Version", value: report.app, inline: true }];
     if (report.dps) fields.push({ name: "App's DPS", value: report.dps, inline: true });
     const attached = [links.build && "build", links.screenshot && "screenshot"].filter(Boolean);
+    if (links.lost && links.lost.length) fields.push({ name: "Not saved", value: links.lost.join(", "), inline: true });
     if (attached.length) fields.push({ name: "Attached", value: attached.join(", "), inline: true });
     return {
         embeds: [{
@@ -244,20 +262,20 @@ async function handleReport(request, env, now) {
         expected: clip(body.expected, LIMITS.text),
         dps: clip(body.dps, 40),
     };
-    const links = {};
+    const links = { lost: [] };
     if (body.build !== undefined && body.build !== null) {
         if (typeof body.build !== "object" || Array.isArray(body.build)) throw new HttpError(400, "build must be an object");
         const text = JSON.stringify(body.build);
         if (text.length > LIMITS.buildBytes) throw new HttpError(413, "build too large");
         const key = `reports/${report.id}/build.json`;
-        await env.FILES.put(key, text, { metadata: { contentType: "application/json" } });
-        links.build = fileUrl(env, key);
+        if (await saveReportFile(env, key, text, "application/json")) links.build = fileUrl(env, key);
+        else links.lost.push("build");
     }
     if (body.screenshot) {
         const png = decodeBase64(body.screenshot, LIMITS.screenshotBytes);
         const key = `reports/${report.id}/screenshot.png`;
-        await env.FILES.put(key, png, { metadata: { contentType: "image/png" } });
-        links.screenshot = fileUrl(env, key);
+        if (await saveReportFile(env, key, png, "image/png")) links.screenshot = fileUrl(env, key);
+        else links.lost.push("screenshot");
     }
     const issueTitle = `[${kind === "crash" ? "Crash" : "Bug"}] ${title}`;
     const issueUrl = await createIssue(env, issueTitle, issueBody(report, links), ["from-app", kind, app]);
@@ -313,15 +331,17 @@ async function handleBuild(request, env, now) {
 
     const hash = await sha256Hex(text);
     const stamp = now.toISOString();
-    // A new (install, build) pair counts its lines and notes; the same player re-sending the same build does not.
-    const fresh = await env.DB.prepare(
-        "INSERT INTO uploads (install, hash, day) VALUES (?1, ?2, ?3) ON CONFLICT (install, hash) DO NOTHING RETURNING hash",
-    ).bind(install, hash, day).first();
-    if (!fresh) return reply(200, { hash, duplicate: true });
-
+    // A new (install, build) pair counts its lines and notes; the same player re-sending the same build does not. A
+    // build is only known once its row is in builds, written after its file: an upload that failed can be sent again.
     const known = await env.DB.prepare("SELECT hash FROM builds WHERE hash = ?1").bind(hash).first();
-    if (!known) await env.FILES.put(`builds/${hash}.json`, text, { metadata: { contentType: "application/json" } });
+    const sent = known && await env.DB.prepare("SELECT hash FROM uploads WHERE install = ?1 AND hash = ?2").bind(install, hash).first();
+    if (sent) return reply(200, { hash, duplicate: true });
+
+    if (!known) await env.FILES.put(`builds/${hash}.json.gz`, await gzip(text), { metadata: { contentType: "application/gzip" } });
     const statements = [
+        env.DB.prepare(
+            "INSERT INTO uploads (install, hash, day) VALUES (?1, ?2, ?3) ON CONFLICT (install, hash) DO NOTHING",
+        ).bind(install, hash, day),
         env.DB.prepare(
             `INSERT INTO builds (hash, first_seen, last_seen, app, hero, skill, dps, installs) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, 1)
              ON CONFLICT (hash) DO UPDATE SET last_seen = ?2, installs = installs + 1`,
@@ -397,7 +417,9 @@ export async function handle(request, env, now = new Date()) {
 }
 
 export default {
-    fetch(request, env) {
-        return handle(request, env);
+    fetch(request, env, ctx) {
+        const response = handle(request, env);
+        ctx.waitUntil(response);   // Cloudflare stops a Worker whose client hangs up (the app closing): finish the work
+        return response;
     },
 };

@@ -50,6 +50,7 @@ struct StandIn : QTcpServer {
     std::vector<Request> got;
     QByteArray reply = R"({"id":"0123456789abcdef","issue":"https://github.com/example/issues/1"})";
     std::function<std::pair<int, QByteArray>(const Request&)> answer;
+    bool hold = false;   // takes requests without answering them
 
     StandIn() {
         connect(this, &QTcpServer::newConnection, this, [this] {
@@ -68,6 +69,7 @@ struct StandIn : QTcpServer {
                     const QList<QByteArray> first = head.split('\n').value(0).split(' ');
                     got.push_back({QString::fromLatin1(first.value(0)), QString::fromLatin1(first.value(1)),
                                    nlohmann::json::parse(body.toStdString(), nullptr, false), head});
+                    if (hold) return;
                     const auto [status, out] = answer ? answer(got.back()) : std::pair<int, QByteArray>{201, reply};
                     socket->write("HTTP/1.1 " + QByteArray::number(status) + " X\r\nContent-Type: application/json\r\n"
                                   "Connection: close\r\nContent-Length: " + QByteArray::number(out.size()) + "\r\n\r\n" + out);
@@ -327,6 +329,17 @@ void checkFeedback(QWidget& w, const std::function<void(bool, const QString&)>& 
                   body["log"]["notes"] == nlohmann::json::array({"Gear: unknown affix 1"}) && body["log"]["sheet"] == sheet,
               "the upload carries the build, its left-out lines, the import's notes and the game's sheet");
     }
+    // Closing the app waits for an upload still running, but not for long.
+    waitFor([] { return false; }, 100);
+    const std::size_t beforeClose = server.got.size();
+    feedback::shareBuild(&w, upload);
+    check(feedback::finishUploads(5000) && server.got.size() == beforeClose + 1, "closing waits for an upload in progress");
+    server.hold = true;
+    feedback::shareBuild(&w, upload);
+    QElapsedTimer clock;
+    clock.start();
+    check(!feedback::finishUploads(500) && clock.elapsed() < 2000, "and gives up on one that gets no answer");
+    server.hold = false;
     share->trigger();
     check(feedback::consent() == feedback::Consent::No, "and off again");
 }

@@ -5,6 +5,8 @@
 #include <QCheckBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QElapsedTimer>
+#include <QEventLoop>
 #include <QFormLayout>
 #include <QImage>
 #include <QLabel>
@@ -19,6 +21,7 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QSysInfo>
+#include <QTimer>
 #include <QUrl>
 #include <QUuid>
 #include <QVBoxLayout>
@@ -152,6 +155,25 @@ nlohmann::json buildPayload(const BuildUpload& upload) {
 void shareBuild(QObject* context, const BuildUpload& upload) {
     if (!enabled() || consent() != Consent::Yes || !upload.build) return;
     post(context, "/v1/builds", buildPayload(upload), [](bool, const nlohmann::json&, const QString&) {});
+}
+
+bool finishUploads(int ms) {
+    auto idle = [] {
+        for (const QNetworkReply* reply : network().findChildren<QNetworkReply*>())
+            if (reply->isRunning()) return false;
+        return true;
+    };
+    if (idle()) return true;
+    QElapsedTimer clock;
+    clock.start();
+    QEventLoop loop;
+    QTimer tick;
+    QObject::connect(&tick, &QTimer::timeout, &loop, [&] {
+        if (idle() || clock.elapsed() >= ms) loop.quit();
+    });
+    tick.start(20);
+    loop.exec(QEventLoop::ExcludeUserInputEvents);
+    return idle();
 }
 
 bool askConsent(QWidget* parent) {

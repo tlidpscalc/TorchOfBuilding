@@ -4,7 +4,8 @@ import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { handle, issueBody, dpsText, LIMITS } from "../src/index.js";
+import { gunzipSync } from "node:zlib";
+import worker, { handle, issueBody, dpsText, LIMITS } from "../src/index.js";
 
 const schema = readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
 const INSTALL = "123e4567-e89b-42d3-a456-426614174000";
@@ -141,7 +142,7 @@ test("GitHub refusing an issue is reported, not hidden", async () => {
 test("only report files are served", async () => {
     await post("/v1/builds", upload());
     const [key] = [...env.FILES.store.keys()];
-    assert.match(key, /^builds\/[0-9a-f]{64}\.json$/);
+    assert.match(key, /^builds\/[0-9a-f]{64}\.json\.gz$/);
     assert.equal((await get(`/f/${key}`)).status, 404);
     assert.equal((await get("/f/reports/../builds/x.json")).status, 404);
 });
@@ -166,6 +167,70 @@ test("a build upload stores the build once and counts its lines per install", as
     assert.equal(build.dps, 1.5e12);
     assert.equal(env.DB.raw.prepare("SELECT count FROM unsupported_lines WHERE line = '+5% Foo'").get().count, 2);
     assert.equal(env.DB.raw.prepare("SELECT count FROM log_notes").get().count, 1);
+});
+
+test("a shared build's file is the build, gzipped", async () => {
+    const big = { hero: "Rosa 罗莎", items: Array(200).fill("+5% additional damage") };
+    const { hash } = await (await post("/v1/builds", upload({ build: big }))).json();
+    const file = Buffer.from(env.FILES.store.get(`builds/${hash}.json.gz`));
+    assert.deepEqual(JSON.parse(gunzipSync(file).toString("utf8")), big);
+    assert.ok(file.length < JSON.stringify(big).length / 5);
+});
+
+const refuse = async () => { throw new Error("KV put() limit exceeded for the day."); };
+
+test("a build whose file could not be saved can be sent again", async () => {
+    const { put } = env.FILES;
+    env.FILES.put = refuse;
+    assert.equal((await post("/v1/builds", upload())).status, 500);
+    for (const table of ["builds", "uploads", "unsupported_lines"])
+        assert.equal(env.DB.raw.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0);
+
+    env.FILES.put = put;
+    const r = await post("/v1/builds", upload());
+    assert.equal(r.status, 201);
+    const { hash } = await r.json();
+    assert.ok(env.FILES.store.has(`builds/${hash}.json.gz`));
+    assert.equal(env.DB.raw.prepare("SELECT count FROM unsupported_lines").get().count, 1);
+    assert.equal((await post("/v1/builds", upload())).status, 200);
+});
+
+test("an upload is finished even when the app hangs up", async () => {
+    const waiting = [];
+    const request = new Request("https://fb.example/v1/builds", { method: "POST", body: JSON.stringify(upload()) });
+    worker.fetch(request, env, { waitUntil: (work) => waiting.push(work) });   // the answer itself is never read
+    await Promise.all(waiting);
+    assert.equal(waiting.length, 1);
+    assert.equal(env.FILES.store.size, 1);
+    assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM builds").get().n, 1);
+});
+
+test("an upload recorded without its build (before the file was saved first) is taken when sent again", async () => {
+    const { hash } = await (await post("/v1/builds", upload())).json();
+    env.FILES.store.clear();
+    env.DB.raw.exec("DELETE FROM builds");
+    assert.equal((await post("/v1/builds", upload())).status, 201);
+    assert.ok(env.FILES.store.has(`builds/${hash}.json.gz`));
+});
+
+test("a report goes through without the files that could not be saved", async () => {
+    const { put } = env.FILES;
+    env.DISCORD_REPORTS_WEBHOOK = "https://discord.example/reports";
+    env.FILES.put = async (key, ...rest) => (key.endsWith(".png") ? refuse() : put(key, ...rest));
+    const r = await post("/v1/report", report({ build: { hero: "Rosa" }, screenshot: PNG }));
+    assert.equal(r.status, 201);
+    const { id } = await r.json();
+    assert.match(issues[0].body.body, /build\.json/);
+    assert.match(issues[0].body.body, /\*\*Not saved:\*\* the screenshot sent/);
+    assert.doesNotMatch(issues[0].body.body, /screenshot\.png/);
+    assert.ok(discord[0].body.embeds[0].fields.some((f) => f.name === "Not saved" && f.value === "screenshot"));
+    const row = env.DB.raw.prepare("SELECT * FROM reports WHERE id = ?").get(id);
+    assert.equal(row.has_build, 1);
+    assert.equal(row.has_screenshot, 0);
+
+    env.FILES.put = refuse;
+    assert.equal((await post("/v1/report", report({ build: { hero: "Rosa" }, screenshot: PNG }))).status, 201);
+    assert.match(issues[1].body.body, /the build and screenshot sent/);
 });
 
 test("an import's game sheet is kept with the build", async () => {

@@ -95,7 +95,9 @@ curl.exe -H "Authorization: Bearer <your ADMIN_TOKEN>" https://tob-feedback.<you
 
 It lists the counts, the unsupported affix lines most players hit, what game imports could not read, and the most
 used skills and heroes. Anything else: `npx.cmd wrangler d1 execute tob-feedback --remote --command "SELECT ..."`.
-A shared build's file is in KV under `builds/<hash>.json`.
+A shared build's file is in KV under `builds/<hash>.json.gz` (gzipped; those from before 2026-12-10 are plain, under
+`builds/<hash>.json`). A report file KV refuses (its free plan takes 1,000 writes a day and 1 GB) is left out, and the
+issue says so.
 
 ## Limits
 

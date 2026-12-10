@@ -54,6 +54,10 @@ nlohmann::json buildPayload(const BuildUpload& upload);
 // Sends a build when the player opted in (silently: an upload that fails is dropped). Does nothing otherwise.
 void shareBuild(QObject* context, const BuildUpload& upload);
 
+// Waits for the requests still running, up to `ms` (closing the app: quitting would cut them off). True when none is
+// left. Takes no mouse or keyboard input meanwhile; returns at once when nothing is running.
+bool finishUploads(int ms);
+
 // The first-start question (only when enabled() and still Unasked). Returns the answer.
 bool askConsent(QWidget* parent);
 

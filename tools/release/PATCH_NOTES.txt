@@ -1,6 +1,26 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.12.9-alpha
+------------
+DPS while you build
+- The crafting windows show how picking each mod changes your build's DPS: the gear Crafter (base affixes,
+  Sequences, Blending, affixes, Vorax grafts), legendaries, Hero Memories and their Revival, slates, prisms and
+  follower supports. Turn on "Affix DPS %" to also see what each mod already on the item adds.
+- The active and passive skill pickers show each skill's DPS at the Gem level you picked, best first: the DPS
+  itself for the main skill's slot, the change for the others.
+
+Calculation
+- Youga's I Will Hunt You Down changes the DPS: its Stasis Vault counts as active once Spacetime Dictator is picked
+  (Config can turn it off). Frost Barb's +2 Penetrations, Horizontal Projectile Penetration on Horizontal skills,
+  Jumps while Blur is active and "while Blur is not active" lines count.
+- Thunderclap's +35% Lightning Damage counts on the main skill.
+- Ranger's +25% damage dealt to Nearby enemies counts within 6 m.
+
+Fixes
+- A trait's hover card no longer loses its DPS line.
+- The Crafter's Corroded box stays in view on belts.
+
 0.12.8-alpha
 ------------
 Config

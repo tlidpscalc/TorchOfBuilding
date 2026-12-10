@@ -73,6 +73,7 @@ constexpr StatWords kPercentStats[] = {
     {"effect for selves of all realms", "SelvesEffect", ModType::Increased},
     {"fervor effect", "FervorEffect", ModType::Increased},
     {"torment effect", "TormentEffect", ModType::Increased},
+    {"profane effect", "ProfaneEffect", ModType::Increased},
     {"blur effect", "BlurEffect", ModType::Increased},
     {"intimidating effect", "IntimidatingEffect", ModType::Increased},
     {"crowd control effects", "CrowdControlEffect", ModType::Increased},

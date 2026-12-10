@@ -398,6 +398,9 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
              [](const std::smatch& m, std::vector<Mod>& out) { out.push_back(make("BerserkDrain", ModType::Base, std::stod(m[1].str()))); });
     escapist(R"(^attacks trigger burst once on hit while berserk is active\. cooldown: ?([\d.]+) ?s$)",
              [](const std::smatch& m, std::vector<Mod>& out) { out.push_back(make("BurstCooldown", ModType::Base, std::stod(m[1].str()))); });
+    // Furious Roar (Memory Revival): a Burst on Critical Strike too (critBursts, SkillDps.cpp).
+    escapist(R"(^attacks trigger burst once on critical strike while berserk is active\. cooldown: ?([\d.]+) ?s$)",
+             [](const std::smatch& m, std::vector<Mod>& out) { out.push_back(make("BurstCritCooldown", ModType::Base, std::stod(m[1].str()))); });
     // Righteous Fury: Berserk gains Rage instead of draining it, and each Burst costs some.
     escapist(R"(^generates ([\d.]+) rage per second instead of consuming rage while berserk is active$)",
              [](const std::smatch& m, std::vector<Mod>& out) { out.push_back(make("BerserkRageGain", ModType::Base, std::stod(m[1].str()))); });
@@ -714,6 +717,12 @@ TOB_NOINLINE void addSupportAndSentryRules(std::vector<Rule>& r) {
     r.push_back(Rule{re(R"(^(?:max sentry quantity \+?(\d+)|\+?(\d+) (?:to )?max sentries that can be deployed at the same time)$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("MaxSentryQuantity", ModType::Base, std::stod(m[m[1].matched ? 1 : 2].str())));
+                         return true;
+                     }});
+    // Cat's Night Safari (huntingInstinct, SkillDps.cpp).
+    r.push_back(Rule{re(R"(^gains hunting instinct when having \d+ stacks?(?:\(s\))? of interest\.?$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("HuntingInstinct", ModType::Flag, 1.0));
                          return true;
                      }});
     r.push_back(Rule{re(R"(^\+?(\d+) max stalker stacks$)"),

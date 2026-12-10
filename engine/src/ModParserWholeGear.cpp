@@ -834,6 +834,16 @@ TOB_NOINLINE void addSet4SupportRules(std::vector<Rule>& r) {
                          out.push_back(make("MaxAfflictionDotDamage", ModType::Additional, std::stod(m[1].str())));
                          return true;
                      }});
+    // Black Hole's Euphoria: "You deal +3.5% additional Damage Over Time to enemies in the Black Hole for every 10 Affliction
+    // they have for 4s" (CalcContext::maxAffliction sets the Affliction). The steps add up
+    // (+35% at 100; owner, 2026-12-10). ASSUMED: the dummy stays in the Black Hole.
+    r.push_back(Rule{re(R"(^you deal \+ ?([\d.]+)% additional damage over time to enemies in the black hole for every (\d+) affliction they have(?: for [\d.]+ ?s)?\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("DotDamage", ModType::Additional, std::stod(m[1].str()));
+                         mod.per = PerStat{.var = "affliction on the enemy", .per = std::stod(m[2].str())};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
     // Psychic's Legendary Medium talent: "-8% All Resistance when the enemy has max Affliction", the enemy's (owner,
     // 2026-12-05, issue #11), cut as Scorch cuts it (CalcContext::maxAffliction).
     r.push_back(Rule{re(R"(^-([\d.]+)% all resistance when the enemy has max affliction$)"),

@@ -203,6 +203,12 @@ TOB_NOINLINE void addAilmentAndTerraRules(std::vector<Rule>& r) {
                          out.push_back(make("AfflictionPerSecond", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
+    // Corrosive Shot: Burst of Agony: each tick of its Terra (CalcContext::terra).
+    r.push_back(Rule{re(R"(^when the supported skill's terra inflicts damage, it inflicts ([\d.]+) affliction to enemies\. bonuses and additional bonuses to attack speed affect the affliction inflicted each time(?:\. interval for each enemy: [\d.]+ ?s)?\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("TerraTickAffliction", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     r.push_back(qualifiedRule("affliction effect", "AfflictionEffect", ModType::Increased));
     // Deterioration: base chance 0% (confirmed), scaled only by Deterioration-specific mods.
     r.push_back(Rule{re(std::string("^") + kNum + "% deterioration chance$"),
@@ -254,6 +260,13 @@ TOB_NOINLINE void addAilmentAndTerraRules(std::vector<Rule>& r) {
     r.push_back(Rule{re(R"(^max terra charge stacks \+?(\d+)$|^\+?(\d+) (?:to )?max terra charge stacks$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("TerraChargeMax", ModType::Base, std::stod(m[1].matched ? m[1].str() : m[2].str())));
+                         return true;
+                     }});
+    // Corrosive Shot: Swift Action (owner, 2026-12-10: Terra Charges, on cast): Charges a cast gives on average.
+    r.push_back(Rule{re(R"(^when casting the supported skill, there is (?:an? )?\+?([\d.]+)% chance to gain (\d+) charge stacks?(?:\(s\))?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("TerraChargeOnCast", ModType::Base,
+                                            std::min(100.0, std::stod(m[1].str())) / 100.0 * std::stod(m[2].str())));
                          return true;
                      }});
     r.push_back(Rule{re(std::string("^") + kNum + R"(% terra charge (?:recovery|restoration) speed$)"),

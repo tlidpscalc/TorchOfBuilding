@@ -465,6 +465,35 @@ TEST_CASE("Wilt Spike supports and Frantic Shadow: Languish, Evanescence, Shadow
     CHECK(rare.castsPerSecond < fast.castsPerSecond);
 }
 
+// Cat's Night Safari (Memory Revival): Hunting Instinct, +1 initial and max Multistrike Count, +15% at the max.
+TEST_CASE("Wind Stalker: Cat's Night Safari's Hunting Instinct") {
+    const std::vector<std::string> base = {"+200% Multistrike Chance", "Multistrikes deal 50% increasing damage"};
+    const char* kStalker = "Gains 1 stack of Stalker for every 1 m of movement";
+    const char* kInterest = "Gains 1 stack of Interest upon dealing damage to an Elite enemy. Interval: 1s";
+    const char* kHunting = "Gains Hunting Instinct when having 5 stack(s) of Interest";
+    CHECK(parseModLine(kInterest).inert);
+    auto run = [&](std::vector<std::string> extra, std::optional<double> up = {}, bool elite = true) {
+        nlohmann::json build = attackBuild(false, false);
+        std::vector<std::string> lines = base;
+        lines.insert(lines.end(), extra.begin(), extra.end());
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        if (up) build["config"]["vars"]["hunting instinct up"] = *up;
+        if (!elite) build["config"]["flags"].push_back("not fighting an elite");
+        return calculateMainSkillDps(loadBuild(attackData(), build));
+    };
+    // Counts 0, 1, 2 become 1, 2, 3, the last one +15%; every attack already takes Stalker at 200%.
+    const double off = run({kStalker}).hitDps;
+    CHECK(run({kStalker, kInterest, kHunting}, 0.0).hitDps == Approx(off));
+    const double on = run({kStalker, kInterest, kHunting}, 1.0).hitDps;
+    CHECK(on == Approx(off * (1.5 + 2.0 + 2.5 * 1.15) / (1.0 + 1.5 + 2.0)));
+    // Up 30 s, gained back over 4 s and the wait for the first hit.
+    const SkillDpsResult held = run({kStalker, kInterest, kHunting});
+    const double up = 30.0 / (34.0 + 1.0 / held.castsPerSecond);
+    CHECK(held.hitDps == Approx(on * up + off * (1.0 - up)));
+    CHECK(run({kStalker, kInterest, kHunting}, std::nullopt, false).hitDps == Approx(off));   // no Elite
+    CHECK(run({kHunting}).hitDps == Approx(run({}).hitDps));   // Wind Stalker's only
+}
+
 TEST_CASE("Wind Stalker: Stalker at max, Cat's Vision, Scratch, Punches and Dive, Interest") {
     // Owner, 2026-10-30: Stalker sits at max stacks; the max Multistrike Count is wherever a chain ends.
     const SkillDpsResult plain = withLines({});
@@ -1192,6 +1221,33 @@ TEST_CASE("Groundshaker: the fissure's 1135% only on casts that consume a Demoli
         const double share = 1.0 / std::max(1.0, std::ceil(r.demolisherEvery * r.castsPerSecond - 1e-9));
         CHECK(partDps(r, "fissure secondary damage") ==
               Approx(partDps(r, "fission") * 1135.0 / 227.0 * share).epsilon(0.03));
+        // Frequent Quake (owner's clip, 2026-12-10: 5 equal hits a cast): the fissure's 1135% becomes four hits of 227%.
+        b["skills"]["active"][0]["supports"] = {{{"name", "Groundshaker: Frequent Quake (Magnificent)"}, {"stars", 1}, {"lines", {
+            "When the supported skill consumes Demolisher Charge, -0.2 Fissure Spread Time",
+            "When the fissure created by the supported skill has spread to the max, it lasts for 1.5 s instead of causing explosions",
+            "The fissure will be activated after it has spread to the max and deals fissure damage to enemies once. The fissure will be "
+            "triggered once every 0.4 s after that, dealing damage to enemies within range"}}}};
+        const BuildState quake = loadBuild(gameData(), b);
+        for (const LineReport& l : quake.lines)
+            if (l.source.find("Frequent Quake") != std::string::npos) {
+                INFO(l.line << " -> " << l.error);
+                CHECK(l.ok);
+            }
+        const double quakeDps = calculateMainSkillDps(quake).hitDps;
+        CHECK(quakeDps == Approx(partDps(r, "fission") * (1.0 + 4.0 * share)).epsilon(0.01));
+        // Collapse (owner's clip, 2026-12-10): one more hit, +67%, for each earlier fissure still there. A charge every 3 s finds
+        // none; on every cast at 1.2 to 1.5 casts a second, one.
+        const char* collapse = "When the supported skill consumes Demolisher Charge, activates the fissures that have spread to the "
+                               "maximum once. +67% additional Hit Damage for fissures activated in this way. Interval: 0.3 s";
+        b["skills"]["active"][0]["supports"].push_back({{"name", "Groundshaker: Collapse (Noble)"}, {"stars", 1}, {"lines", {collapse}}});
+        CHECK(calculateMainSkillDps(loadBuild(gameData(), b)).hitDps == Approx(quakeDps));
+        if (std::string_view(speed) != "+0% Attack Speed") continue;
+        b["items"].push_back({{"slot", "Ring 2"}, {"name", "Test Ring"}, {"lines", {"+900% Demolisher Charge Restoration Speed"}}});
+        const SkillDpsResult both = calculateMainSkillDps(loadBuild(gameData(), b));
+        REQUIRE(both.castsPerSecond > 1.0 / 1.633);
+        REQUIRE(both.castsPerSecond < 2.0 / 1.633 * 1.6);
+        const double there = std::floor((1.5 + 8.0 / 60.0) * both.castsPerSecond);
+        CHECK(both.hitDps == Approx(partDps(r, "fission") * (5.0 + 1.67 * there)).epsilon(0.01));
     }
 }
 
@@ -1288,6 +1344,35 @@ TEST_CASE("Bombard: every shell lands, each a shell and its explosion, one crit 
     CHECK(calculateMainSkillDps(loadBuild(gameData(), split)).projectiles == Approx(8.0));
     split["config"]["vars"]["split projectiles hitting the dummy"] = 1;
     CHECK(calculateMainSkillDps(loadBuild(gameData(), split)).projectiles == Approx(6.0));
+    // Corrosive Shot's pieces deal half too (the line is only in its card's last block).
+    nlohmann::json corrosive = split;
+    corrosive["config"]["vars"].erase("split projectiles hitting the dummy");
+    corrosive["skills"]["main"] = "Corrosive Shot";
+    corrosive["skills"]["active"][0]["name"] = "Corrosive Shot";
+    CHECK(calculateMainSkillDps(loadBuild(gameData(), corrosive)).projectiles == Approx(2.0));
+    // Swift Action: each cast gives a Terra Charge, so at 1 max the Terra is recast with every attack, at 2 every 0.5 s.
+    corrosive["config"]["flags"] = {"cast terra at full charges"};
+    auto terraRecast = [&](bool swift, const char* line) {
+        nlohmann::json b = corrosive;
+        b["items"].back()["lines"] = {line, "When casting a Terra Skill, if the previous Main Terra Skill hasn't ended, Reaps Damage Over "
+                                            "Time equal to 10% of the previous skill's remaining duration from enemies within this skill's Area"};
+        if (swift)
+            b["skills"]["active"][0]["supports"] = {nullptr, nullptr,
+                {{"name", "Corrosive Shot: Swift Action (Magnificent)"}, {"stars", 1}, {"lines", nlohmann::json::array()}}, nullptr, nullptr};
+        const SkillDpsResult res = calculateMainSkillDps(loadBuild(gameData(), b));
+        for (const std::string& l : res.breakdown.sections.at("Terra"))
+            if (const auto at = l.find("cast every "); at != std::string::npos) return std::stod(l.substr(at + 11));
+        return 0.0;
+    };
+    CHECK(terraRecast(false, "Max Terra Charge Stacks +1") == Approx(1.0));
+    CHECK(terraRecast(false, "Max Terra Charge Stacks +3") == Approx(2.0));
+    CHECK(terraRecast(true, "Max Terra Charge Stacks +3") == Approx(1.5));
+    // Burst of Agony: the Terra's ticks (one a second) inflict 2 Affliction, scaled by Attack Speed: the enemy has Affliction.
+    corrosive["skills"]["active"][0]["supports"] = {nullptr, nullptr, nullptr, nullptr,
+        {{"name", "Corrosive Shot: Burst of Agony (Noble)"}, {"stars", 1}, {"lines", nlohmann::json::array()}}};
+    corrosive["items"].back()["lines"] = {"+50% Attack Speed", "+20% additional Attack Speed"};
+    const SkillDpsResult agony = calculateMainSkillDps(loadBuild(gameData(), corrosive));
+    CHECK(std::ranges::any_of(agony.breakdown.sections.at("Terra"), [](const std::string& l) { return l.starts_with("Burst of Agony: 3.6 Affliction"); }));
     // Cannon (owner's clip, 2026-12-07 19:27): one shell a use, its 2 pieces at half.
     split["config"]["vars"].erase("split projectiles hitting the dummy");
     split["skills"]["active"][0]["supports"] = {nullptr, nullptr,

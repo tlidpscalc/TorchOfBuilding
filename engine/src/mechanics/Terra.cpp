@@ -129,12 +129,24 @@ void CalcContext::terra() {
     if (s.cooldownCeiling > 0.0) cooldown = std::min(cooldown, s.cooldownCeiling);
     // Config "cast terra at full charges" (owner, 2026-11-05) casts every Terra skill that way.
     const bool castAtFull = cfg.flag("cast terra at full charges") || flagSet("TerraMedium") || reapPct > 0.0 || duration <= 0.0;
-    double recast = castAtFull ? std::max(cooldown, maxCharges * restore) : duration;
+    // Swift Action's Charges a cast gives: the next full cast waits for the rest alone, by hand no sooner than
+    // the attack allows (ASSUMED: its speed outside Multistrike); Activation Medium: Terra waits for no attack.
+    const double onCast = std::min(maxCharges, base("TerraChargeOnCast"));
+    double recast = castAtFull ? std::max(cooldown, (maxCharges - onCast) * restore) : duration;
+    if (onCast > 0.0 && castAtFull) {
+        const bool attack = (s.tags & bit(SkillTag::Attack)) && !build.weapons.empty();
+        double hands = 0.0;   // `weapons` is not filled yet
+        for (const WeaponStats& w : build.weapons) hands += w.attackSpeed / static_cast<double>(build.weapons.size());
+        const double rate = flagSet("TerraMedium") ? constants::kMaxActionsPerSecond : attack ? hands * (1.0 + db.sum(ModType::Increased, {"AttackSpeed", "Speed"}, ctx) / 100.0) *
+                                         db.more({"AttackSpeed", "Speed"}, ctx)
+                                   : r.castsPerSecond;
+        if (rate > 0.0) recast = std::max(recast, 1.0 / rate);
+    }
     recast = std::max(1e-3, cfg.varOr("terra recast interval", recast));
     terraCastRate = 1.0 / recast;
     double consumed = maxCharges;
     // Still Water (owner, 2026-12-07): each cast puts the Swamp's move bonus at its max, every Terra Charge's.
-    if (restore > 0.0 && !flagSet("StillWater")) consumed = std::min(maxCharges, std::floor(recast / restore + 1e-9));
+    if (restore > 0.0 && !flagSet("StillWater")) consumed = std::min(maxCharges, std::floor(recast / restore + onCast + 1e-9));
     // Crimson Gash (tlidb hover; owner, 2026-11-05): consuming charges gives Gash for 3 s, each stack -40% Terra Charge Recovery
     // Speed and +12% additional Terra Skill Damage (multiplies), so the charges restored and the stacks settle over the casts.
     // Stacks add and each keeps its own timer; at 8 a new stack replaces the oldest (owner, 2026-11-05).
@@ -163,7 +175,7 @@ void CalcContext::terra() {
                 timers.erase(timers.begin(), timers.end() - static_cast<std::ptrdiff_t>(kGashStacks));
             const std::size_t held = timers.size();
             // To the next cast, in steps between stacks running out.
-            double now = 0.0, restored = 0.0, weighted = 0.0;
+            double now = 0.0, restored = onCast, weighted = 0.0;
             for (;;) {
                 const auto next = std::ranges::find_if(timers, [&](double left) { return left > now + 1e-9; });
                 const std::size_t stacks = static_cast<std::size_t>(timers.end() - next);
@@ -200,6 +212,15 @@ void CalcContext::terra() {
                                          maxCharges, restore,
                                          duration > 0.0 ? std::format(", Terra lasts {:.3g} s", duration) : std::string(),
                                          recast, cfg.varOr("terra charges consumed", 0.0)));
+    // Burst of Agony: Affliction on each of the Terra's ticks, one a second (owner, 2026-12-10), scaled by the Attack Speed
+    // bonuses.
+    if (const double perTick = base("TerraTickAffliction"); perTick > 0.0) {
+        const double each = perTick * (1.0 + db.sum(ModType::Increased, {"AttackSpeed", "Speed"}, ctx) / 100.0) *
+                            db.more({"AttackSpeed", "Speed"}, ctx);
+        db.add(builtin("AfflictionPerSecond", ModType::Base, each, "Burst of Agony"));
+        r.breakdown.add("Terra", std::format("Burst of Agony: {:.3g} Affliction a tick, one tick a second", each));
+    }
+    if (onCast > 0.0) r.breakdown.add("Terra", std::format("{:g} Terra Charge gained per cast", onCast));
     if (const Mod* moon = db.findOverride("TerraChargeBonus", ctx)) {
         const double perCharge = moon->value;
         for (Mod& m : db.mutableMods())

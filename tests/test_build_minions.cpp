@@ -1027,6 +1027,37 @@ TEST_CASE("Friend of Spirit Magi raises its Magus' Origin with 2 kinds of Spirit
     CHECK(crit(fewer) == Approx(plain));
 }
 
+TEST_CASE("Summon Rock Magus: Unyielding is part of that Magus' Origin, counted once (owner, 2026-12-07)") {
+    const std::string origin = "Origin of Spirit Magus provided by the supported skill gains an additional effect: "
+                               "+4.4% Armor Effective Rate against non-Physical Damage";
+    const std::string sealed = "-50% Sealed Mana Compensation for the supported skill";
+    struct Got { double rate, seal; };
+    auto got = [](const std::vector<std::string>& lines, bool friendOnRock, bool friendOnFire) {
+        auto magus = [](const char* name, bool friendOf) {
+            nlohmann::json m = {{"name", name}, {"level", 20}, {"supports", nlohmann::json::array()}};
+            if (friendOf) m["supports"].push_back({{"name", "Friend of Spirit Magi"}, {"level", 20}});
+            return m;
+        };
+        nlohmann::json rock = magus("Summon Rock Magus", friendOnRock);
+        rock["supports"].push_back({{"name", "Summon Rock Magus: Unyielding (Magnificent)"}, {"stars", 1}, {"lines", lines}});
+        const BuildState s = loadBuild(gameData(), {{"skills", {{"main", "Fire Burst"}, {"active", {{{"name", "Fire Burst"}}}},
+                                                               {"passive", {rock, magus("Summon Fire Magus", friendOnFire)}}}}});
+        for (const LineReport& l : s.lines)
+            if (l.source.find("Unyielding") != std::string::npos) CHECK(l.ok);
+        return Got{s.mods.sum(ModType::Base, {"ArmorNonPhysicalRate"}, EvalContext{0, 0, &s.config, "", nullptr}),
+                   s.mods.sum(ModType::Increased, {"SealedManaCompensation"}, EvalContext{0, 0, &s.config, "Summon Rock Magus", nullptr})};
+    };
+    // The card's text runs the two lines together, and older saves hold it beside them: each counts once.
+    for (const std::vector<std::string>& lines : {std::vector<std::string>{origin, sealed}, {origin + sealed}, {origin + sealed, origin, sealed}}) {
+        const Got g = got(lines, false, false);
+        CHECK(g.rate == Approx(4.4));
+        CHECK(g.seal == Approx(-50.0));
+    }
+    // Friend of Spirit Magi on the Rock Magus scales it as it does that Origin; on another Magus it does not.
+    CHECK(got({origin, sealed}, true, false).rate == Approx(4.4 * 1.55));
+    CHECK(got({origin, sealed}, false, true).rate == Approx(4.4));
+}
+
 TEST_CASE("Summon Erosion Magus canvas supports: Frequent Quake, Malignant, Malady, Plague Source (owner, 2026-12-07)") {
     // Stage 4 (30% Enhanced chance): Withering Payback every 11 s (13 Scattered Muds of 0.8 s, then its 0.6 s cast), up 6 s
     // of it (54.5%). Its own "triggers ... when taking damage" never fires on the dummy.
@@ -1065,6 +1096,13 @@ TEST_CASE("Summon Erosion Magus canvas supports: Frequent Quake, Malignant, Mala
     CHECK(run(slots(sup("Plague Source (Magnificent)", 5, {origin, sealed}), nullptr)).dps == Approx(plain.dps * 1.2));
     CHECK(run(slots(sup("Plague Source (Magnificent)", 1, {origin, sealed}), nullptr), "Shadow Swamp").hitDps ==
           Approx(run(slots(nullptr, nullptr), "Shadow Swamp").hitDps * 1.046));
+    // The card's two lines run together (an older save): alone it is the two lines, beside them it adds nothing.
+    const std::string glued = std::string(origin) + sealed;
+    for (const std::vector<std::string>& saved : {std::vector<std::string>{glued}, {glued, origin, sealed}}) {
+        nlohmann::json s = sup("Plague Source (Magnificent)", 1, {origin, sealed});
+        s["lines"] = saved;
+        CHECK(run(slots(s, nullptr), "Shadow Swamp").hitDps == Approx(run(slots(nullptr, nullptr), "Shadow Swamp").hitDps * 1.046));
+    }
     // Frequent Quake: every 0.4 s while it is up, 70% Scattered Mud, 30% Bleak Grass (its card's 2 hits); -20% duration: 4.8 s.
     const SkillDpsResult quake = run(slots(sup("Frequent Quake (Magnificent)", 1, none), nullptr));
     CHECK(said(quake, "Scattered Mud triggered while Withering Payback lasts (55% of the time): 0.955 a second, 1 hits each"));

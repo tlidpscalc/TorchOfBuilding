@@ -697,8 +697,12 @@ void CalcContext::afflictionEffect() {
 void CalcContext::maxAffliction() {
     const double rate = base("AfflictionPerSecond");
     double atMax = cfg.varOr("affliction", rate > 0.0 ? 100.0 : 0.0) >= 100.0 ? 1.0 : 0.0;
-    if (atMax > 0.0 && fight > 0.0 && !cfg.var("affliction") && base("AfflictionInitial") < 100.0)
+    double held = std::clamp(cfg.varOr("affliction", rate > 0.0 ? 100.0 : 0.0), 0.0, 100.0);
+    if (atMax > 0.0 && fight > 0.0 && !cfg.var("affliction") && base("AfflictionInitial") < 100.0) {
         atMax = std::max(0.0, 1.0 - 100.0 / rate / fight);
+        held *= rampAverage(100.0 / rate);
+    }
+    cfg.vars["affliction on the enemy"] = held;   // "for every 10 Affliction they have" (Black Hole)
     std::vector<Mod> extra;
     for (const Mod& m : db.mods()) {
         EvalContext own = ctx;   // its damage type is checked where the bonus applies, not here

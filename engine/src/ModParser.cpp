@@ -596,7 +596,9 @@ ParseResult parseModLine(std::string_view line, const std::string& source) {
             const std::size_t n = result.mods.size();
             for (std::size_t i = 0; i < n; ++i) {
                 // Its damage and speed lines; a trigger "when you or your Minions deal damage" is yours once.
-                if (result.mods[i].stat != "Damage" && result.mods[i].stat != "AttackSpeed" && result.mods[i].stat != "CastSpeed") continue;
+                if (result.mods[i].stat != "Damage" && result.mods[i].stat != "AttackSpeed" && result.mods[i].stat != "CastSpeed" &&
+                    result.mods[i].stat != "CritHitDamage")
+                    continue;
                 Mod mod = result.mods[i];
                 mod.requiredTags |= bit(SkillTag::Minion);
                 result.mods.push_back(std::move(mod));

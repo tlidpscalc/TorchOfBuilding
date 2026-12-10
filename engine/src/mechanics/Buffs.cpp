@@ -336,6 +336,19 @@ void CalcContext::repentanceAndProfane() {
         cfg.flags["profane"] = true;
         r.breakdown.add("Buffs", "Profane: up (the skill inflicts Wilt or Deterioration)");
     }
+    // "Has Profane" (gear): always up, unless the Config switches it off.
+    if (flagSet("HasProfane") && !cfg.flags.contains("profane")) {
+        cfg.flags["profane"] = true;
+        r.breakdown.add("Buffs", "Profane: up (always)");
+    }
+    // You have Profane once, however many things give it.
+    if (flagSet("HasProfane")) {
+        std::set<std::string> seen;
+        std::erase_if(db.mutableMods(), [&](const Mod& m) {
+            if (m.effectStat != "ProfaneEffect") return false;
+            return !seen.insert(m.stat + "|" + m.group).second;
+        });
+    }
 }
 
 // Ferocity (tlidb): +10% additional Physical Damage.

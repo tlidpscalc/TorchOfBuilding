@@ -84,6 +84,7 @@ const Row kRows[] = {
     {"projectiles generated recently", "Projectiles fired recently", G::Combat, K::Count, true},
     {"breeze stacks", "Breeze stacks", G::Combat, K::Count},
     {"stalker active", "Stalker active", G::Combat, K::Flag},
+    {"hunting instinct up", "Hunting Instinct uptime (0 to 1)", G::Combat, K::Number},
     {"stalker stacks", "Stalker stacks", G::Combat, K::Count},
     {"renown stacks", "Renown stacks", G::Combat, K::Count},
     {"pure heart stacks", "Pure Heart stacks", G::Combat, K::Count},
@@ -149,6 +150,7 @@ const Row kRows[] = {
     {"deterioration stacks", "Deterioration stacks", G::Debuffs, K::Count},
     {"tenacity blessing on enemy", "Tenacity Blessing on the enemy", G::Debuffs, K::Count},
     {"infiltration effects", "Infiltration effects on the enemy", G::Debuffs, K::Count},
+    {"ill will stacks", "Ill Will stacks", G::Debuffs, K::Count},
     {"crowd control types", "Crowd Control types on the enemy", G::Debuffs, K::Count, true},
 
     // Skills and heroes
@@ -275,7 +277,7 @@ const std::set<std::string, std::less<>> kInternalVars = {
     "knockback distance", "additional max channeled stacks", "seconds channeling", "excess min channeled stacks", "explosions recently",
     "energy", "energy spent", "remaining energy", "own projectile quantity",
     "heat up stacks", "special ammo consumed", "rage", "night feather", "purgatory seconds", "ill omen stacks", "holy domain up",
-    "frostfire rampage up", "frostfire radiance", "incisive uptime", "mechanical part recently uptime",
+    "frostfire rampage up", "frostfire radiance", "affliction on the enemy", "incisive uptime", "mechanical part recently uptime",
 };
 
 const std::map<std::string, const Row*, std::less<>>& table() {

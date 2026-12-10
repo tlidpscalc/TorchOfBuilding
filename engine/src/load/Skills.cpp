@@ -418,6 +418,27 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
     if (std::regex_search(text, m, kEfficiency)) s.projectiles.condensationCastSpeedEfficiency = std::stod(m[1].str()) / 100.0;
 }
 
+// A canvas support's saved lines. tlidb's card text runs a Spirit Magus support's two lines together ("... against
+// non-Physical Damage-50% Sealed Mana Compensation for the supported skill": Unyielding, Plague Source, the Wards), and
+// older saves hold that text beside the two lines themselves: it counts as the two lines, once.
+nlohmann::json canvasSavedLines(const nlohmann::json& sup) {
+    static const std::regex kJoined(R"(^(Origin of Spirit Magus .*[A-Za-z])(-[\d.]+% Sealed Mana Compensation for the supported skill)$)");
+    const nlohmann::json saved = arr(sup, "lines");
+    nlohmann::json out = nlohmann::json::array();
+    for (const auto& l : saved) {
+        std::smatch m;
+        const std::string text = l.is_string() ? l.get<std::string>() : "";
+        if (!std::regex_match(text, m, kJoined)) {
+            out.push_back(l);
+            continue;
+        }
+        if (std::find(saved.begin(), saved.end(), nlohmann::json(m[2].str())) != saved.end()) continue;
+        out.push_back(m[1].str());
+        out.push_back(m[2].str());
+    }
+    return out;
+}
+
 // A canvas support's fixed lines (owner's 1-star Blitz Strike tooltip, 2026-12-03): every star shows all of the card's
 // lines (tlidb's first description block), but a saved support holds only the first of them and its star's tier line.
 // The card's "+20% additional damage" is the 5-star bonus the star count already gives (kCanvasStarDamage); lines the
@@ -542,7 +563,7 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
                 addLine(b, "+" + std::to_string(static_cast<int>(kCanvasStarDamage[stars])) +
                                (forMinions ? "% additional damage for Minions summoned by the supported skill" : "% additional damage for the supported skill"),
                         source, {.scope = skill, .minions = minions});
-            addLines(b, arr(sup, "lines"), source, {.scope = skill, .minions = minions});
+            addLines(b, canvasSavedLines(sup), source, {.scope = skill, .minions = minions});
             if (card) canvasFixedLines(b, *card, sup, source, skill, minions);
             continue;
         }
@@ -779,6 +800,7 @@ auto LoadContext::readEmpower(const nlohmann::json& card, int level, const std::
     static const std::regex kAtMax(R"(stops at max channeled stacks, \+([\d.]+) ?s duration)");
     static const std::regex kLabel(R"(^[^:]+:$)");
     static const std::regex kLasts(R"(lasts (?:for )?(\d+(?:\.\d+)?) ?s)", std::regex::icase);
+    static const std::regex kAffliction(R"(^when the skill deals damage over time, it inflicts (\d+) affliction on the enemy\. effect cooldown: ([\d.]+) ?s$)");
     EmpowerBuff buff{name, tags, nlohmann::json::array(), 0.0, 0.0, ""};
     bool inBuff = false;
     for (const auto& l : levelText(card, level)) {
@@ -787,6 +809,7 @@ auto LoadContext::readEmpower(const nlohmann::json& card, int level, const std::
         if (std::regex_search(line, m, kLasts) && buff.duration == 0.0) buff.duration = std::stod(m[1].str());
         const std::string lower = normalizeText(line);
         if (std::regex_match(lower, m, kPerStack)) buff.effectPerStack = std::stod(m[1].str());
+        else if (std::regex_match(lower, m, kAffliction)) buff.afflictionPerSecond = std::stod(m[1].str()) / std::stod(m[2].str());
         else if (std::regex_search(lower, m, kAtMax)) buff.durationAtMax = std::stod(m[1].str());
         else if (std::regex_match(line, kGains)) inBuff = true;
         else if (std::regex_match(line, kLabel)) inBuff = false;
@@ -1779,6 +1802,10 @@ void LoadContext::empowerUptime() {
         else
             addLines(b, buff.lines, "Empower: " + buff.name,
                      {.multiplier = uptime, .effectStat = "EmpowerEffect", .effectScope = buff.name, .condition = buff.condition});
+        // Black Hole's own Affliction, for every Damage Over Time of yours.
+        if (buff.afflictionPerSecond > 0.0)
+            addLines(b, nlohmann::json::array({std::format("{:g} Affliction inflicted per second", buff.afflictionPerSecond)}),
+                     "Empower: " + buff.name, {.multiplier = uptime, .condition = buff.condition});
     }
 
     b.config.vars.try_emplace("warcries cast recently", warcriesRecently);

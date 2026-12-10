@@ -102,6 +102,27 @@ TOB_NOINLINE void addInfiltrationRules(std::vector<Rule>& r) {
                      }});
 }
 
+// Groundshaker's canvas supports.
+TOB_NOINLINE void addGroundshakerRules(std::vector<Rule>& r) {
+    // Groundshaker: Frequent Quake and Collapse (Attacks.cpp partShare).
+    r.push_back(Rule{re(R"(^when (?:the supported skill )?consumes demolisher charge, activates the fissures that have spread to the maximum once\. \+?([\d.]+)% additional hit damage for fissures activated in this way(?:\. interval: ?([\d.]+) ?s)?\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("CollapseDamage", ModType::Base, std::stod(m[1].str())));
+                         if (m[2].matched) out.push_back(make("CollapseInterval", ModType::Base, std::stod(m[2].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^when the fissure created by (?:the supported skill )?has spread to the max, it lasts for ([\d.]+) ?s instead of causing explosions$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FissureLasts", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^the fissure will be activated after it has spread to the max and deals fissure damage to enemies once\. the fissure will be triggered once every ([\d.]+) ?s after that, dealing damage to enemies within range$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FissureTick", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+}
+
 // Gear triggers, then the owner's rulings of 2026-11-03: movement, returning projectiles, Beams, Synthetic Troops,
 // Command and Overload, Spirit Magi.
 TOB_NOINLINE void addTriggerAndTroopRules(std::vector<Rule>& r) {
@@ -1439,6 +1460,7 @@ void addMinionLineRules(std::vector<Rule>& r) {
     addMarkedRainRules(r);
     addQuickSupportRules(r);
     addQuickSupportRules2(r);
+    addGroundshakerRules(r);
     addTriggerAndTroopRules(r);
     addSkillMechanicRules(r);
     addMagusAndFocusRules(r);

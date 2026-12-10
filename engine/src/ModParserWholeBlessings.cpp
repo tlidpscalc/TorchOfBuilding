@@ -112,15 +112,31 @@ TOB_NOINLINE void addNumbedAndBlessingRules(std::vector<Rule>& r) {
             for (const std::string& l : lines) {
                 ParseResult part = parseUncached(l, {});
                 if (!part.ok) return error = part.error, false;
+                // Profane's own lines take Profane Effect (a follower's Potent Profane); your minions' Profane does not.
+                if (l.find("having profane") != std::string::npos)
+                    for (Mod& mod : part.mods) mod.effectStat = "ProfaneEffect";
                 out.insert(out.end(), part.mods.begin(), part.mods.end());
             }
             return true;
         };
     };
+    // A gear base affix, and a follower's Evil Might (its buffs on allies are always up, owner 2026-11-03).
+    const std::vector<std::string> kProfane = {"+7% additional erosion damage while having profane",
+                                               "+7% additional deterioration duration while having profane",
+                                               "+7% additional wilt duration while having profane"};
+    std::vector<std::string> minionsToo = kProfane;
+    minionsToo.push_back("+7% additional minion erosion damage");
+    r.push_back(Rule{re(R"(^has profane\. minions have profane$)"), buffSource("HasProfane", minionsToo)});
+    r.push_back(Rule{re(R"(^(?:has profane|the follower and nearby allies gain profane for [\d.]+ ?s when casting this skill)$)"),
+                     buffSource("HasProfane", kProfane)});
+    // Origin Tartarus: Shackles of Malice (CalcContext::illWill).
+    r.push_back(Rule{re(R"(^inflicts 1 stack of ill will for each crowd control effect the target has(?: when this skill hits)?(?:\. interval: ?[\d.]+ ?s)?$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("IllWillSource", ModType::Flag, 1.0));
+                         return true;
+                     }});
     r.push_back(Rule{re(R"(^gains profane when inflicting wilt or deterioration$)"),
-                     buffSource("ProfaneSource", {"+7% additional erosion damage while having profane",
-                                                  "+7% additional deterioration duration while having profane",
-                                                  "+7% additional wilt duration while having profane"})});
+                     buffSource("ProfaneSource", kProfane)});
     r.push_back(Rule{re(R"(^gains 1 stack of repentance when gaining any blessing$)"),
                      buffSource("RepentanceSource", {"+4% additional erosion damage (multiplies) for each stack of repentance"})});
     // Electric Punishment: "+16% additional damage to Numbed enemies. For every stack of Numbed the enemy has,

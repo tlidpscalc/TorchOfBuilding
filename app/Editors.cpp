@@ -3245,6 +3245,11 @@ std::vector<std::string> canvasLines(const nlohmann::json& card, const std::stri
         rolled.push_back(l);
         shapes.insert(lineShape(l));
     }
+    // The card text may run the tier's lines together with nothing between them (the Spirit Magus supports' Origin line and
+    // "-50% Sealed Mana Compensation").
+    QString joined;
+    for (const std::string& l : rolled) joined += lineShape(l);
+    shapes.insert(joined);
     std::vector<std::string> out;
     for (const auto& l : text)
         if (!shapes.contains(lineShape(l))) out.push_back(l);

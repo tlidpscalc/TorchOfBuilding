@@ -440,6 +440,18 @@ TEST_CASE("Anger: Rage, Berserk and Burst (owner, 2026-11-09)") {
     CHECK(rehan({"Anger", "Moon"}, {"+100% Attack Speed"}, true).burstCooldown == Approx(0.3 / 1.3));
     CHECK(rehan({"Anger", "Rampaging"}, {"+100% Attack Speed"}, true).burstCooldown == Approx(0.3 / 2.1));
     CHECK(rehan({"Anger", "Rampaging"}, {"+100% Attack Speed"}, true).burstsPerSecond == Approx(3.6));
+    // Furious Roar (Memory Revival): a Burst on Critical Strike too, with a cooldown of its own: 1.8 hits a second at 7.5%
+    // crit add 0.135; with every hit a crit, as many as on hit. Its -20% additional Burst Damage.
+    {
+        const char* roar = "Attacks trigger Burst once on Critical Strike while Berserk is active. Cooldown: 0.3s";
+        CHECK(rehan({"Anger"}, {roar}, true).burstsPerSecond == Approx(1.8 + 1.8 * 0.075));
+        CHECK(rehan({"Anger"}, {roar, "+2000% Critical Strike Rating"}, true).burstsPerSecond == Approx(3.6));
+        const SkillDpsResult fast = rehan({"Anger"}, {roar, "+2000% Critical Strike Rating", "+100% Attack Speed"}, true);
+        CHECK(fast.burstsPerSecond == Approx(2.0 / 0.3));
+        CHECK(fast.burstCritCooldown == Approx(0.3));
+        CHECK(rehan({"Anger"}, {roar, "+2000% Critical Strike Rating", "-20% additional Burst Damage"}, true).burstDps ==
+              Approx(rehan({"Anger"}, {"+2000% Critical Strike Rating"}, true).burstDps * 1.6));
+    }
     // Burst's damage: x1.1 for each level past 20 (here +12, where other skills take x1.1 to 30 and x1.08 past it), 3.7% for
     // each character level (100), whole 2% steps of Skill Area (+75%: +37%).
     const double plain = rehan({"Anger"}, {}, true).burstDps;

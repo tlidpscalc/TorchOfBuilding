@@ -48,6 +48,9 @@ void addLine(BuildState& b, const std::string& text, const std::string& source, 
         } else if (!pr.effectStat.empty()) {
             m.effectStat = pr.effectStat;
             m.effectScope = o.effectScope;
+            // A support's line for "Origin of Spirit Magus provided by the supported skill" is part of that skill's Origin
+            // (owner, 2026-12-07), so what scales only that Origin (Friend of Spirit Magi) scales it too (owner, 2026-12-10).
+            if (m.effectStat == "OriginEffect" && m.effectScope.empty()) m.effectScope = o.scope;
         } else if (!o.effectStat.empty()) {
             m.effectStat = o.effectStat;
             m.effectScope = o.effectScope;
@@ -200,6 +203,13 @@ nlohmann::json levelText(const nlohmann::json& card, int level) {
     int idx = std::clamp(level, 1, static_cast<int>(levels.size())) - 1;
     nlohmann::json text = nlohmann::json::array();
     for (const auto& l : levels[idx]["text"]) text.push_back(l);
+    // Corrosive Shot's "effect after splitting -50% additional damage" is only in its card's last block (2026-12-10); the other
+    // Parabolic skills have theirs in the level's text.
+    if (const auto description = card.find("description"); description != card.end() && description->is_array() && !description->empty())
+        for (const auto& l : description->back())
+            if (l.is_string() && l.get_ref<const std::string&>().find("effect after splitting") != std::string::npos &&
+                std::find(text.begin(), text.end(), l) == text.end())
+                text.push_back(l);
     // Electric Overload's buff on two lines ("The supported skill gains a buff on Critical Strike. The buff lasts 2 s." and
     // "Buffs grant +10% additional Lightning Damage to this skill"): one line in the form its other cards use,
     // "... gains a buff on Critical Strike: <effect> for 2 s".

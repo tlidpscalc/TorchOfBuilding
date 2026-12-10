@@ -95,6 +95,8 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
                                            "+{:.1f}% x{:.3f} additional = x{:.3f}{}", e.name, casts[i], duration,
                                            uptime * 100.0, increased, more, scale, e.scentBottle ? " (Basic Scent Bottle)" : e.specialBottle ? " (Special Scent Bottle)" : ""));
         for (Mod m : e.effects) {
+            // Razor Leaf's copy for your minions: given to them, your own copy is theirs already.
+            if (m.stat == "CritHitDamage" && (m.requiredTags & bit(SkillTag::Minion)) && db.flag("ElixirsToMinions", character)) continue;
             m.value *= scale * uptime;
             if (db.flag("ElixirsToMinions", character)) m.requiredTags |= bit(SkillTag::Minion);
             out.push_back(std::move(m));

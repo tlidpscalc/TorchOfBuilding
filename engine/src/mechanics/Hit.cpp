@@ -61,6 +61,8 @@ double CalcContext::enemyArmor(const ModDB& d, DamageType t, const EvalContext& 
 // "ignores enemy Fire Resistance" (Dragon Breath Armor): it counts as 0 and Penetration does nothing (owner, 2026-11-05;
 // needs a dummy check). Sun's Embrace has no cap (owner, 2026-11-05).
 double CalcContext::enemyRes(const ModDB& d, const EvalContext& c) {
+    // ASSUMED: lines that raise the enemy's resistance (Ill Will's +80% Elemental) stop at 90%; your Penetration comes after.
+    constexpr double kEnemyResistanceCap = 90.0;
     if (d.flag("IgnoreEnemyResistance", c)) return 0.0;
     const double all = d.sum(ModType::Base, {"Penetration"}, c);
     // Ice to Blaze: "The Fire Resistance of Frostbitten enemies is fixed at -5%" (owner, 2026-11-10): "-X% Resistance"
@@ -74,12 +76,13 @@ double CalcContext::enemyRes(const ModDB& d, const EvalContext& c) {
             return m.value - (all - cuts);
         }
     const double increase = d.sum(ModType::Base, {"EnemyResistanceIncrease"}, c);
-    if (increase == 0.0) return build.enemy.resistance - all;
     double cuts = 0.0;
     for (const Mod& m : d.mods())
         if (m.stat == "Penetration" && m.type == ModType::Base && m.group == kEnemyDebuffGroup && d.applies(m, c))
             cuts += d.effectiveValue(m, c);
-    return (build.enemy.resistance - cuts) * (1.0 + increase / 100.0) - (all - cuts);
+    double resistance = (build.enemy.resistance - cuts) * (1.0 + increase / 100.0);
+    if (cuts < 0.0) resistance = std::min(resistance, std::max(kEnemyResistanceCap, build.enemy.resistance));
+    return resistance - (all - cuts);
 }
 
 DamageType CalcContext::mitigatedAs(DamageType t) {

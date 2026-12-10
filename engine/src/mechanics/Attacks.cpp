@@ -327,21 +327,24 @@ void CalcContext::multistrike() {
         // first attack too.
         const double maxCount = std::floor(base("MultistrikeMaxCount"));
         const bool alwaysMax = maxCount > 0.0 && flagSet("MultistrikeAlwaysMax");
+        // Hunting Instinct: "+15% additional Attack Damage to attacks that reach max Multistrike Count". ASSUMED: not Cat Dive's.
+        const double reachedMax = db.more({"MultistrikeMaxCountDamage"}, ctx);
         auto attack = [&](double count, double last) {
             if (maxCount > 0.0) {
                 last = std::min(last, maxCount);
                 count = alwaysMax ? maxCount : std::min(count, maxCount);
             }
             const double at = multistrikeMultiplier(increment, count) * (count >= 1 ? during : duringFirst) * multistrikeCountShot(count);
-            if (count < 1 || count >= last) return at;
+            if (count < 1) return at;
+            if (count >= last) return at * reachedMax;
             return (1.0 - dive) * at + dive * multistrikeMultiplier(increment, last) * during;
         };
         auto chain = [&](double length) {
             double total = 0.0, atMax = 0.0;
             for (double k = 0; k < length; ++k) {
-                const double count = std::min(k + initial, length - 1.0);
-                total += attack(count, length - 1.0);
-                if (count == length - 1.0) atMax += attack(count, length - 1.0);
+                const double last = chainLastCount(length), count = std::min(k + initial, last);
+                total += attack(count, last);
+                if (count == last) atMax += attack(count, last);
             }
             return std::pair{total, atMax};
         };
@@ -405,8 +408,8 @@ TOB_NOINLINE double CalcContext::multistrikeSteepShare(double every, const std::
                 int counted = static_cast<int>(from) % need;
                 bool held = from >= static_cast<std::size_t>(need);
                 for (double k = 0; k < length; ++k) {
-                    const double count = std::min(k + initial, length - 1.0);
-                    const double w = attack(count, length - 1.0);
+                    const double last = chainLastCount(length);
+                    const double w = attack(std::min(k + initial, last), last);
                     total += p * w;
                     if (held) {
                         steep += p * w;
@@ -449,6 +452,13 @@ double CalcContext::multistrikeCountStacks(double count) {
     return std::clamp(count, 0.0, (cap > 0.0 ? cap : 3.0) + base("SkillBuffMaxStacksBonus"));
 }
 
+// A chain's max Multistrike Count is wherever it ends (owner, 2026-10-30): its last attack's place, plus Hunting Instinct's
+// "+1 to ... Max Multistrike Count", which lifts the counts and adds no attack (owner, 2026-12-10: with its +1 initial the
+// whole chain moves up 1). ASSUMED: a lone attack (no Multistrike) stays at 0.
+double CalcContext::chainLastCount(double length) {
+    return length > 1.0 ? length - 1.0 + std::max(0.0, base("MultistrikeMaxCountAdd")) : 0.0;
+}
+
 double CalcContext::multistrikeCountShot(double count) {
     const double stacks = multistrikeCountStacks(count);
     double factor = 1.0 + base("MultistrikeBuffDamage") / 100.0 * stacks;
@@ -470,7 +480,7 @@ double CalcContext::multistrikeCountShot(double count) {
 double CalcContext::multistrikeChainTime(double length) {
     const double initial = std::max(0.0, std::floor(base("MultistrikeInitialCount")));
     const double perStack = base("MultistrikeBuffAttackSpeed") / 100.0;
-    auto speedTime = [&](double count) { return 1.0 / (1.0 + perStack * multistrikeCountStacks(std::min(count, length - 1.0))); };
+    auto speedTime = [&](double count) { return 1.0 / (1.0 + perStack * multistrikeCountStacks(std::min(count, chainLastCount(length)))); };
     const double each = extraTime(plain.speedInc);
     double total = (sentry ? 1.0 : each) * speedTime(initial) - 1.0;
     for (double k = 1; k < length; ++k) total += each * speedTime(k + initial);
@@ -699,6 +709,7 @@ SkillDpsResult CalcContext::comboAttack() {
     // During Stalker at 100% chance or more the chain's first attack takes the "during Multistrike" gains too (owner,
     // 2026-12-09: every skill that Multistrikes, as in multistrike()).
     const bool firstGains = stalker && msChance >= 1.0;
+    const double reachedMax = db.more({"MultistrikeMaxCountDamage"}, ctx);   // as in multistrike()
     std::vector<double> stageDamage(stageCount, 0.0);
     for (std::size_t i = 0; i < len; ++i) {
         for (auto [chain, p] : lengths) {
@@ -708,9 +719,10 @@ SkillDpsResult CalcContext::comboAttack() {
                 // Its Multistrike Count: its place in the chain plus the initial count, up to the chain's last, as
                 // for other attacks (owner, 2026-10-30: "Multistrike 1, 2, 2"; Preemptive Strike's +1 on Gale Slash,
                 // BMlegolas 2026-11-21, raised only the "during Multistrike" gains here).
-                int count = std::min(k + initialCount, chain - 1);
-                if (finisherAtMax && count >= 1 && !stages[j].name.starts_with("combo starter")) count = chain - 1;
-                stageDamage[j] += w * damage[j] * multistrikeMultiplier(increment, count) * (count >= 1 || firstGains ? gained[j] : 1.0);
+                const int last = static_cast<int>(chainLastCount(chain));
+                int count = std::min(k + initialCount, last);
+                if (finisherAtMax && count >= 1 && !stages[j].name.starts_with("combo starter")) count = last;
+                stageDamage[j] += w * damage[j] * (count >= 1 && count == last ? reachedMax : 1.0) * multistrikeMultiplier(increment, count) * (count >= 1 || firstGains ? gained[j] : 1.0);
                 chainTime += w * (early[step] ? earlyTime[j] * (k == 0 ? 1.0 : earlyExtra[j]) : time[j] * (k == 0 ? 1.0 : extra[j]));
                 chainHits += w * hits[j];
                 chainAttacks += w;
@@ -929,6 +941,17 @@ void CalcContext::attackParts() {
     }
     const double charged = (1.0 - demoShare + demoShare * demoScale) * sentryDemolisher(attacksPerSecond);   // a consuming hit's average factor
     const bool rainfall = flagSet("RainfallRelease") && channelled && !s.projectiles.component.empty();
+    // Groundshaker: Collapse (owner's clip, 2026-12-10): a cast that consumes a charge sets off each earlier fissure still
+    // at its max, one more hit of its 227% with +X% additional Hit Damage; the fissure goes on ticking. The fissures stay
+    // only with Frequent Quake, from 0.13 s after the slam (the clip's) for its 1.5 s. ASSUMED: every fissure there goes off.
+    auto collapseHits = [&](double lasts, double share) {
+        constexpr double kSpread = 8.0 / 60.0;
+        const double bonus = base("CollapseDamage");
+        if (bonus <= 0.0 || share <= 0.0 || attacksPerSecond <= 0.0) return 0.0;
+        const double every = 1.0 / (attacksPerSecond * share), interval = base("CollapseInterval");
+        const double there = std::floor((kSpread + lasts) / every + 1e-9);
+        return there * (interval > 0.0 ? std::min(1.0, every / interval) : 1.0) * (1.0 + bonus / 100.0);
+    };
     auto partShare = [&](const std::string& name) {
         if (released) {
             if (name == "charge") return channelRounds / cycleAttacks;
@@ -954,7 +977,13 @@ void CalcContext::attackParts() {
         if (name == s.chainEndComponent) return flagSet("SentryUnbroken") ? 0.0 : charged * msAtMax / msDamage;
         // Groundshaker's card (owner, 2026-12-04): the fissure expands, and deals its 1135% again at its max, only when a
         // cast consumes a Demolisher Charge. ASSUMED: the dummy is within Wrathful Vault's 8 m, so a jump consumes one.
-        if (name == "fissure secondary damage") return demoShare * demoScale * sentryDemolisher(attacksPerSecond);
+        // Frequent Quake (owner's clip, 2026-12-10): no 1135%; the fissure hits for the 227% at its max and every 0.4 s of the
+        // 1.5 s it lasts, 4 hits.
+        const double fissureLasts = base("FissureLasts"), fissureTick = base("FissureTick");
+        const bool quake = fissureLasts > 0.0 && fissureTick > 0.0;
+        const double consuming = demoShare * demoScale * sentryDemolisher(attacksPerSecond);
+        if (name == "fissure secondary damage") return quake ? 0.0 : consuming;
+        if (name == "fission" && quake) return charged + consuming * (1.0 + std::floor(fissureLasts / fissureTick + 1e-9) + collapseHits(fissureLasts, demoShare));
         // Hammer of Ash (owner, 2026-12-05): "When the skill consumes Demolisher Charge, Embers cause explosion on hit":
         // the explosion only on the uses that consume one.
         if (s.explosionOnDemolisher && name == "explosion") return demoShare * demoScale * sentryDemolisher(attacksPerSecond);

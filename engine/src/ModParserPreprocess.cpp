@@ -69,6 +69,10 @@ std::vector<std::pair<Re, std::string>> followerGearAndSentryRewrites() {
         {re(R"(^-([\d.]+)% elemental resistance for enemies within [\d.]+ ?m$)"), "penetrates $1% of elemental resistance"},
         // Corroded Heart (The Coward's Counterfire), the same cut with Erosion.
         {re(R"(^-([\d.]+)% elemental and erosion resistance for enemies within [\d.]+ ?m$)"), "penetrates $1% of elemental and erosion resistance"},
+        // The follower's Deep Corrosion: "-12% Erosion Resistance for the target for 4s when this skill hits an enemy", up all
+        // fight as its other debuffs.
+        {re(R"(^(?:[a-z][a-z' -]* : )?-([\d.]+)% (fire|cold|lightning|erosion|elemental) resistance for the target for [\d.]+ ?s when this skill hits an enemy$)"),
+         "penetrates $1% of $2 resistance"},
         {re(R"(^(.+) when channeling$)"), "$1 while channeling"},
         // Mammoth follower Slash-Strike skills (owner, 2026-11-01): the follower's own Steep Strikes and Sweep Slashes,
         // counted by its editor ("follower steep strikes recently", "follower sweep slashes recently"). A buff "for 4 s
@@ -931,7 +935,9 @@ TOB_NOINLINE void rewriteWordings(std::string& s, ParseResult& result) {
     s = rxReplace(s, kLeadingHavingAtLeast, "$3 when having at least $1 $2");
     // "+35.5% additional damage for the supported skill when it lands a Critical Strike": the same as "additional damage
     // on Critical Strike".
-    static const Re kWhenItCrits = re(R"(^([+-]?[\d.]+% additional (?:hit )?damage) when it lands a critical strike$)");
+    // Razor Leaf (a Sage Ingredient): "when you or your Minions land a Critical Strike", only the hits that crit (owner, 2026-12-10; ModParser.cpp
+    // gives the minions theirs).
+    static const Re kWhenItCrits = re(R"(^([+-]?[\d.]+% additional (?:hit )?damage) when (?:it lands|you or your minions land) a critical strike$)");
     s = rxReplace(s, kWhenItCrits, "$1 on critical strike");
     // Inexhaustible Barrage: "... for the supported skill when using a gun / a cannon": the worn weapon's switch
     // (load/Gear.cpp weaponConditions).

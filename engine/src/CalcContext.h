@@ -511,6 +511,7 @@ struct CalcContext {
     void infiltrationTypes();
     void infiltrationEffects();
     void crowdControl();
+    void illWill();
     void condensedFrost();
     void firstFlake();
     bool enemyGets(std::string_view stat);
@@ -707,6 +708,7 @@ struct CalcContext {
     double extraTime(double speedInc);
     double multistrikeCountStacks(double count);
     double multistrikeCountShot(double count);
+    double chainLastCount(double length);   // the Multistrike Count a chain of `length` attacks ends at
     double multistrikeChainTime(double length);
     double playedTime(const std::string& stage, bool lastFinisher, double seconds) const;
 

@@ -686,6 +686,34 @@ TEST_CASE("Paralysis: +15% damage taken as its own multiplier, scaled by Paralys
               .hitDps == Approx(plain * 1.225));
 }
 
+TEST_CASE("Rampaging Rat's follower lines: Ill Will, Profane and its Effect, Deep Corrosion (tlidb, 2026-12-10)") {
+    const char* toErosion = "Converts 100% of Cold Damage to Erosion Damage";
+    const char* ill = "Inflicts 1 stack of Ill Will for each Crowd Control Effect the target has when this skill hits. Interval: 1s";
+    const char* paralyze = "Upon inflicting damage, there is a 100% chance to paralyze it";
+    auto hit = [](std::initializer_list<const char*> lines) { return skillWith("Test Bolt", lines).hitDps; };
+    const double erosion = hit({toErosion});
+    // -6% Erosion Resistance a stack, 8 while the enemy has a Crowd Control Effect; none without one.
+    CHECK(hit({toErosion, ill}) == Approx(erosion));
+    CHECK(hit({toErosion, ill, paralyze}) == Approx(hit({toErosion, paralyze, "Damage penetrates 48% Erosion Resistance"})));
+    CHECK(hit({toErosion, ill, paralyze}) > erosion);
+    // ... and +10% Elemental Resistance: the dummy's 30% reaches the 90% cap (ASSUMED), before your Penetration.
+    CHECK(hit({ill, paralyze}) == Approx(hit({paralyze}) * 0.1 / 0.7));
+    CHECK(hit({ill, paralyze, "Damage penetrates 10% Cold Resistance"}) == Approx(hit({paralyze}) * 0.2 / 0.7));
+    // The Config sets the stacks: 3 are -18%.
+    CHECK(skillWith("Test Bolt", {toErosion, ill, paralyze}, {{"ill will stacks", 3}}).hitDps ==
+          Approx(hit({toErosion, paralyze, "Damage penetrates 18% Erosion Resistance"})));
+    // Profane: +7% additional Erosion Damage, once however many lines give it, scaled by Profane Effect.
+    const char* has = "Has Profane. Minions have Profane";
+    const char* potent = "+75% Profane Effect for you when this skill deals damage. Lasts 4s";
+    CHECK(hit({toErosion, has}) == Approx(erosion * 1.07));
+    CHECK(hit({toErosion, has, "Gains Profane when inflicting Wilt or Deterioration(Max Active Divinity: 1)"}) == Approx(erosion * 1.07));
+    CHECK(hit({toErosion, has, potent}) == Approx(erosion * (1.0 + 0.07 * 1.75)));
+    CHECK(hit({toErosion, potent}) == Approx(erosion));
+    // Deep Corrosion cuts the dummy's resistance (it was passed over as a defence line).
+    CHECK(hit({toErosion, "Deep Corrosion : -12% Erosion Resistance for the target for 4s when this skill hits an enemy"}) ==
+          Approx(hit({toErosion, "Damage penetrates 12% Erosion Resistance"})));
+}
+
 TEST_CASE("Cohesion boosts one use per second; Caged Fury follows its Config switch") {
     // Test Bolt casts 2 times a second, so half its casts get +40% additional Crit Rating (owner, 2026-10-28).
     const char* cohesion = "[Cohesion] +40% additional Critical Strike Rating for the next Main Skill used every 1 s";
@@ -914,6 +942,33 @@ TEST_CASE("Empower: Burst of Anger's refresh on hitting an Elite keeps it up the
     const ParseResult aggression = parseModLine("Gains Attack Aggression while the skill lasts", "test");
     REQUIRE(aggression.ok);
     CHECK(aggression.mods.at(0).stat == "GainAttackAggression");
+}
+
+TEST_CASE("Empower: Black Hole's Damage Over Time for every 10 Affliction, and its own Affliction (tlidb)") {
+    // Lv. 20: "+3.5% additional Damage Over Time ... for every 10 Affliction they have"; it inflicts 100 Affliction a second.
+    auto run = [](bool hole, std::vector<std::string> lines, nlohmann::json vars = nlohmann::json::object()) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Shadow Swamp";
+        build["skills"]["active"] = nlohmann::json::array({{{"name", "Shadow Swamp"}}});
+        if (hole) build["skills"]["active"].push_back({{"name", "Black Hole"}, {"level", 20}});
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        vars.emplace("black hole uptime", 1.0);
+        build["config"]["vars"] = vars;
+        const BuildState b = loadBuild(gameData(), build);
+        for (const LineReport& l : b.lines)
+            if (l.source.find("Black Hole") != std::string::npos) CHECK(l.ok);
+        return calculateMainSkillDps(b).dps;
+    };
+    const char* affliction = "100 Affliction inflicted per second";
+    const double plain = run(false, {});
+    REQUIRE(plain > 0.0);
+    CHECK(run(true, {}) == Approx(run(false, {affliction, "+35% additional Damage Over Time"})));
+    CHECK(run(true, {}) > run(false, {affliction}));
+    CHECK(run(true, {affliction}) == Approx(run(true, {})));   // the Affliction is at 100 already
+    // Half the Affliction (Config): five steps.
+    CHECK(run(true, {}, {{"affliction", 50}}) == Approx(run(false, {affliction, "+17.5% additional Damage Over Time"}, {{"affliction", 50}})));
+    // Empower Effect scales it.
+    CHECK(run(true, {"+100% Empower Effect"}) == Approx(run(false, {affliction, "+70% additional Damage Over Time"})));
 }
 
 TEST_CASE("Empower: Aim's Euphoria buffs Projectile skills, scaled by Empower Effect, for its uptime") {
@@ -2216,6 +2271,33 @@ TEST_CASE("Memory of Origin: +80% additional Ingredient Effect on every Basic Sc
         }
     for (std::size_t i = 0; i < a.fixedEffects.size(); ++i) CHECK(b.fixedEffects[i].value == Approx(a.fixedEffects[i].value * 1.8));
     CHECK(changed == 1);
+}
+
+TEST_CASE("Razor Leaf: additional damage on your own and your Minions' Critical Strikes") {
+    const ParseResult leaf = parseModLine("+8% additional damage when you or your Minions land a Critical Strike");
+    REQUIRE(leaf.ok);
+    REQUIRE(leaf.mods.size() == 2);
+    for (const Mod& m : leaf.mods) {
+        CHECK(m.stat == "CritHitDamage");
+        CHECK(m.value == 8.0);
+    }
+    CHECK((leaf.mods[0].requiredTags & bit(SkillTag::Minion)) == 0);
+    CHECK((leaf.mods[1].requiredTags & bit(SkillTag::Minion)) != 0);
+    // In the Scent Bottle it is part of the Elixir Effect: it takes Elixir Skill Effect and the Elixir's uptime.
+    std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
+    nlohmann::json mia = nlohmann::json::parse(in);
+    mia["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"+5000 Critical Strike Rating"}}});
+    mia["skills"]["active"][1]["ingredients"] = {"Razor Leaf"};
+    const BuildState state = loadBuild(gameData(), mia);
+    const auto e = std::ranges::find_if(state.elixirs, [](const auto& x) { return x.name == "Scorpion Stinger Distillate"; });
+    REQUIRE(e != state.elixirs.end());
+    CHECK(std::ranges::count_if(e->effects, [](const Mod& m) { return m.stat == "CritHitDamage"; }) == 2);
+    for (const LineReport& l : state.lines)
+        if (l.source.find("Scorpion Stinger") != std::string::npos) CHECK(l.ok);
+    nlohmann::json without = mia;
+    without["skills"]["active"][1]["ingredients"] = nlohmann::json::array();
+    const double dps = calculateMainSkillDps(state).dps, plain = calculateMainSkillDps(loadBuild(gameData(), without)).dps;
+    CHECK(dps > plain);
 }
 
 TEST_CASE("Tumbleweed Seed: Charging Progress for every 6 m moved, none standing still") {

@@ -37,6 +37,10 @@ const std::vector<Re>& inertPatterns() {
         // Lightning Shot: Crossed Lightning's extra bolts do nothing on the dummy (owner, 2026-12-08).
         re(R"(^lightning shot bolts by dexterity$)"),
         re(R"(^whirlwind blade circling speed$)"),
+        // Cat's Night Safari: Hunting Instinct's uptime counts the stacks (huntingInstinct, SkillDps.cpp).
+        re(R"(^gains 1 stack of interest upon dealing damage to an elite enemy\b)"),
+        // Thunder Slash: Blade Cluster's extra Steep Strikes cannot hit the same enemy (no Shotgun Effect; owner, 2026-12-10).
+        re(R"(^generates \d+ additional steep strikes? when the supported skill launches a steep strike$)"),
         // Sparkle's card: its hits on the dummy are counted (CalcContext::sparkleHits).
         re(R"(^projectiles hit once every [\d.]+ ?s$)"),
         // Magnetic Field's Chain Lightning deals 1-2 damage whatever is added (owner, 2026-12-09): nothing.
@@ -148,6 +152,7 @@ const std::vector<Re>& inertPatterns() {
            R"(^after channeling, projectiles will remain for [\d.]+ ?s\.?$|)"
            R"(^for the same enemy, projectiles can deal damage once every [\d.]+ ?s at the fastest\.?$|)"
            // Groundshaker: the fissure's damage is modelled (Attacks.cpp); its spreading speed only moves when it lands.
+           R"(^when (?:the supported skill )?consumes demolisher charge, -[\d.]+ ?s? fissure spread time$|)"
            R"(^this skill's demolisher charge restoration speed bonuses are also applied to the speed at which the fissure spreads\.?$|)"
            R"(^-[\d.]+% all max resistances for [\d.]+ ?s$|)"
            R"(^-[\d.]+% additional damage dealt by enemies (?:outside the circle as the buff lasts|within [\d.]+ ?m nearby)$|)"

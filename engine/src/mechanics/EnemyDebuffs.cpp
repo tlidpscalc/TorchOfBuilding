@@ -113,6 +113,27 @@ void CalcContext::hasInfiltration(DamageType type, double up) {
     cfg.vars["infiltration effects"] = count;
 }
 
+// Ill Will (tlidb): "-6% Erosion Resistance and +10% Elemental Resistance per stack for 4s. Stacks up to 8 times". The
+// follower's Shackles of Malice puts on a stack for each Crowd Control Effect the enemy has, every 1 s at most: at max
+// while the enemy has any (owner, 2026-12-10), unless the Config's "ill will stacks" says otherwise.
+void CalcContext::illWill() {
+    if (!flagSet("IllWillSource")) return;
+    constexpr double kMaxStacks = 8.0;
+    const double stacks = std::clamp(cfg.varOr("ill will stacks", *cfg.var("crowd control types") > 0.0 ? kMaxStacks : 0.0), 0.0, kMaxStacks);
+    cfg.vars["ill will stacks"] = stacks;
+    if (stacks <= 0.0) return;
+    auto cut = [&](double percent, DamageTypeMask types) {
+        Mod m = builtin("Penetration", ModType::Base, percent * stacks, "Ill Will");
+        m.group = kEnemyDebuffGroup;
+        m.damageTypes = types;
+        db.add(std::move(m));
+    };
+    cut(6.0, bit(DamageType::Erosion));
+    cut(-10.0, bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning));
+    r.breakdown.add("Buffs", std::format("Ill Will: {:g} stacks on the enemy", stacks));
+    debuffRow("Ill Will");
+}
+
 // Paralysis (owner, confirmed): +15% damage taken as its own multiplier, scaled by Paralysis Effect and Crowd
 // Control Effects (ModDB::effectScale adds the latter).
 void CalcContext::crowdControl() {
@@ -156,6 +177,7 @@ void CalcContext::crowdControl() {
             types += cfg.flag(f) ? 1.0 : 0.0;
         cfg.vars["crowd control types"] = types;
     }
+    illWill();
     // Thea's Mountain of Sins (owner, 2026-11-10): -20% Erosion Resistance on the Desecrated dummy while it is under any
     // crowd control effect (Sacrificial Pawn among them), taken off its resistance as other cuts.
     if (flagSet("MountainOfSins") && cfg.flag("desecrated") && *cfg.var("crowd control types") > 0.0) {

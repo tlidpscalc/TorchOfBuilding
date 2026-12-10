@@ -22,7 +22,9 @@ void CalcContext::angerBurst() {
             increased += share * db.sum(ModType::Increased, {"AttackSpeed", "Speed"}, burst);
             for (const auto& c : db.contributions(ModType::Additional, {"AttackSpeed", "Speed"}, burst)) more *= 1.0 + share * c.value / 100.0;
         }
-        r.burstCooldown = base("BurstCooldown") / std::max(0.01, (1.0 + increased / 100.0) * more);
+        const double recovery = std::max(0.01, (1.0 + increased / 100.0) * more);
+        r.burstCooldown = base("BurstCooldown") / recovery;
+        r.burstCritCooldown = base("BurstCritCooldown") / recovery;
     }
 }
 

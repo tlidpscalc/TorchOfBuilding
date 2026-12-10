@@ -152,7 +152,7 @@ public:
     // (hero_shorthand_owner.json): "Y3 · The Ultimate One".
     QString treeTitle(const std::string& slug) const;
     QString treeShorthand(const std::string& slug) const;   // "Y3", or empty; shown under Change Hero's portraits
-    void showTraitCard(const QString& name);
+    void showTraitCard(QString name);   // by value: clearing the card clears cardTrait_, which may be what is passed
     void showMemoryCard(int slot);
     QWidget* hoverCard() const { return card_; }
     // The Summary tab (read-only): its hovers show this page's cards beside `anchor` (global), and its memories row.

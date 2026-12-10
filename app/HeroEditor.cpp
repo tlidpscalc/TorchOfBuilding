@@ -2332,7 +2332,7 @@ QString serverLine(const std::string& line) {
 }
 } // namespace
 
-void HeroEditor::showTraitCard(const QString& name) {
+void HeroEditor::showTraitCard(QString name) {
     const nlohmann::json* t = tree();
     if (!t || !build_) return;
     const nlohmann::json* node = nodeNamed(*t, name.toStdString());

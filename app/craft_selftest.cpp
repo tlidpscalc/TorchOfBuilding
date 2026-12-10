@@ -2584,10 +2584,51 @@ void checkMiaEditors(const tob::GameData& game, const CraftData& data, const nlo
     checkModDps(game, data, mia, readJson(builds / "Corrosive Throw Grosa2 No Supports.json"), check);
 }
 
+// The text of the trait card on screen, once its DPS has been worked out (or after 10 s without it).
+static QStringList shownTraitCard(HeroEditor& page, const QString& name) {
+    page.showTraitCardAt(name, QRect(100, 100, 40, 40));
+    QStringList out;
+    QElapsedTimer timer;
+    timer.start();
+    do {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        out.clear();
+        for (QWidget* w : QApplication::allWidgets())
+            if (w->objectName() == "heroCard" && w->isVisible())
+                for (const QLabel* l : w->findChildren<QLabel*>())
+                    if (!l->text().isEmpty()) out << l->text();
+    } while (timer.elapsed() < 10000 && out.filter(" DPS").isEmpty());
+    page.hideHoverCard();
+    return out;
+}
+
+// The trait hovers as shown, on the first hover of each trait (its DPS comes after the card is up): with the build's
+// Hero Memories worn and with none.
+static void checkTraitCards(HeroEditor& page, nlohmann::json& build, const std::function<double(const nlohmann::json&)>& dpsOf) {
+    const nlohmann::json before = build;
+    page.setDpsFunction(dpsOf);
+    for (const bool worn : {true, false}) {
+        build = before;
+        if (!worn)
+            for (const char* key : {"hero_memories", "memory_inventory", "memory_equipped"}) build.erase(key);
+        page.setBuild(&build);
+        for (const auto& n : nlohmann::json(build["traits"]["nodes"])) {
+            const QString name = QString::fromStdString(n.value("name", ""));
+            const QStringList card = shownTraitCard(page, name);
+            check(card.contains(name) && card.filter(" DPS").size() == 1,
+                  name.toStdString() + (worn ? ": its hover shows its DPS, memories worn" : ": its hover shows its DPS, no memory worn") +
+                      " [" + card.join(" / ").left(90).toStdString() + "]");
+        }
+    }
+    build = before;
+    page.setBuild(&build);
+}
+
 // Reset All leaves the base trait; a click on the base trait switches it off (its lines stop counting) and back on (the
 // field goes), each one change (one Undo step).
 static void checkResetAndBaseTrait(HeroEditor& page, nlohmann::json& youga, const std::function<double(const nlohmann::json&)>& dpsOf) {
-    page.setDpsFunction(dpsOf);
+    checkTraitCards(page, youga, dpsOf);
     {   // A pick's hover: the DPS as if the build did not have it, as unpicking it on the board (its branch goes too).
         const QString pick = QString::fromStdString(youga["traits"]["picks"][0].get<std::string>());
         const QString hover = page.traitDpsText(pick);

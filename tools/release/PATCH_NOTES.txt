@@ -1,6 +1,27 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.12.10-alpha
+-------------
+Skills
+- The Nether King slate's trigger of the main Spell skill on a full Spell Burst works, and casts of your other
+  Full DPS skills (Path of Flames) charge Spell Burst too.
+- Groundshaker's Frequent Quake and Collapse count.
+- Corrosive Shot: its split pieces deal half damage each, and Swift Action's Terra Charge on cast and Burst of
+  Agony's Affliction count.
+- Black Hole adds its Damage Over Time for every 10 Affliction on the enemy.
+
+Calculation
+- Memory Revival lines: Wind Stalker's Cat's Night Safari (Hunting Instinct) and Anger's Furious Roar (a Burst on
+  Critical Strike).
+- Rampaging Rat's Ill Will, Profane and Deep Corrosion lines count.
+- Unyielding's Origin line counts, and Friend of Spirit Magi on the Rock Magus scales it.
+- Razor Leaf's additional damage counts on Critical Strikes only.
+- Config has rows for Hunting Instinct uptime and Ill Will stacks.
+
+Fixes
+- A build shared as you close the app finishes uploading first (two seconds at most).
+
 0.12.9-alpha
 ------------
 DPS while you build

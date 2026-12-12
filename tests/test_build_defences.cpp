@@ -559,3 +559,140 @@ TEST_CASE("God of Might's Dirge and Silent Avowal: Max Life and Defense, Block R
     CHECK(with({block, avowal, avowal}).blockRatio == Approx(plain.blockRatio + 20.0));
     CHECK(with({block, avowal, avowal, "+60% Block Ratio"}).blockRatio == Approx(80.0));   // the limit is raised from 60%
 }
+
+TEST_CASE("Defense sheet: base Energy Shield charge requires Energy Shield") {
+    const SkillDpsResult plain = skillWith("Test Spark", {});
+    CHECK_FALSE(sheetRow(plain, "Base Energy Shield Charge per second"));
+    const SkillDpsResult shield = skillWith("Test Spark", {"+1000 Max Energy Shield"});
+    REQUIRE(shield.defences.maxEnergyShield == Approx(1000.0));
+    const SheetStat* speed = sheetRow(shield, "Base Energy Shield Charge per second");
+    REQUIRE(speed);
+    CHECK(speed->value == "20%");
+    const SheetStat* delay = sheetRow(shield, "Base Energy Shield Charge Interval");
+    REQUIRE(delay);
+    CHECK(delay->value == "2 s");
+}
+
+TEST_CASE("Defences: charge exercises its proved rule") {
+    const Defences d = skillWith("Test Spark", {"+1000 Max Energy Shield"}).defences;
+    CHECK(d.baseEnergyShieldCharged(400.0, 1.9) == 0.0);
+    CHECK(d.baseEnergyShieldCharged(400.0, 2.0) == 0.0);
+    CHECK(d.baseEnergyShieldCharged(400.0, 3.0) == Approx(200.0));
+    CHECK(d.baseEnergyShieldCharged(400.0, 5.0) == Approx(600.0));
+    CHECK(d.baseEnergyShieldCharged(400.0, 30.0) == Approx(600.0));
+    // Damage during charge starts a fresh interval with the new post-hit shield.
+    CHECK(d.baseEnergyShieldCharged(500.0, 0.0) == 0.0);
+    CHECK(d.baseEnergyShieldCharged(500.0, 3.0) == Approx(200.0));
+    CHECK(d.baseEnergyShieldCharged(1000.0, 5.0) == 0.0);
+    CHECK(Defences{}.baseEnergyShieldCharged(0.0, 5.0) == 0.0);
+}
+
+TEST_CASE("Defense sheet: Life and Energy Shield Regain have separate intervals") {
+    const SkillDpsResult plain = skillWith("Test Spark", {});
+    CHECK_FALSE(sheetRow(plain, "Life Regain Interval"));
+    CHECK_FALSE(sheetRow(plain, "Shield Regain Interval"));
+    const SkillDpsResult r = skillWith("Test Spark", {"+45% Life Regain", "+10% Energy Shield Regain", "+100% additional Life Regain Interval"});
+    CHECK(r.defences.lifeRegain == Approx(30.0));
+    CHECK(r.defences.shieldRegain == Approx(10.0));
+    const SheetStat* life = sheetRow(r, "Life Regain Interval");
+    REQUIRE(life);
+    CHECK(life->value == "1 s");
+    const SheetStat* shield = sheetRow(r, "Shield Regain Interval");
+    REQUIRE(shield);
+    CHECK(shield->value == "0.5 s");
+}
+
+TEST_CASE("Defences: regain exercises its proved rule") {
+    const Defences d = skillWith("Test Spark", {"+45% Life Regain", "+10% Energy Shield Regain",
+                                                "+3000 Max Energy Shield", "+100% additional Life Regain Interval"}).defences;
+    CHECK(d.lifeRegainOnHit(1000.0, 900.0, 1.0) == Approx(300.0));
+    CHECK(d.shieldRegainOnHit(3000.0, 0.5) == Approx(300.0));
+    CHECK(d.shieldRegainOnHit(2700.0, 0.25) == 0.0);
+    CHECK(d.shieldRegainOnHit(2700.0, 0.5) == Approx(270.0));
+    CHECK(d.lifeRegainOnHit(1000.0, 900.0, 0.5) == 0.0);
+    CHECK(d.lifeRegainOnHit(1000.0, 20.0, 1.0) == Approx(20.0));
+    CHECK(d.lifeRegainOnHit(1000.0, 0.0, 1.0) == 0.0);
+    CHECK(d.shieldRegainOnHit(0.0, 0.5) == 0.0);
+}
+
+TEST_CASE("Defense sheet: ordinary Injury Buffer sources add up to 80 percent") {
+    const SkillDpsResult enemy = skillWith("Test Spark", {"Enemies +20% Injury Buffer"});
+    CHECK_FALSE(sheetRow(enemy, "Injury Buffer"));
+    const SkillDpsResult one = skillWith("Test Spark", {"+30% Injury Buffer"});
+    const SheetStat* single = sheetRow(one, "Injury Buffer");
+    REQUIRE(single);
+    CHECK(single->value == "30%");
+    const SkillDpsResult stacked = skillWith("Test Spark", {"+45% Injury Buffer", "+40% Injury Buffer"});
+    const SheetStat* capped = sheetRow(stacked, "Injury Buffer");
+    REQUIRE(capped);
+    CHECK(capped->value == "80%");
+    CHECK(capped->sources.size() == 2);
+    CHECK(stacked.defences.physicalEhp.maxHit == Approx(enemy.defences.physicalEhp.maxHit));
+}
+
+TEST_CASE("Defences: buffer exercises its proved rule") {
+    const Defences plain = skillWith("Test Spark", {}).defences;
+    const Defences single = skillWith("Test Spark", {"+30% Injury Buffer"}).defences;
+    const Defences capped = skillWith("Test Spark", {"+45% Injury Buffer", "+40% Injury Buffer"}).defences;
+    const auto noBuffer = plain.splitInjuryBuffer(1000.0);
+    CHECK(noBuffer.immediate == Approx(1000.0));
+    CHECK(noBuffer.deferred == 0.0);
+    const auto some = single.splitInjuryBuffer(1000.0);
+    CHECK(some.immediate == Approx(700.0));
+    CHECK(some.deferred == Approx(300.0));
+    const auto max = capped.splitInjuryBuffer(1000.0);
+    CHECK(max.immediate == Approx(200.0));
+    CHECK(max.deferred == Approx(800.0));
+    CHECK(Defences::kInjuryBufferDuration == Approx(4.0));
+    CHECK(Defences::kInjuryBufferInterval == Approx(0.5));
+
+    BuildState conditional = loadBuild(attackData(), attackBuild(false, false));
+    conditional.mods.add(parseModLine("+8% Injury Buffer if you have triggered Life Regain in the last 8s").mods);
+    CHECK(calculateDefences(conditional).injuryBuffer == 0.0);
+    conditional.config.flags["triggered life regain in the last 8s"] = true;
+    CHECK(calculateDefences(conditional).injuryBuffer == Approx(8.0));
+}
+
+TEST_CASE("Defense sheet: a granted Barrier uses Max Life and Max Energy Shield") {
+    nlohmann::json build = attackBuild(false, false);
+    build["config"]["vars"]["character level"] = 1;
+    build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"},
+                              {"lines", {"+3950 Max Life", "+2000 Max Energy Shield", "Seals 10% Max Life"}}});
+    const SkillDpsResult plain = calculateMainSkillDps(loadBuild(attackData(), build));
+    CHECK_FALSE(sheetRow(plain, "Base Barrier Shield"));
+    build["config"]["flags"] = {"has barrier"};
+    const SkillDpsResult active = calculateMainSkillDps(loadBuild(attackData(), build));
+    CHECK(active.defences.maxLife == Approx(4000.0));
+    CHECK(active.defences.maxEnergyShield == Approx(2000.0));
+    CHECK(active.defences.unsealedLife == Approx(3600.0));
+    const SheetStat* capacity = sheetRow(active, "Base Barrier Shield");
+    REQUIRE(capacity);
+    CHECK(capacity->value == "1200");
+    CHECK(active.defences.physicalEhp.maxHit == Approx(plain.defences.physicalEhp.maxHit));
+}
+
+TEST_CASE("Defences: barrier exercises its proved rule") {
+    using Form = Defences::Barrier::DamageForm;
+    BuildState build = loadBuild(attackData(), attackBuild(false, false));
+    build.mods.add(parseModLine("+2000 Max Energy Shield").mods);
+    REQUIRE(calculateDefences(build).barrier.remaining == 0.0);
+    build.config.flags["has barrier"] = true;
+    const Defences d = calculateDefences(build);
+    const double capacity = 0.20 * (d.maxLife + d.maxEnergyShield);
+    REQUIRE(d.barrier.remaining == Approx(capacity));
+    auto barrier = d.barrier;
+    CHECK(barrier.takeDamage(1000.0, Form::Hit, 0.0) == Approx(500.0));
+    CHECK(barrier.remaining == Approx(capacity - 500.0));
+    CHECK(barrier.takeDamage(2000.0, Form::Hit, 1.0) == Approx(2500.0 - capacity));
+    CHECK(barrier.remaining == 0.0);
+    CHECK(barrier.takeDamage(1000.0, Form::Hit, 2.0) == Approx(1000.0));
+    barrier = d.barrier;
+    CHECK(barrier.takeDamage(800.0, Form::DamageOverTime, 9.0) == Approx(800.0));
+    CHECK(barrier.remaining == Approx(capacity));
+    CHECK(barrier.takeDamage(400.0, Form::Secondary, 9.0) == Approx(200.0));
+    CHECK(barrier.takeDamage(600.0, Form::Reflected, 9.9) == Approx(300.0));
+    CHECK(barrier.capacityAt(9.9) == Approx(capacity - 500.0));
+    CHECK(barrier.capacityAt(10.0) == 0.0);
+    CHECK(barrier.takeDamage(600.0, Form::Hit, 10.0) == Approx(600.0));
+    CHECK(barrier.remaining == 0.0);
+}

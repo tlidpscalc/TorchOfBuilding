@@ -825,7 +825,7 @@ TEST_CASE("Skill-card and legendary wordings of Frostbite, Numbed and Paralysis"
 }
 
 TEST_CASE("Defence and utility lines have no DPS effect, unless they mention damage") {
-    for (const char* line : {"+18% Injury Buffer", "Taunts Nearby enemies.",
+    for (const char* line : {"Taunts Nearby enemies.",
                              "+15 Defensive Skill Level", "Gains max stacks of Deflection on Evade",
                              "+12% Evade upper limit", "You lose 1 stack(s) of Fortify when a skill is cast",
                              "Reverse Knocks Back enemies every 0.3s", "+3 Max Restoration Skill Charges",
@@ -846,6 +846,7 @@ TEST_CASE("Defence and utility lines have no DPS effect, unless they mention dam
     }
     // An enemy's Injury Buffer only delays the hit damage it takes by 4 s (tlidb hover), so it all still lands.
     CHECK(parseModLine("Enemies +10% Injury Buffer").inert);
+    CHECK(parseModLine("+18% Injury Buffer").mods.at(0).stat == "InjuryBuffer");
     // Defences the EHP reads (no DPS effect either).
     CHECK(parseModLine("+20% Critical Strike Damage Mitigation").mods.at(0).stat == "CritDamageMitigation");
     // Origin of Spirit Magus is the buff on you, still parsed.

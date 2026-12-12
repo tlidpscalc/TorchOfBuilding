@@ -34,6 +34,10 @@ struct Defences {
     double maxLife = 0.0;
     double maxMana = 0.0;
     double maxEnergyShield = 0.0;
+    static constexpr double kBaseChargePercentPerSecond = 20.0;
+    static constexpr double kBaseChargeInterval = 2.0;
+    // Base charge since the last damaging event, using the ES left by that event and no other recovery.
+    double baseEnergyShieldCharged(double shieldAfterDamage, double secondsSinceDamage) const;
     struct Seal {
         std::string skill;
         double percent = 0.0;   // of Max Mana, or of Max Life when it seals Life
@@ -71,7 +75,12 @@ struct Defences {
     // in place of dual wielding's Attack Block: what is left as Regain, and that share. The shares add (Rebirth's too), up to
     // 100% (owner, 2026-11-08). ASSUMED: the 30% cap comes first.
     double lifeRegain = 0.0, shieldRegain = 0.0;
-    double lifeRegainInterval = 0.5, shieldRegainInterval = 0.5;
+    static constexpr double kBaseRegainInterval = 0.5;
+    double lifeRegainInterval = kBaseRegainInterval, shieldRegainInterval = kBaseRegainInterval;
+    // Immediate recovery on a qualifying hit. Pass each pool's own elapsed time (infinity for the first hit).
+    // For Life, supply the missing amount and the amount that can actually be restored separately.
+    double lifeRegainOnHit(double missingLife, double lifeHeadroom, double secondsSinceLifeRegain) const;
+    double shieldRegainOnHit(double missingShield, double secondsSinceShieldRegain) const;
     double lifeRegainAsRestoration = 0.0, shieldRegainAsRestoration = 0.0;
     // How the converted share restores (owner's clips, 2026-11-08, read from the HUD Life to the point): each Regain makes
     // a Restoration of that % of the missing Life at the hit, given evenly over 2 s in 0.1 s ticks, the first at once;
@@ -79,6 +88,27 @@ struct Defences {
     double regainRestorationSeconds = 2.0;
     // Life Regeneration a second (Life points): % of Max Life and flat, times Life Regeneration Speed (Defence.cpp).
     double lifeRegenPerSecond = 0.0;
+
+    double injuryBuffer = 0.0;   // %, at most 80
+    static constexpr double kInjuryBufferDuration = 4.0;
+    static constexpr double kInjuryBufferInterval = 0.5;
+    struct InjuryBufferSplit {
+        double immediate;
+        double deferred;
+    };
+    // Split an already eligible Life or Energy Shield deduction at impact.
+    InjuryBufferSplit splitInjuryBuffer(double eligibleHit) const;
+
+    struct Barrier {
+        enum class DamageForm { Hit, Secondary, Reflected, DamageOverTime };
+        static constexpr double kBaseLifetime = 10.0;
+        static constexpr double kBaseCapacityPercent = 20.0;
+        double remaining = 0.0;
+        double capacityAt(double secondsSinceGrant) const;
+        // Damage at the Barrier stage. Return what passes through, using seconds since the Barrier was granted.
+        double takeDamage(double damage, DamageForm form, double secondsSinceGrant);
+    };
+    Barrier barrier;
 
     // Effective HP by incoming damage type (see calculateDefences).
     double ehpPool = 0.0;   // damage it takes to empty Life, before mitigation

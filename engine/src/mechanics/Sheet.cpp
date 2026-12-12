@@ -523,6 +523,28 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
                 row->sources.push_back({x.mod->source, std::format("{:+.0f} ({:g}% {})", from * x.value / 100.0, x.value, label)});
         configured(row, "max energy shield", d.maxEnergyShield);
     }
+    if (d.maxEnergyShield > 0.0) {
+        w.add(group, "Base Energy Shield Charge per second", SheetRows::pct(Defences::kBaseChargePercentPerSecond));
+        const std::string delay = std::format("{:g} s", Defences::kBaseChargeInterval);
+        w.add(group, "Base Energy Shield Charge Interval", delay).sources.push_back({"Time without taking damage", delay});
+    }
+    auto regainInterval = [&](const char* label, const char* stat, double interval) {
+        SheetStat& row = w.add(group, label, std::format("{:g} s", interval));
+        row.sources.push_back({"Base interval", std::format("{:g} s", Defences::kBaseRegainInterval)});
+        w.sources(row, db, ModType::Additional, {"RegainInterval", stat}, dc, true);
+    };
+    if (d.lifeRegain > 0.0 || d.lifeRegainAsRestoration > 0.0)
+        regainInterval("Life Regain Interval", "LifeRegainInterval", d.lifeRegainInterval);
+    if (d.shieldRegain > 0.0 || d.shieldRegainAsRestoration > 0.0)
+        regainInterval("Shield Regain Interval", "ShieldRegainInterval", d.shieldRegainInterval);
+    if (d.injuryBuffer > 0.0) {
+        SheetStat& row = w.add(group, "Injury Buffer", SheetRows::pct(d.injuryBuffer));
+        w.sources(row, db, ModType::Base, {"InjuryBuffer"}, dc, true);
+    }
+    if (d.barrier.remaining > 0.0) {
+        SheetStat& row = w.add(group, "Base Barrier Shield", num(d.barrier.remaining));
+        row.sources.push_back({"Max Life and Max Energy Shield", SheetRows::pct(Defences::Barrier::kBaseCapacityPercent)});
+    }
     if (appliedLineReadsVar("max mana"))
         configured(scaledRow("Total Mana", "MaxMana", d.maxMana, "Character level"), "max mana", d.maxMana);
 }

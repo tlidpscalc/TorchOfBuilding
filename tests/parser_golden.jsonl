@@ -626,7 +626,7 @@
 {"in":"+18% Dexterity","mods":[{"stat":"Dexterity","type":"Increased","value":18.0}],"ok":true}
 {"in":"+18% Evasion","mods":[{"stat":"Evasion","type":"Increased","value":18.0}],"ok":true}
 {"in":"+18% Fire Damage Over Time","mods":[{"damageTypes":2,"stat":"DotDamage","type":"Increased","value":18.0}],"ok":true}
-{"in":"+18% Injury Buffer","inert":true,"ok":true}
+{"in":"+18% Injury Buffer","mods":[{"stat":"InjuryBuffer","type":"Base","value":18.0}],"ok":true}
 {"in":"+18% Melee Damage","mods":[{"requiredTags":4,"stat":"Damage","type":"Increased","value":18.0}],"ok":true}
 {"in":"+18% Minion Cold Damage","mods":[{"damageTypes":4,"requiredTags":35184372088832,"stat":"Damage","type":"Increased","value":18.0}],"ok":true}
 {"in":"+18% Minion Damage","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Increased","value":18.0}],"ok":true}
@@ -1928,7 +1928,7 @@
 {"in":"+8% Elixir Skill Effect","mods":[{"stat":"ElixirEffect","type":"Increased","value":8.0}],"ok":true}
 {"in":"+8% Fervor effect","mods":[{"stat":"FervorEffect","type":"Increased","value":8.0}],"ok":true}
 {"in":"+8% Frostbite Effect","mods":[{"stat":"FrostbiteEffect","type":"Increased","value":8.0}],"ok":true}
-{"in":"+8% Injury Buffer if you have triggered Life Regain in the last 8s","inert":true,"ok":true}
+{"in":"+8% Injury Buffer if you have triggered Life Regain in the last 8s","mods":[{"conditions":[{"atLeast":0.0,"flag":"triggered life regain in the last 8s","negate":false,"var":""}],"stat":"InjuryBuffer","type":"Base","value":8.0}],"ok":true}
 {"in":"+8% Life Regain and Energy Shield Regain","mods":[{"stat":"LifeRegain","type":"Base","value":8.0},{"stat":"ShieldRegain","type":"Base","value":8.0}],"ok":true}
 {"in":"+8% Melee Attack Speed","mods":[{"requiredTags":4,"stat":"AttackSpeed","type":"Increased","value":8.0}],"ok":true}
 {"in":"+8% Minion Attack and Cast Speed","mods":[{"requiredTags":35184372088832,"stat":"AttackSpeed","type":"Increased","value":8.0},{"requiredTags":35184372088832,"stat":"CastSpeed","type":"Increased","value":8.0}],"ok":true}

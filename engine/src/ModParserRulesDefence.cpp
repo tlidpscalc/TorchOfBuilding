@@ -210,6 +210,12 @@ void addDefenceRules(std::vector<Rule>& r) {
                          out.push_back(make("CritDamageMitigation", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
+    // Ordinary Injury Buffer delays part of an eligible hit (tlidb Injury Buffer).
+    r.push_back(Rule{re(std::string("^") + kNum + "% injury buffer$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("InjuryBuffer", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // Block (tlidb Block): "+4% Block Ratio" adds to the 30% ratio; "... Block Ratio Upper Limit" to its 60% cap.
     r.push_back(Rule{re(std::string("^") + kNum + "% block ratio( and block ratio upper limit| upper limit)?$"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {

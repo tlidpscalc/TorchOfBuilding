@@ -24,7 +24,7 @@ constexpr double kSpellEvasionShare = 0.6;   // owner: spells reduce your Evasio
 constexpr double kAvoidCap = 0.6;            // tlidb Chance to Avoid Damage
 constexpr double kBaseMaxResistance = 60.0, kMaxResistanceCap = 90.0;
 constexpr double kBaseBlockRatio = 30.0, kBaseMaxBlockRatio = 60.0, kBlockRatioCap = 80.0, kBlockChanceCap = 100.0;
-constexpr double kRegainCap = 30.0, kBaseRegainInterval = 0.5;   // tlidb Regain
+constexpr double kRegainCap = 30.0;   // tlidb Regain
 constexpr double kDefaultEnemyLevel = 90.0;
 
 // A monster's Accuracy at levels 1-90 (680 from 90 on): tli-dps-calc's monster table, from its CC0 data
@@ -94,6 +94,41 @@ double lifeRegeneration(const ModDB& db, const EvalContext& ctx, double maxLife)
         else if (m.type == ModType::Additional) more *= 1.0 + v / 100.0;
     }
     return std::max(0.0, (pct / 100.0 * maxLife + flat) * (1.0 + inc / 100.0) * more);
+}
+
+double Defences::baseEnergyShieldCharged(double shieldAfterDamage, double secondsSinceDamage) const {
+    const double active = std::max(0.0, secondsSinceDamage - kBaseChargeInterval);
+    const double maxShield = std::max(0.0, maxEnergyShield);
+    const double missing = maxShield - std::clamp(shieldAfterDamage, 0.0, maxShield);
+    return std::min(missing, active * (maxShield * kBaseChargePercentPerSecond / 100.0));
+}
+
+double Defences::lifeRegainOnHit(double missingLife, double lifeHeadroom, double secondsSinceLifeRegain) const {
+    if (secondsSinceLifeRegain < lifeRegainInterval) return 0.0;
+    return std::clamp(missingLife * lifeRegain / 100.0, 0.0, std::max(0.0, lifeHeadroom));
+}
+
+double Defences::shieldRegainOnHit(double missingShield, double secondsSinceShieldRegain) const {
+    if (secondsSinceShieldRegain < shieldRegainInterval) return 0.0;
+    return std::clamp(missingShield, 0.0, std::max(0.0, maxEnergyShield)) * shieldRegain / 100.0;
+}
+
+Defences::InjuryBufferSplit Defences::splitInjuryBuffer(double eligibleHit) const {
+    const double hit = std::max(0.0, eligibleHit);
+    const double deferred = hit * injuryBuffer / 100.0;
+    return {hit - deferred, deferred};
+}
+
+double Defences::Barrier::capacityAt(double secondsSinceGrant) const {
+    return secondsSinceGrant >= kBaseLifetime ? 0.0 : remaining;
+}
+
+double Defences::Barrier::takeDamage(double damage, DamageForm form, double secondsSinceGrant) {
+    remaining = capacityAt(secondsSinceGrant);
+    if (form == DamageForm::DamageOverTime || damage <= 0.0) return damage;
+    const double absorbed = std::min(remaining, 0.5 * damage);
+    remaining -= absorbed;
+    return damage - absorbed;
 }
 
 std::string resistanceText(const Defences::Resistance& res) {
@@ -169,6 +204,8 @@ Defences calculateDefences(const BuildState& build) {
                         d.sealedLife * db.sum(ModType::Base, {"SealedLifeToEnergyShield"}, ctx) / 100.0;
     // No Loose Ends: "Your Max Energy Shield is fixed at 0" (GRosa2_Mana, 2026-12-05).
     if (db.flag("EnergyShieldFixedZero", ctx)) d.maxEnergyShield = 0.0;
+    if (config.flag("has barrier"))
+        d.barrier.remaining = std::max(0.0, d.maxLife + d.maxEnergyShield) * Defences::Barrier::kBaseCapacityPercent / 100.0;
 
     // Armor and Evasion against the attacker in Config.
     const double enemyLevel = build.config.varOr("enemy level", kDefaultEnemyLevel);
@@ -219,9 +256,10 @@ Defences calculateDefences(const BuildState& build) {
     d.shieldRegain = shieldRegain * (1.0 - toRestoration);
     d.lifeRegainAsRestoration = lifeRegain * toRestoration;
     d.shieldRegainAsRestoration = shieldRegain * toRestoration;
-    d.lifeRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "LifeRegainInterval"}, ctx);
-    d.shieldRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "ShieldRegainInterval"}, ctx);
+    d.lifeRegainInterval = Defences::kBaseRegainInterval * db.more({"RegainInterval", "LifeRegainInterval"}, ctx);
+    d.shieldRegainInterval = Defences::kBaseRegainInterval * db.more({"RegainInterval", "ShieldRegainInterval"}, ctx);
     d.lifeRegenPerSecond = lifeRegeneration(db, ctx, d.maxLife);
+    d.injuryBuffer = std::clamp(db.sum(ModType::Base, {"InjuryBuffer"}, ctx), 0.0, 80.0);
     d.attackBlock = std::clamp(db.sum(ModType::Base, {"AttackBlock"}, ctx) + dualWield, 0.0, kBlockChanceCap);
     // "100% of Attack Block Chance bonuses also applies to Spell Block Chance" (The Brave, Prophecy of Revelation): the
     // Attack Block lines, not dual wielding's.

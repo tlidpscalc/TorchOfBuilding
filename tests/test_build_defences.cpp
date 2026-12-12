@@ -540,6 +540,19 @@ TEST_CASE("Defences: Pure Heart, Attack Aggression, Charging Armor and Defensive
     CHECK(withShield.coldEhp.taken == Approx(plain.coldEhp.taken * (1.0 - 0.05 * up)));
 }
 
+TEST_CASE("Resurgence grants Life and Shield Regain while Frost Shield lasts") {
+    nlohmann::json build = {{"skills", {{"main", "Frost Spike"},
+                                       {"active", {{{"name", "Frost Spike"}}, {{"name", "Frost Shield"}}}}}}};
+    auto defences = [&] { return calculateMainSkillDps(loadBuild(gameData(), build)).defences; };
+    CHECK(defences().lifeRegain == 0.0);
+    CHECK(defences().shieldRegain == 0.0);
+
+    build["skills"]["active"][1]["supports"] = {{{"name", "Resurgence"}, {"level", 27}}};
+    const Defences supported = defences();
+    CHECK(supported.lifeRegain == Approx(4.17 * 5.0 / 6.0));
+    CHECK(supported.shieldRegain == Approx(4.17 * 5.0 / 6.0));
+}
+
 TEST_CASE("God of Might's Dirge and Silent Avowal: Max Life and Defense, Block Ratio and its limit") {
     auto with = [](std::initializer_list<const char*> lines) {
         nlohmann::json build = attackBuild(false, false);

@@ -316,7 +316,7 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
     // and Twinblade Onslaught's add (owner, 2026-11-08: both together convert 100%, leaving no Regain on hit).
     escapist(R"(^converts ([\d.]+)% of life regain and (?:energy )?shield regain to restoration over time$)",
              [](const std::smatch& m, std::vector<Mod>& out) { out.push_back(make("RegainToRestoration", ModType::Base, std::stod(m[1].str()))); });
-    escapist(R"(^\+?([\d.]+)% life regain and energy shield regain$)", [](const std::smatch& m, std::vector<Mod>& out) {
+    escapist(R"(^\+?([\d.]+)% life regain and (?:energy )?shield regain$)", [](const std::smatch& m, std::vector<Mod>& out) {
         out.push_back(make("LifeRegain", ModType::Base, std::stod(m[1].str())));
         out.push_back(make("ShieldRegain", ModType::Base, std::stod(m[1].str())));
     });

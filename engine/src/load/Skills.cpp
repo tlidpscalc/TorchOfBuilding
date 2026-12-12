@@ -1013,7 +1013,24 @@ void LoadContext::triggeredCurseTiming(const std::string& name, const nlohmann::
 }
 
 void LoadContext::activeSkillCards() {
-    for (const auto& s : skills.value("active", nlohmann::json::array())) {
+    nlohmann::json cards = skills.value("active", nlohmann::json::array());
+    const auto isSelected = [&](const nlohmann::json& s) {
+        return s.is_object() && s.value("name", "") == b.main.name;
+    };
+    // Full DPS already supplies a copy for this calculation. Direct selection from a Passive slot needs the same
+    // card and supports, while passiveSkills still handles the slot's sealing and Origin.
+    if (!b.main.name.empty() && std::ranges::none_of(cards, isSelected)) {
+        for (nlohmann::json s : skills.value("passive", nlohmann::json::array())) {
+            if (!isSelected(s) || !s.value("enabled", true)) continue;
+            const nlohmann::json* card = data.skill(b.main.name);
+            if (!card || (cardTags(*card) & (bit(SkillTag::SpiritMagus) | bit(SkillTag::Summon))) !=
+                             (bit(SkillTag::SpiritMagus) | bit(SkillTag::Summon))) break;
+            s["passive"] = true;
+            cards.push_back(std::move(s));
+            break;
+        }
+    }
+    for (const auto& s : cards) {
         if (!s.is_object() || s.value("name", "").empty()) continue;   // empty skill slot
         const std::string name = s.value("name", "");
         b.activeSkills.push_back(name);

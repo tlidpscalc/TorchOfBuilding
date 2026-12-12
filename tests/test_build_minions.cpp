@@ -634,6 +634,35 @@ TEST_CASE("Spirit Magi deal their skills' damage (owner, 2026-11-04)") {
     CHECK(rating(activeSlot) == Approx(rating(passive)));
 }
 
+TEST_CASE("A selected Fire Magus deals its damage from a Passive slot") {
+    const GameData& data = gameData();
+    nlohmann::json slot = {{"name", "Summon Fire Magus"}, {"level", 20}};
+    nlohmann::json build = {{"skills", {{"main", "Summon Fire Magus"}, {"active", {slot}}}}};
+    const SkillDpsResult active = calculateMainSkillDps(loadBuild(data, build));
+    REQUIRE(active.dps > 0.0);
+    REQUIRE(active.breakdown.sections.contains("Troops"));
+
+    build["skills"]["active"] = nlohmann::json::array();
+    build["skills"]["passive"] = {slot};
+    const SkillDpsResult passive = calculateMainSkillDps(loadBuild(data, build));
+    CHECK(passive.dps == Approx(active.dps));
+    REQUIRE(passive.breakdown.sections.contains("Troops"));
+    CHECK(std::ranges::any_of(passive.breakdown.sections.at("Troops"), [](const std::string& line) {
+        return line.starts_with("Blazing Dance:");
+    }));
+
+    auto passiveSlot = [&]() -> nlohmann::json& { return build["skills"]["passive"][0]; };
+    passiveSlot()["level"] = 25;
+    const SkillDpsResult higherRank = calculateMainSkillDps(loadBuild(data, build));
+    CHECK(higherRank.dps > passive.dps);
+
+    passiveSlot()["supports"] = {{{"name", "Elemental Duo"}, {"level", 20}}};
+    CHECK(calculateMainSkillDps(loadBuild(data, build)).dps > higherRank.dps);
+
+    passiveSlot()["enabled"] = false;
+    CHECK(calculateMainSkillDps(loadBuild(data, build)).dps == 0.0);
+}
+
 TEST_CASE("Spirit Magus Ultimate and Enhanced Skill damage lines (2026-11-07)") {
     for (const auto& [line, type, tag] : {std::tuple{"+81% Spirit Magus Ultimate Damage and Ailment Damage dealt by Ultimate.", ModType::Increased, SkillTag::Ultimate},
                                           {"+(10–13)% additional Spirit Magus Ultimate Damage and Ailment Damage dealt by Ultimate", ModType::Additional, SkillTag::Ultimate},

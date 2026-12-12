@@ -387,7 +387,7 @@ TEST_CASE("tlidb lookups, 2026-11-01: Torment sources and effect, Meditate, Crow
     CHECK(cc.mods.at(0).per->var == "crowd control types");
     CHECK(cc.mods[0].damageTypes == bit(DamageType::Erosion));
     // Minion mechanics: no effect on the player's damage.
-    for (const char* inert : {"+1 Max Bond Stacks", "Can obtain Bond",
+    for (const char* inert : {"Can obtain Bond",
                               "Upon reaching the cap of Meditate, Critical Strikes can lose no more than 10 Fervor Rating, with an interval of 3 s"})
         CHECK(parseModLine(inert).inert);
 }

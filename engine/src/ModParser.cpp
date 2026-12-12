@@ -303,16 +303,12 @@ const std::unordered_map<std::string, std::string>& flagLines() {
         // Coverage pass, 2026-11-03: the same Aggression worded otherwise (the dummy is hit).
         {"has spell aggression", "GainSpellAggression"},
         {"gains attack aggression on hit", "GainAttackAggression"},
-        // Kitty Express: its Feline Stimulant is at max on the dummy (owner, 2026-10-31).
-        {"has attack aggression when reaching max feline stimulant stacks", "GainAttackAggression"},
         {"has hasten", "Hasten"},
         // Ishtar's Chant of Conquest (follower): Spell Aggression for you too.
         {"the follower and allies have spell aggression", "GainSpellAggression"},
         // Nether King's Divinity (Killer_Sage_forking, 2026-11-11: it was read as inert).
         {"you and your minions have spell aggression", "GainSpellAggression"},
         {"gains 1 stack of night feather entanglement for every 1 active tangle", "NightFeatherSource"},
-        {"gains 1 stack of focus blessing every 1 s when night feather entanglement reaches max stacks",
-         "FocusBlessingSource"},
         {"lucky critical strike", "LuckyCrit"},
         {"unlucky critical strike", "UnluckyCrit"},
         {"this skill is guaranteed to land critical strikes", "GuaranteedCrit"},

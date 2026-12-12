@@ -858,9 +858,6 @@ TEST_CASE("Legendary rulings of 2026-11-05: minions") {
     const double guard = dps(guardBuild({}));
     REQUIRE(guard > 0.0);
 
-    // Alloy Covenant: always at Max Bond stacks.
-    CHECK(dps(guardBuild({"+25% additional Minion Damage at Max Bond stacks"})) == Approx(guard * 1.25));
-
     // Contained Mind: 1 minion a troop skill (Machine Guard's 4 become 1), +55% (multiplies) for each troop out.
     const char* contained = "The Max Minion Quantity for each Synthetic Troop Skill is 1, but +55% additional Synthetic Troop Minion "
                             "Damage for each Synthetic Troop Minion (multiplies)";
@@ -1368,4 +1365,31 @@ TEST_CASE("Legendary rulings of 2026-11-07") {
     const double plain = skillWith("Test Terra", {}).dps;
     CHECK(skillWith("Test Terra", {mist, "+40% Beam Length"}).dps == Approx(plain));
     CHECK(skillWith("Test Terra", {mist, "+40% Beam Length", link}).dps == Approx(plain * 1.10));
+}
+
+TEST_CASE("Alloy Covenant grants minion damage only at max Bond stacks") {
+    const char* grant = "+25% additional Minion Damage at Max Bond stacks";
+    const char* source = "Can obtain Bond";
+    const char* cap = "+1 Max Bond Stacks";
+    auto run = [](std::initializer_list<const char*> lines, const nlohmann::json& vars = nlohmann::json::object()) {
+        nlohmann::json build = {{"skills", {{"main", "Summon Machine Guard"},
+                                            {"active", {{{"name", "Summon Machine Guard"}, {"level", 20}}}}}},
+                                {"items", {{{"slot", "Gloves"}, {"name", "Test Gloves"}, {"lines", lines}}}},
+                                {"config", {{"vars", vars}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+
+    const double plain = run({});
+    REQUIRE(plain > 0.0);
+    CHECK(run({grant}) == Approx(plain));
+    CHECK(run({source, grant}, {{"stack of bond", 0}}) == Approx(plain));
+    CHECK(run({source, grant}, {{"stack of bond", 2}}) == Approx(run({source}, {{"stack of bond", 2}})));
+    CHECK(run({source, grant}) == Approx(run({source}) * 1.25));
+
+    const double three = run({source}, {{"stack of bond", 3}});
+    CHECK(run({source, cap, grant}, {{"stack of bond", 3}}) == Approx(three));
+    const double four = run({source}, {{"stack of bond", 4}});
+    REQUIRE(four > three);
+    CHECK(run({source, cap, grant}, {{"stack of bond", 4}}) == Approx(four * 1.25));
+    CHECK(run({source, cap, grant}) == Approx(four * 1.25));
 }

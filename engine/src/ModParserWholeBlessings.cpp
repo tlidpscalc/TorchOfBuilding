@@ -229,6 +229,12 @@ TOB_NOINLINE void addNumbedAndBlessingRules(std::vector<Rule>& r) {
                          const double stacks = m[2].matched && m[2].str() != "a " ? std::stod(m[2].str()) : 1.0;
                          const std::string name = capitalised(m[3].str());
                          const std::string trigger = m[4].str();
+                         if (name == "Focus" && trigger == "every 1 s when night feather entanglement reaches max stacks") {
+                             Mod mod = make("FocusBlessingSource", ModType::Flag, 1.0);
+                             mod.conditions.push_back({"night feather at max"});
+                             out.push_back(std::move(mod));
+                             return true;
+                         }
                          std::smatch tm;
                          std::string rate;
                          if (rxMatch(trigger, kHit)) rate = "hit";

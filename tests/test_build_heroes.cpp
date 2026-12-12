@@ -1444,8 +1444,28 @@ TEST_CASE("Rosa's build (owner, 2026-10-31): Spell Damage for attacks, Feline St
     CHECK(skillWith("Test Strike", {pure}, {{"pure heart stacks", 0}}).dps == Approx(plain));
     CHECK(skillWith("Test Strike", {pure, "+1 Max Pure Heart Stacks"}, {{"pure heart stacks", 9}}).dps == Approx(plain * std::pow(1.05, 6)));
     // Attack Aggression: +5% additional Attack Speed and Attack Damage.
-    CHECK(skillWith("Test Strike", {"Has Attack Aggression when reaching Max Feline Stimulant stacks"}).dps ==
-          Approx(plain * 1.05 * 1.05));
+    CHECK(skillWith("Test Strike", {"Gains Attack Aggression on hit"}).dps == Approx(plain * 1.05 * 1.05));
+}
+
+TEST_CASE("Kitty Express grants Attack Aggression only at max Feline Stimulant stacks") {
+    const char* feline = "Gains 1 stack of Feline Stimulant when triggering a Main Skill";
+    const char* cap = "+2 to Max Feline Stimulant stacks";
+    const char* whileActive = "+8% additional Attack Damage when having Feline Stimulant";
+    const char* grant = "Has Attack Aggression when reaching Max Feline Stimulant stacks";
+    const double plain = skillWith("Test Strike", {}).dps;
+    REQUIRE(plain > 0.0);
+
+    const double below = skillWith("Test Strike", {feline, cap, whileActive}, {{"feline stimulant stacks", 3}}).dps;
+    REQUIRE(below > plain);
+    CHECK(skillWith("Test Strike", {feline, cap, whileActive, grant}, {{"feline stimulant stacks", 3}}).dps == Approx(below));
+    CHECK(skillWith("Test Strike", {feline, cap, whileActive, grant}, {{"feline stimulant stacks", 0}}).dps == Approx(plain));
+    CHECK(skillWith("Test Strike", {grant}).dps == Approx(plain));
+
+    const double full = skillWith("Test Strike", {feline, cap, whileActive, "Gains Attack Aggression on hit"}).dps;
+    REQUIRE(full > below);
+    CHECK(skillWith("Test Strike", {feline, cap, whileActive, grant}, {{"feline stimulant stacks", 5}}).dps == Approx(full));
+    CHECK(skillWith("Test Strike", {feline, cap, whileActive, grant}, {{"feline stimulant stacks", 9}}).dps == Approx(full));
+    CHECK(skillWith("Test Strike", {feline, cap, whileActive, grant}).dps == Approx(full));
 }
 
 TEST_CASE("Law of Trinity: one Elemental type per hit at 5x, weighted against its flat share") {

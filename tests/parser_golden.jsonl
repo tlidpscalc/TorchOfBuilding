@@ -40,7 +40,7 @@
 {"in":"+1 Lightning Skill Level","mods":[{"requiredTags":131072,"stat":"SkillLevel","type":"Base","value":1.0}],"ok":true}
 {"in":"+1 Main Skill Level","mods":[{"requiredTags":70368744177664,"stat":"SkillLevel","type":"Base","value":1.0}],"ok":true}
 {"in":"+1 Main Skill Level for each empty Passive Skill Slot","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"empty passive skill slot"},"requiredTags":70368744177664,"stat":"SkillLevel","type":"Base","value":1.0}],"ok":true}
-{"in":"+1 Max Bond Stacks","inert":true,"ok":true}
+{"in":"+1 Max Bond Stacks","mods":[{"stat":"MaxBondStacks","type":"Base","value":1.0}],"ok":true}
 {"in":"+1 Max Channeled Stacks","mods":[{"stat":"MaxChanneledStacks","type":"Base","value":1.0}],"ok":true}
 {"in":"+1 Max Charges","mods":[{"stat":"MaxCharges","type":"Base","value":1.0}],"ok":true}
 {"in":"+1 Max Charges for the supported skill","mods":[{"stat":"MaxCharges","type":"Base","value":1.0}],"ok":true,"supportScoped":true}
@@ -834,7 +834,7 @@
 {"in":"+20% additional Hit Damage taken by Cursed enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"cursed","negate":false,"var":""}],"stat":"HitDamageTaken","type":"Additional","value":20.0}],"ok":true}
 {"in":"+20% additional Max Mana","mods":[{"stat":"MaxMana","type":"Additional","value":20.0}],"ok":true}
 {"in":"+20% additional Melee Physical Damage when the character is only affected by 1 Aura","mods":[{"conditions":[{"atLeast":1.0,"flag":"","negate":false,"var":"auras"},{"atLeast":2.0,"flag":"","negate":true,"var":"auras"}],"damageTypes":1,"requiredTags":4,"stat":"Damage","type":"Additional","value":20.0}],"ok":true}
-{"in":"+20% additional Minion Damage at Max Bond stacks","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":20.0}],"ok":true}
+{"in":"+20% additional Minion Damage at Max Bond stacks","mods":[{"conditions":[{"atLeast":0.0,"flag":"bond at max","negate":false,"var":""}],"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":20.0}],"ok":true}
 {"in":"+20% additional Movement Speed","mods":[{"stat":"MovementSpeed","type":"Additional","value":20.0}],"ok":true}
 {"in":"+20% additional Physical Damage","mods":[{"damageTypes":1,"stat":"Damage","type":"Additional","value":20.0}],"ok":true}
 {"in":"+20% additional Wilt Damage if you haven't used any Restoration Skills recently","mods":[{"conditions":[{"atLeast":0.0,"flag":"used restoration skill recently","negate":true,"var":""}],"stat":"WiltDamage","type":"Additional","value":20.0}],"ok":true}
@@ -994,7 +994,7 @@
 {"in":"+25% additional Lightning Damage if you have dealt Cold Damage recently","mods":[{"conditions":[{"atLeast":0.0,"flag":"dealt cold damage recently","negate":false,"var":""}],"damageTypes":8,"stat":"Damage","type":"Additional","value":25.0}],"ok":true}
 {"in":"+25% additional Lightning Damage if you have dealt Lightning Damage recently","mods":[{"conditions":[{"atLeast":0.0,"flag":"dealt lightning damage recently","negate":false,"var":""}],"damageTypes":8,"stat":"Damage","type":"Additional","value":25.0}],"ok":true}
 {"in":"+25% additional Minion Damage","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":25.0}],"ok":true}
-{"in":"+25% additional Minion Damage at Max Bond stacks","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":25.0}],"ok":true}
+{"in":"+25% additional Minion Damage at Max Bond stacks","mods":[{"conditions":[{"atLeast":0.0,"flag":"bond at max","negate":false,"var":""}],"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":25.0}],"ok":true}
 {"in":"+25% additional Reaping Recovery Speed","mods":[{"stat":"ReapingRecoverySpeed","type":"Additional","value":25.0}],"ok":true}
 {"in":"+25% additional Sentry Damage","mods":[{"requiredTags":1024,"stat":"Damage","type":"Additional","value":25.0}],"ok":true}
 {"in":"+25% additional Skill Cost","mods":[{"stat":"SkillCost","type":"Additional","value":25.0}],"ok":true}
@@ -2987,7 +2987,7 @@
 {"error":"no matching pattern for 'gains 1 stack of euphoria'","in":"Gains 1 stack of Euphoria for each enemy hit by a Remnant explosion.","ok":false}
 {"in":"Gains 1 stack of Feline Stimulant when triggering a Main Skill","mods":[{"stat":"FelineStimulantSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Focus Blessing every 0.5 s. Loses Focus Blessing instead if you have not dealt any Critical Strikes recently","mods":[{"stat":"FocusBlessingSource","type":"Flag","value":1.0}],"ok":true}
-{"in":"Gains 1 stack of Focus Blessing every 1 s when Night Feather Entanglement reaches max stacks","mods":[{"stat":"FocusBlessingSource","type":"Flag","value":1.0}],"ok":true}
+{"in":"Gains 1 stack of Focus Blessing every 1 s when Night Feather Entanglement reaches max stacks","mods":[{"conditions":[{"atLeast":0.0,"flag":"night feather at max","negate":false,"var":""}],"stat":"FocusBlessingSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Focus Blessing upon inflicting damage. Interval: 1 s","interval":1.0,"mods":[{"group":"hit|1|1","stat":"FocusBlessingSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Hercules for each Corrosion affix on equipped Legendary Gear. Gains Hercules Flash when having at least 8 stack(s) of Hercules","mods":[{"group":"hercules","stat":"Constellation","type":"Base","value":8.0}],"ok":true}
 {"in":"Gains 1 stack of Laceration when inflicting Trauma","mods":[{"stat":"LacerationSource","type":"Flag","value":1.0}],"ok":true}
@@ -3117,7 +3117,7 @@
 {"in":"Has 150 point(s) of fixed Blur Rating","mods":[{"stat":"FixedBlurRating","type":"Base","value":150.0}],"ok":true}
 {"in":"Has 65 point(s) of fixed Fervor Rating","mods":[{"stat":"FixedFervorRating","type":"Base","value":65.0}],"ok":true}
 {"in":"Has 80 point(s) of fixed Fervor Rating","mods":[{"stat":"FixedFervorRating","type":"Base","value":80.0}],"ok":true}
-{"in":"Has Attack Aggression when reaching Max Feline Stimulant stacks","mods":[{"stat":"GainAttackAggression","type":"Flag","value":1.0}],"ok":true}
+{"in":"Has Attack Aggression when reaching Max Feline Stimulant stacks","mods":[{"conditions":[{"atLeast":0.0,"flag":"feline stimulant at max","negate":false,"var":""}],"stat":"GainAttackAggression","type":"Flag","value":1.0}],"ok":true}
 {"in":"Has Blur","mods":[{"stat":"BlurSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Has Dormant Entanglement","mods":[{"stat":"DormantEntanglement","type":"Flag","value":1.0}],"ok":true}
 {"in":"Has Extremity when Evasion is no less than 100000","mods":[{"conditions":[{"atLeast":100000.0,"flag":"","negate":false,"var":"evasion"}],"stat":"Extremity","type":"Flag","value":1.0}],"ok":true}

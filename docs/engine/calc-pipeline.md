@@ -66,14 +66,16 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `collectConversions` (Hit.cpp): after `damageRolls` (conversions)
 - `weaponSituation` (Context.cpp): writes Config "dual wielding", "unarmed"; built-in mods
 - `tangleCount` (Tangles.cpp): writes Config "activated tangles"; built-in mods; r.tangles; tangled
+- `nightFeather` (Buffs.cpp): writes Config "night feather", "night feather at max"; built-in mods. after `tangleCount` (tangled, r.tangles)
 - `blessingSources` (Blessings.cpp): writes Config "divine realm active", "hits recently", "inside divine realm", "outside divine realm"; agilityBonus, agilityToTenacity, castsPerSecond, critChance, desecrationMax, fixedMax, focusBonus, hasReaping, hitsPerSecond, kUnbounded, maxAgility, maxFocus, maxTenacity, nonCrits, tenacityToAgility
 - `characterTiming` (Context.cpp): writes Config "skill effect duration scale"; character, characterRecovery
-- `blessingCounts` (Blessings.cpp): writes built-in mods; agility, focus, tenacity. after `blessingSources` (agilityToTenacity, castsPerSecond, critChance, fixedMax, hasReaping, hitsPerSecond, kUnbounded, maxAgility, maxFocus, maxTenacity, nonCrits, tenacityToAgility); `characterTiming` (characterRecovery); `tangleCount` (tangled)
+- `blessingCounts` (Blessings.cpp): writes built-in mods; agility, focus, tenacity. after `blessingSources` (agilityToTenacity, castsPerSecond, critChance, fixedMax, hasReaping, hitsPerSecond, kUnbounded, maxAgility, maxFocus, maxTenacity, nonCrits, tenacityToAgility); `characterTiming` (characterRecovery); `tangleCount` (tangled); `nightFeather` (Config "night feather at max")
 - `blessingEffects` (Blessings.cpp): writes Config "agility blessing max highest", "agility equals focus blessing", "focus blessing max highest", "highest blessing", "tenacity blessing max highest", "tenacity blessing on enemy", "total blessing"; built-in mods; r.defences; blessingsConsumed. after `blessingCounts` (agility, focus, tenacity); `blessingSources` (desecrationMax, maxAgility, maxFocus, maxTenacity); `applyElixirs` (elixirs)
 - `fervor` (Buffs.cpp): writes Config "additional beams", "fervor", "fervor rating", "metres moved recently"; built-in mods
 - `channelling` (Channelling.cpp): writes Config "additional max channeled stacks", "channeled stacks", "excess min channeled stacks", "seconds channeling"; built-in mods; barrageWaves, channelRounds, channelled, maxChannel, spendsChannel
 - `blur` (Buffs.cpp): writes Config "blur", "blur rating", "jumps"; built-in mods; jumps, r.blurCycle, r.blurRating, r.blurRefreshed. after `blessingSources` (hasReaping)
-- `playerBuffs` (Buffs.cpp): writes Config "attack aggression", "night feather", "spell aggression", "torment"; built-in mods. after `tangleCount` (r.tangles); `movementAndStacks` (stalker, stalkerStacks)
+- `stackBuffs` (Buffs.cpp): writes Config "feline stimulant", "feline stimulant at max", "pure heart is active"; built-in mods
+- `playerBuffs` (Buffs.cpp): writes Config "attack aggression", "spell aggression", "torment"; built-in mods. after `movementAndStacks` (stalker, stalkerStacks); `stackBuffs` (Config "feline stimulant at max")
 - `bonusShares` (BonusShares.cpp): writes built-in mods. after `movementAndStacks` (movementSpeed)
 - `hasten` (Buffs.cpp): writes Config "hasten"; built-in mods
 - `angerBurst` (Anger.cpp): writes r.burstCooldown
@@ -94,7 +96,6 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `infiltrationTypes` (EnemyDebuffs.cpp): writes Config "dealt a critical strike recently". after `collectConversions` (conversions); `damageRolls` (duringMultistrike); `saintsPicks` (saints); `threeSaints` (saintsPick)
 - `sagesInsight` (Legendaries.cpp): writes Config "cursed by biting cold"; built-in mods. after `collectConversions` (conversions); `damageRolls` (duringMultistrike); `saintsPicks` (saints); `threeSaints` (saintsPick)
 - `infiltrationEffects` (EnemyDebuffs.cpp): writes Config "infiltration effects", "intimidated"; built-in mods; infiltrations, infiltrationsSet. after `collectConversions` (conversions); `damageRolls` (duringMultistrike); `saintsPicks` (saints); `threeSaints` (saintsPick)
-- `stackBuffs` (Buffs.cpp): writes Config "feline stimulant"; built-in mods
 - `mysticMercury` (Rosa.cpp, if): writes Config "infiltration effects", "realm of mercury uptime"; built-in mods; r.realmUptime, r.manaCycle; rosaManaPerSecond (the Mana cycle's Mana consumed a second, read by `skillCosts`). after `blessingEffects` (r.defences); `infiltrationEffects` (infiltrations, infiltrationsSet); `damageRolls` (trinity)
 - `lowestAttributeDirge` (Dirges.cpp): writes built-in mods
 - `mysticSpread` (Buffs.cpp): writes built-in mods

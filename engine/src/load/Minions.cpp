@@ -518,8 +518,12 @@ int LoadContext::troops(const nlohmann::json& card, int count) {
 void LoadContext::bond() {
     if (std::ranges::any_of(b.lines, [](const auto& l) { return normalizeText(l.line) == "can obtain bond"; }))
         b.config.flags.try_emplace("having bond", true);
-    // Uros's Bond: Bond sits at its max on the dummy, as Alloy Covenant (owner, 2026-11-05), 3 stacks by tlidb's hover.
-    b.config.vars.try_emplace("stack of bond", b.config.flag("having bond") ? 3.0 : 0.0);
+    // Bond sits at its cap on the dummy unless the Config supplies a stack count.
+    const EvalContext character{0, 0, &b.config, "", nullptr};
+    const double cap = 3.0 + b.mods.sum(ModType::Base, {"MaxBondStacks"}, character);
+    const bool hasBond = b.config.flag("having bond");
+    b.config.vars.try_emplace("stack of bond", hasBond ? cap : 0.0);
+    b.config.flags["bond at max"] = hasBond && b.config.varOr("stack of bond", 0.0) >= cap;
 }
 
 // Synthetic Troops (owner, 2026-11-03). Command is the build's, from its gains a second (Config "command" sets it).

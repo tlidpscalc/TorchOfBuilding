@@ -2330,3 +2330,31 @@ TEST_CASE("Tumbleweed Seed: Charging Progress for every 6 m moved, none standing
     CHECK(moving.find(" 0.00 m/s") == std::string::npos);
     CHECK(tumbleweed(false, 3.0).find("3.00 m/s") != std::string::npos);
 }
+
+TEST_CASE("Witch of the Night grants Focus Blessing only at max Night Feather stacks") {
+    const char* source = "Gains 1 stack of Night Feather Entanglement for every 1 active Tangle";
+    const char* grant = "Gains 1 stack of Focus Blessing every 1 s when Night Feather Entanglement reaches max stacks";
+    auto run = [](bool tangle, std::initializer_list<const char*> lines) {
+        auto build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Bolt";
+        build["skills"]["active"][0]["name"] = "Test Bolt";
+        if (tangle) build["skills"]["active"][0]["supports"] = {{{"name", "Spell Tangle"}}};
+        build["pactspirits"] = {{{"name", "Test pact"}, {"lines", lines}}};
+        return calculateMainSkillDps(loadBuild(attackData(), build));
+    };
+
+    const double plain = run(false, {}).dps;
+    REQUIRE(plain > 0.0);
+    CHECK(run(false, {source, grant}).dps == Approx(plain));
+
+    const auto one = run(true, {source});
+    REQUIRE(one.tangles == 1.0);
+    REQUIRE(one.dps > 0.0);
+    CHECK(run(true, {source, grant}).dps == Approx(one.dps));
+
+    const char* attach = "You can apply 1 additional Tangle(s) to enemies";
+    const auto two = run(true, {source, attach});
+    REQUIRE(two.tangles == 2.0);
+    REQUIRE(two.dps > 0.0);
+    CHECK(run(true, {source, attach, grant}).dps == Approx(two.dps * 1.2));
+}

@@ -559,3 +559,114 @@ TEST_CASE("God of Might's Dirge and Silent Avowal: Max Life and Defense, Block R
     CHECK(with({block, avowal, avowal}).blockRatio == Approx(plain.blockRatio + 20.0));
     CHECK(with({block, avowal, avowal, "+60% Block Ratio"}).blockRatio == Approx(80.0));   // the limit is raised from 60%
 }
+
+TEST_CASE("Block Ratio from gear applies below the stated Life threshold") {
+    auto with = [](std::initializer_list<const char*> lines, nlohmann::json vars) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Off Hand"}, {"name", "Test Shield"}, {"lines", lines}});
+        build["config"]["vars"] = std::move(vars);
+        return calculateDefences(loadBuild(attackData(), build)).blockRatio;
+    };
+    const char* line = "+10% Block Ratio when Life is lower than 75%";
+    CHECK(with({line}, {}) == Approx(30.0));
+    CHECK(with({line}, {{"life lost", 24.99}}) == Approx(30.0));
+    CHECK(with({line}, {{"life lost", 25.0}}) == Approx(30.0));
+    CHECK(with({line}, {{"life lost", 25.01}}) == Approx(40.0));
+    CHECK(with({"+15% Block Ratio when Life is lower than 75%"}, {{"life lost", 26.0}}) == Approx(45.0));
+    CHECK(with({line, "+25% Block Ratio"}, {{"life lost", 26.0}}) == Approx(60.0));
+    CHECK(with({line, "Seals 26% Max Life"}, {}) == Approx(40.0));
+    CHECK(with({line, "Seals 26% Max Life"}, {{"life lost", 25.0}}) == Approx(30.0));
+}
+
+TEST_CASE("Regain and its interval respect the one-ring condition") {
+    auto with = [](const char* slot, bool second, const char* regain, const char* interval) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", slot}, {"name", "Test Item"}, {"lines", {regain, interval}}});
+        if (second)
+            build["items"].push_back({{"slot", "Ring 2"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const char* regain = "If only 1 Ring is equipped, +16% Life Regain";
+    const char* interval = "If only 1 Ring is equipped, -20% additional Regain Interval";
+    for (const char* slot : {"Ring 1", "Ring 2"}) {
+        const Defences one = with(slot, false, regain, interval);
+        CHECK(one.lifeRegain == Approx(16.0));
+        CHECK(one.shieldRegain == 0.0);
+        CHECK(one.lifeRegainInterval == Approx(0.4));
+        CHECK(one.shieldRegainInterval == Approx(0.4));
+    }
+    for (const Defences& other : {with("Ring 1", true, regain, interval), with("Gloves", false, regain, interval)}) {
+        CHECK(other.lifeRegain == 0.0);
+        CHECK(other.lifeRegainInterval == Approx(0.5));
+        CHECK(other.shieldRegainInterval == Approx(0.5));
+    }
+    const Defences corroded = with("Ring 1", false, "If only 1 Ring is equipped, +20% Life Regain",
+                                   "If only 1 Ring is equipped, -30% additional Regain Interval");
+    CHECK(corroded.lifeRegain == Approx(20.0));
+    CHECK(corroded.lifeRegainInterval == Approx(0.35));
+    CHECK(corroded.shieldRegainInterval == Approx(0.35));
+}
+
+TEST_CASE("Conditional resistances use the stated minimum Armor") {
+    auto with = [](const char* armor, const char* resistance) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", {armor}}});
+        build["items"].push_back({{"slot", "Amulet"}, {"name", "Test Amulet"}, {"lines", {"+10% Fire Resistance", resistance}}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const char* line = "+15% Elemental and Erosion Resistance when Armor is no lower than 100000";
+    const Defences below = with("+99999 Gear Armor", line);
+    CHECK(below.fire.total == Approx(10.0));
+    CHECK(below.erosion.total == 0.0);
+    const Defences exact = with("+100000 Gear Armor", line);
+    CHECK(exact.fire.total == Approx(25.0));
+    CHECK(exact.cold.total == Approx(15.0));
+    CHECK(exact.lightning.total == Approx(15.0));
+    CHECK(exact.erosion.total == Approx(15.0));
+
+    const char* corroded = "+20% Elemental and Erosion Resistance when Armor is no lower than 80000";
+    CHECK(with("+79999 Gear Armor", corroded).erosion.total == 0.0);
+    CHECK(with("+80000 Gear Armor", corroded).erosion.total == Approx(20.0));
+}
+
+TEST_CASE("Defense from all Armor scales the four armor pieces") {
+    auto with = [](const char* bonus) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Helmet"}, {"name", "Test Helmet"}, {"lines", {"+100 gear Energy Shield"}}});
+        build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", {"+300 gear Armor"}}});
+        build["items"].push_back({{"slot", "Gloves"}, {"name", "Test Gloves"}, {"lines", {"+100 gear Armor"}}});
+        build["items"].push_back({{"slot", "Boots"}, {"name", "Test Boots"}, {"lines", {"+200 gear Evasion"}}});
+        build["items"].push_back({{"slot", "Off Hand"}, {"name", "Test Shield"}, {"lines", {"+50 gear Energy Shield"}}});
+        build["items"].push_back({{"slot", "Amulet"}, {"name", "Test Amulet"}, {"lines", {"+500 Armor", "+100 Max Energy Shield", bonus}}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const Defences plain = with("+0% Defense from all Armor");
+    REQUIRE(plain.armor == Approx(900.0));
+    REQUIRE(plain.maxEnergyShield == Approx(250.0));
+    const Defences boosted = with("+25% Defense from all Armor");
+    CHECK(boosted.armor == Approx(1000.0));
+    CHECK(boosted.evasion == Approx(plain.evasion + 50.0));
+    CHECK(boosted.maxEnergyShield == Approx(275.0));
+    CHECK(with("+35% Defense from all Armor").armor == Approx(1040.0));
+}
+
+TEST_CASE("Fixed Fire Resistance replaces the summed resistance") {
+    auto with = [](std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", lines}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const Defences off = with({"+80% Fire Resistance", "+35% Cold Resistance", "+5% Max Fire Resistance"});
+    REQUIRE(off.fire.total == Approx(80.0));
+    const Defences normal = with({"+80% Fire Resistance", "+35% Cold Resistance", "+5% Max Fire Resistance",
+                                  "Fire Resistance is fixed at 20%"});
+    CHECK(normal.fire.total == Approx(20.0));
+    CHECK(normal.fire.effective == Approx(20.0));
+    CHECK(normal.fire.max == Approx(off.fire.max));
+    CHECK(normal.cold.total == Approx(off.cold.total));
+    CHECK(normal.fireEhp.maxHit == Approx(with({"+20% Fire Resistance"}).fireEhp.maxHit));
+
+    const Defences corroded = with({"-10% Fire Resistance", "Fire Resistance is fixed at 30%"});
+    CHECK(corroded.fire.total == Approx(30.0));
+    CHECK(corroded.fire.effective == Approx(30.0));
+}

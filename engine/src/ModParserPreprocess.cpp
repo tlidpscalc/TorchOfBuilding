@@ -929,6 +929,9 @@ TOB_NOINLINE void rewriteWordings(std::string& s, ParseResult& result) {
     // Elementalist (Prophecy of Revelation): "If you have dealt Fire Damage recently, 0.6% additional ...".
     static const Re kLeadingDealt = re(R"(^if you have dealt (\w+) damage recently, (.+)$)");
     s = rxReplace(s, kLeadingDealt, "$2 if you have dealt $1 damage recently");
+    // Forlorn Crystal's Armor threshold is inclusive.
+    static const Re kArmorNoLowerThan = re(R"(^(.* resistance) when armor is no lower than (\d+)$)");
+    s = rxReplace(s, kArmorNoLowerThan, "$1 when having at least $2 armor");
     // Crossed Lightning: "When having at least 240 Dexterity, +44% additional damage": the trailing form.
     static const Re kLeadingHavingAtLeast =
         re(R"(^when having at least (\d+) (strength|dexterity|intelligence|max life|max mana|max energy shield), (.+)$)");

@@ -197,7 +197,9 @@ Defences calculateDefences(const BuildState& build) {
     const EvalContext resistCtx{0, 0, &withDefences, "", nullptr};
     auto resistance = [&](const char* kind) {
         Defences::Resistance r;
-        r.total = db.sum(ModType::Base, {std::string(kind) + "Resistance"}, resistCtx);
+        const std::string stat = std::string(kind) + "Resistance";
+        const Mod* fixed = db.findOverride(stat, resistCtx);
+        r.total = fixed ? fixed->value : db.sum(ModType::Base, {stat}, resistCtx);
         r.max = std::min(kMaxResistanceCap, kBaseMaxResistance + db.sum(ModType::Base, {"Max" + std::string(kind) + "Resistance"}, ctx));
         r.effective = std::min(r.total, r.max);
         return r;
@@ -229,7 +231,9 @@ Defences calculateDefences(const BuildState& build) {
                                   db.sum(ModType::Base, {"AttackBlock"}, ctx) * db.sum(ModType::Base, {"AttackBlockToSpell"}, ctx) / 100.0,
                               0.0, kBlockChanceCap);
     const double maxRatio = std::min(kBlockRatioCap, kBaseMaxBlockRatio + db.sum(ModType::Base, {"MaxBlockRatio"}, ctx));
-    d.blockRatio = std::clamp(kBaseBlockRatio + db.sum(ModType::Base, {"BlockRatio"}, ctx), 0.0, maxRatio);
+    withDefences.vars.try_emplace("life lost", d.sealedLifePercent);
+    const EvalContext blockCtx{0, 0, &withDefences, "", &resolver};
+    d.blockRatio = std::clamp(kBaseBlockRatio + db.sum(ModType::Base, {"BlockRatio"}, blockCtx), 0.0, maxRatio);
     if (const Mod* set = db.findOverride("BlockRatio", ctx)) d.blockRatio = std::clamp(set->value, 0.0, maxRatio);   // Last Stand
 
     // EHP. Lines that read the character's defences ("when having at least 50000 Armor") see the values above.

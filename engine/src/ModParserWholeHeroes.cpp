@@ -301,8 +301,10 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
     });
     // Regain (tlidb Regain manual): on hit, a share of missing Life or Energy Shield at once, up to 30%, every 0.5 s.
     // No DPS effect; Defence.cpp shows it (Twinblade Onslaught turns a share into Restoration Over Time).
-    escapist(R"(^\+?([\d.]+)% (life|energy shield) regain$)", [](const std::smatch& m, std::vector<Mod>& out) {
-        out.push_back(make(m[2].str() == "life" ? "LifeRegain" : "ShieldRegain", ModType::Base, std::stod(m[1].str())));
+    escapist(R"(^(if only 1 ring is equipped, )?\+?([\d.]+)% (life|energy shield) regain$)", [](const std::smatch& m, std::vector<Mod>& out) {
+        Mod mod = make(m[3].str() == "life" ? "LifeRegain" : "ShieldRegain", ModType::Base, std::stod(m[2].str()));
+        if (m[1].matched) mod.conditions.push_back({"only 1 ring equipped"});
+        out.push_back(std::move(mod));
     });
     // Backup Power: "When inflicting Numbed, restores 3% Missing Life and Energy Shield. Interval: 0.2 s" (owner,
     // 2026-12-04): the Life swing (SkillDps) restores the share of the missing Life (group: the interval).
@@ -320,10 +322,13 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
         out.push_back(make("LifeRegain", ModType::Base, std::stod(m[1].str())));
         out.push_back(make("ShieldRegain", ModType::Base, std::stod(m[1].str())));
     });
-    escapist(R"(^([+-]?[\d.]+)% additional (life |energy shield |shield )?regain interval$)", [](const std::smatch& m, std::vector<Mod>& out) {
-        const std::string kind = m[2].str();
-        out.push_back(make(kind.empty() ? "RegainInterval" : kind == "life " ? "LifeRegainInterval" : "ShieldRegainInterval",
-                           ModType::Additional, std::stod(m[1].str())));
+    escapist(R"(^(if only 1 ring is equipped, )?([+-]?[\d.]+)% additional (life |energy shield |shield )?regain interval$)",
+             [](const std::smatch& m, std::vector<Mod>& out) {
+        const std::string kind = m[3].str();
+        Mod mod = make(kind.empty() ? "RegainInterval" : kind == "life " ? "LifeRegainInterval" : "ShieldRegainInterval",
+                       ModType::Additional, std::stod(m[2].str()));
+        if (m[1].matched) mod.conditions.push_back({"only 1 ring equipped"});
+        out.push_back(std::move(mod));
     });
     // Leisurely Stroll: with Hasten (only from a line that grants it; owner), Vendetta has no cooldown and its own
     // additional Attack Speed; your own casts deal -80% while Incisive is up (for its uptime).

@@ -1611,6 +1611,26 @@ TEST_CASE("Rosa's Realm of Mercury: +2% per 10% Unsealed Max Mana follows the Ma
     CHECK(skillWith("Test Strike", {"Gains Mystic Mercury", realm, cleanse}, halfRealm).defences.ehpPool == Approx(without));
 }
 
+TEST_CASE("Machinist's Dirge triples Synthetic Troop Double Damage hits") {
+    const GameData& data = gameData();
+    const char* main = "Summon Spider Tank";
+    const char* doubleChance = "+50% chance for Synthetic Troop Minions to deal Double Damage";
+    auto run = [&](bool dirge, bool chance) {
+        nlohmann::json skill = {{"name", main}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        nlohmann::json build = {{"skills", {{"main", main}, {"active", {skill}}}}, {"items", nlohmann::json::array()}};
+        if (dirge)
+            build["items"].push_back({{"slot", "Belt"}, {"name", "Pantheon's Elegy"}, {"lines", {"Machinist's Dirge"}}});
+        if (chance)
+            build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {doubleChance}}});
+        return calculateMainSkillDps(loadBuild(data, build)).hitDps;
+    };
+    const double plain = run(false, false);
+    REQUIRE(plain > 0.0);
+    CHECK(run(false, true) == Approx(1.5 * plain));
+    CHECK(run(true, false) == Approx(plain));
+    CHECK(run(true, true) == Approx(2.0 * plain));
+}
+
 TEST_CASE("Moto's Order Calling: Overload, Overload Program, Charge Forward, Radiation Field (owner, 2026-11-04)") {
     const GameData& data = gameData();
     auto troopBuild = [](const char* main, std::vector<const char*> lines = {}) {

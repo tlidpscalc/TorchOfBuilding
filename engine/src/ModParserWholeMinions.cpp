@@ -602,6 +602,14 @@ TOB_NOINLINE void addMagusAndFocusRules(std::vector<Rule>& r) {
     // Summon Spider Tank: "+3% additional Spider Tank Damage for every Spider Tank summoned by this skill".
     r.push_back(Rule{re(R"(^\+?([\d.]+)% additional ([a-z ]+) damage for every \2 summoned by this skill$)"),
                      minionDamage("troops summoned")});
+    // Machinist's Dirge changes the result of a successful Double Damage roll for Synthetic Troops.
+    r.push_back(Rule{re(R"(^when synthetic troop minions deal double damage, they deal triple damage instead\.?$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("TroopDoubleDamageBecomesTriple", ModType::Flag, 1.0);
+                         mod.requiredTags = bit(SkillTag::Minion) | bit(SkillTag::SyntheticTroop);
+                         out.push_back(mod);
+                         return true;
+                     }});
     // Mechanical Throne, Winter Darer: "+20% Minion Attack and Cast Speed for 4 s when your Synthetic Troops deal
     // Double Damage": up for its share of the time (SkillDps).
     r.push_back(Rule{re(R"(^\+?([\d.]+)% minion attack and cast speed for ([\d.]+) ?s when your synthetic troops?(?: minions)? deal double damage$)"),

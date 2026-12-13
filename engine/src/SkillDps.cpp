@@ -121,7 +121,7 @@ bool isModelledStat(std::string_view stat) {
         "BlowingPer", "BlowingPerCap", "ReconjuringRegen", "SavageGrowthUses", "SavageGrowthSeconds", "SavageGrowthFrom", "SavageGrowthTo", "NurturingRegenShare", "LifeRegenPct", "LifeRegenFlat", "LifeRegenSpeed",
         "EnhancedSkillChance", "MaxSummonableMinions", "MagusEmpoweredDamage", "MagusGrowth", "ReturningProjectiles", "ReturningProjectileDamage", "ReturnChance", "StabInTheBack", "Beams", "MaxSyntheticTroops", "SyntheticTroopsFixed", "HalveSyntheticTroops", "CommandPerSecond", "MaxCommand", "CommandBurst", "TriggerEvery", "TriggerCooldown", "CastSpeedAsTriggerRecovery", "InstructionsOnCrit", "InstructionsPerChannelStack", "InstructionDamage", "RhythmMoveDamage", "MobilityAttackSpeedFalloff", "WrathfulVaultJump", "RumblingThunderCharge", "NoAttackSpeedFalloff", "NoAttackSpeedDamage", "WindWakeSource", "ComboFinisherRepeat", "ComboPointsOnStarterCrit", "ComboPointsAfterStarter1", "TroopsSummonedAtATime", "ModuleCooldownSet", "OverloadOnSummon", "OverloadWindow",
         "OverloadGrantsDamage", "OverloadDamage", "OverloadSpeed", "OverloadFirstEffect", "OverloadOnSpawn", "TroopLifetime",
-        "OverloadDuration", "OverloadEffect", "SpeedOnTroopDoubleDamage",
+        "OverloadDuration", "OverloadEffect", "SpeedOnTroopDoubleDamage", "TroopDoubleDamageBecomesTriple",
         "BlurSourceReaping", "WeakenOnBlurEnd", "ScorchIgnite", "BaseProjectilesFixed", "CannotInflictWilt",
         "CannotInflictTrauma", "CannotInflictNumbed", "NoCritDamage", "NoPhysicalConversion", "NoEmpowerSkills", "SelfIgnited",
         "WiltDurationBelow", "WeaponFixedAttackSpeed", "WeaponFixedCritRating",

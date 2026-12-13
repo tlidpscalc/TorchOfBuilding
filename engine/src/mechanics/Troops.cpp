@@ -707,7 +707,9 @@ void CalcContext::troopHits() {
         if (const auto& roll = raw[index(ms.damageType)]; own.flag("MinionLuckyOnCrit", mc) && roll.avg() > 0.0)
             luckyRoll = (roll.min + (roll.max - roll.min) * 2.0 / 3.0) / roll.avg();
         const double doubleChance = std::clamp(own.sum(ModType::Base, {"DoubleDamageChance"}, mc) / 100.0, 0.0, 1.0);
-        hit *= levelFactor * mainStatFactor(ms) * ((1.0 - chance) + chance * critMultiplier * luckyRoll) * (1.0 + doubleChance);
+        const bool triple = own.flag("TroopDoubleDamageBecomesTriple", mc);
+        const double multipleDamage = 1.0 + doubleChance * (triple ? 2.0 : 1.0);
+        hit *= levelFactor * mainStatFactor(ms) * ((1.0 - chance) + chance * critMultiplier * luckyRoll) * multipleDamage;
         sheetHit[i] = hit;
         sheetCritChance[i] = chance;
         sheetCritMultiplier[i] = critMultiplier;
@@ -750,12 +752,15 @@ void CalcContext::troopHits() {
             r.averageHit = hit;
             r.critChance = chance;
             r.critMultiplier = critMultiplier;
-            r.doubleDamageChance = doubleChance;
+            r.doubleDamageChance = triple ? 0.0 : doubleChance;
+            r.tripleDamageChance = triple ? doubleChance : 0.0;
         }
         r.breakdown.add("Troops", std::format("{}: {:g}% of Base Damage, {:.4g} a hit with crit ({:.1f}% crit, x{:.2f}), "
                                               "{:.3g} hits a use{}", ms.name, ms.baseDamagePct, hit, chance * 100.0,
                                               critMultiplier, useHits(ms), next > 1.0 ? std::format(", x{:.3f} after Blitz Strike", next) : ""));
-        if (doubleChance > 0.0) r.breakdown.add("Troops", std::format("{}: {:.0f}% Double Damage", ms.name, doubleChance * 100.0));
+        if (doubleChance > 0.0)
+            r.breakdown.add("Troops", std::format("{}: {:.0f}% {} Damage", ms.name, doubleChance * 100.0,
+                                                  triple ? "Triple" : "Double"));
     }
     r.hitDps = r.dps = perTroop * s.minions.troops * alive;
 }

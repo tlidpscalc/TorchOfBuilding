@@ -83,8 +83,8 @@ struct Defences {
     // Effective HP by incoming damage type (see calculateDefences).
     double ehpPool = 0.0;   // damage it takes to empty Life, before mitigation
     struct TypeEhp {
-        double taken = 1.0;      // damage taken per 1 hit damage of this type, after conversion and mitigation
-        double maxHit = 0.0;     // the biggest single hit survived: pool / taken
+        double taken = 1.0;      // average damage taken per 1 hit damage of this type, before avoidance
+        double maxHit = 0.0;     // the biggest single hit survived, allowing for a possible crit
         double attackEhp = 0.0;  // average over many attack hits: evade and Attack Block count
         double spellEhp = 0.0;   // ... spell hits: Spell Block counts
         double dotEhp = 0.0;     // damage over time: resistance and damage-taken lines only
@@ -100,11 +100,12 @@ struct Defences {
 //                the damage bypasses Energy Shield; f = "X% of damage is taken from Mana before Life" (at most 100%).
 //   taken(T)   = sum over the types U a hit of type T becomes ("Converts X% of Physical Damage taken to Fire Damage";
 //                "random Elemental" is a third each, owner: fair) of share x (1 - Armor reduction for U) x (1 - U's
-//                effective resistance) x (1 + plain damage-taken lines) x each additional damage-taken line.
-//   max hit    = pool / taken(T).
+//                effective resistance) x (1 + plain damage-taken lines) x each additional damage-taken line,
+//                times the average incoming crit multiplier.
+//   max hit    = pool / damage taken from the worst possible landed hit.
 //                Taken conversion comes before mitigation and applies to every form of damage, over 100% scaled back
 //                proportionally (tlidb Damage Type Conversion, Damage Form).
-//   attack EHP = max hit / ((1 - evade) x (1 - avoid) x (1 - Attack Block chance x Block Ratio)).
+//   attack EHP = pool / taken(T) / ((1 - evade) x (1 - avoid) x (1 - Attack Block chance x Block Ratio)).
 //   spell EHP  = the same with Spell Block, and evade from 60% of Evasion (owner: spells reduce your Evasion by 40%
 //                unless "Spell Damage will not additionally reduce Evasion by default"; "additional Evasion on Spell
 //                Damage" multiplies it). Avoid = Chance to Avoid Damage, at most 60% (tlidb).

@@ -3296,7 +3296,7 @@
 {"effectStat":"MysticMercuryEffect","in":"Mystic Mercury gains an additional effect: +25% additional Elemental Damage","mods":[{"damageTypes":14,"stat":"Damage","type":"Additional","value":25.0}],"ok":true}
 {"in":"Mystic Mercury still exists when it becomes Realm of Mercury and retains 40% effect","mods":[{"stat":"MysticRetain","type":"Base","value":40.0}],"ok":true}
 {"in":"Nearby enemies are Paralyzed","mods":[{"stat":"InflictParalysis","type":"Flag","value":1.0}],"ok":true}
-{"in":"Nearby enemies are guaranteed to land Critical Strikes","inert":true,"ok":true}
+{"in":"Nearby enemies are guaranteed to land Critical Strikes","mods":[{"conditions":[{"atLeast":0.0,"flag":"enemy nearby","negate":false,"var":""}],"stat":"GuaranteedIncomingCrit","type":"Flag","value":1.0}],"ok":true}
 {"in":"Nearby enemies within 15 m are cursed by Lv. 20 Ominous","mods":[{"group":"ominous","stat":"TriggeredSkill","type":"Base","value":20.0}],"ok":true}
 {"in":"Nearby enemies within 15 m have Frail","mods":[{"stat":"InflictFrail","type":"Flag","value":1.0}],"ok":true}
 {"in":"No Attack Block Chance bonus is granted while Dual Wielding. Instead, converts 50% of Life Regain and Shield Regain to Restoration Over Time","mods":[{"stat":"NoDualWieldBlock","type":"Flag","value":1.0},{"conditions":[{"atLeast":0.0,"flag":"dual wielding","negate":false,"var":""}],"stat":"RegainToRestoration","type":"Base","value":50.0}],"ok":true}

@@ -203,8 +203,15 @@ void addDefenceRules(std::vector<Rule>& r) {
                          out.push_back(make("EnergyShieldBypass", ModType::Base, 50.0));
                          return true;
                      }});
-    // "+12% Critical Strike Damage Mitigation": less of the extra damage of Critical Strikes you take. Parsed for
-    // the EHP; not used until an enemy crit chance is chosen.
+    // Malign Embrace's normal affix: the wearer takes critical hits from nearby enemies.
+    r.push_back(Rule{re(R"(^nearby enemies are guaranteed to land critical strikes$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("GuaranteedIncomingCrit", ModType::Flag, 1.0);
+                         mod.conditions.push_back({"enemy nearby"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // "+12% Critical Strike Damage Mitigation": reduces the extra damage of Critical Strikes you take.
     r.push_back(Rule{re(std::string("^") + kNum + "% critical strike damage mitigation$"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("CritDamageMitigation", ModType::Base, std::stod(m[1].str())));

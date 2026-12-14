@@ -5,6 +5,55 @@ using namespace tob;
 using namespace buildtest;
 using Catch::Approx;
 
+TEST_CASE("Malign Embrace guarantees incoming crits from nearby enemies") {
+    auto run = [](const char* line, nlohmann::json config) {
+        auto build = attackBuild(false, false);
+        build["config"] = config;
+        build["items"].push_back({{"slot", "Helmet"}, {"name", "Malign Embrace"}, {"lines", {line}}});
+        return calculateDefences(loadBuild(attackData(), build)).physicalEhp;
+    };
+    const char* ordinary = "Nearby enemies are guaranteed to land Critical Strikes";
+    const char* corroded = "Nearby enemies within 12 m have Frail";
+    const nlohmann::json nearby = {{"flags", {"enemy nearby"}}};
+    const auto plain = run(ordinary, nlohmann::json::object());
+    const auto frail = run(corroded, nearby);
+    CHECK(plain.taken == Approx(1.0));
+    CHECK(frail.taken == Approx(plain.taken));
+    CHECK(frail.maxHit == Approx(plain.maxHit));
+    CHECK(frail.attackEhp == Approx(plain.attackEhp));
+    CHECK(frail.spellEhp == Approx(plain.spellEhp));
+
+    const auto crit = run(ordinary, nearby);
+    CHECK(crit.taken == Approx(1.5));
+    CHECK(crit.maxHit == Approx(plain.maxHit / 1.5));
+    CHECK(crit.attackEhp == Approx(plain.attackEhp / 1.5));
+    CHECK(crit.spellEhp == Approx(plain.spellEhp / 1.5));
+    CHECK(crit.dotEhp == Approx(plain.dotEhp));
+
+    auto mitigated = nearby;
+    // The supported Config override is the total critical damage in percent.
+    mitigated["vars"] = {{"enemy critical strike damage", 200}, {"enemy critical strike chance", 10}};
+    const auto bigger = run(ordinary, mitigated);
+    CHECK(bigger.taken == Approx(2.0));
+    const auto occasional = run(corroded, mitigated);
+    CHECK(occasional.taken == Approx(1.1));
+    CHECK(occasional.maxHit == Approx(bigger.maxHit));
+    CHECK(occasional.attackEhp == Approx(plain.attackEhp / 1.1));
+    CHECK(occasional.spellEhp == Approx(plain.spellEhp / 1.1));
+
+    auto build = attackBuild(false, false);
+    build["items"].push_back({{"slot", "Helmet"}, {"name", "Malign Embrace"},
+                              {"lines", {ordinary, "+60% Critical Strike Damage Mitigation"}}});
+    build["config"] = nearby;
+    const auto reduced = calculateDefences(loadBuild(attackData(), build)).physicalEhp;
+    CHECK(reduced.taken == Approx(1.2));
+    CHECK(reduced.maxHit == Approx(plain.maxHit / 1.2));
+    build["config"] = mitigated;
+    CHECK(calculateDefences(loadBuild(attackData(), build)).physicalEhp.taken == Approx(1.4));
+    build["items"].back()["lines"][1] = "+120% Critical Strike Damage Mitigation";
+    CHECK(calculateDefences(loadBuild(attackData(), build)).physicalEhp.taken == Approx(1.0));
+}
+
 TEST_CASE("Dual wielding's +30% Attack Block reaches the defences, with the lines while Dual Wielding") {
     const Defences one = calculateDefences(loadBuild(attackData(), attackBuild(false, false)));
     const Defences two = calculateDefences(loadBuild(attackData(), attackBuild(true, false)));

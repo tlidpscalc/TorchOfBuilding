@@ -352,6 +352,10 @@ Skill and support names are tlidb's. A writer with no follower model can leave i
   or var; some wordings are merged, e.g. "rage you have" → "rage". `flags_off` forces flags off.
 - **Common names:** the Config tab's catalogue (`app/ConfigCatalog.cpp`, 198 rows) lists them, e.g.
   "fight duration", "moved recently", "enemy level", "enemy count", "not fighting an elite".
+- **Incoming critical hits:** the `enemy nearby` flag lets the ordinary Malign Embrace affix guarantee critical hits
+  from the attacker. The optional `enemy critical strike chance` and `enemy critical strike damage` vars are percentages
+  (default 0% chance and 150% total damage). Max Hit uses a critical strike whenever one is possible, while hit EHP
+  uses average damage. Critical Strike Damage Mitigation reduces the bonus above a normal hit.
 - **Names the engine sets itself** (e.g. "frozen", "berserk", "rage"): writing them does nothing.
 
 ## 13. Loadouts

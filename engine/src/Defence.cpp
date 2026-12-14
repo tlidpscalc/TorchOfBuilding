@@ -295,16 +295,27 @@ Defences calculateDefences(const BuildState& build) {
             if (to[u] > 0.0) sum += to[u] * mitigated(u, hit);
         return sum;
     };
+    // Critical Strike Damage Mitigation reduces only the bonus above a normal hit.
+    const double critChance = db.flag("GuaranteedIncomingCrit", ectx)
+                                  ? 1.0
+                                  : std::clamp(cfg.varOr("enemy critical strike chance", 0.0) / 100.0, 0.0, 1.0);
+    const double critDamage = cfg.varOr("enemy critical strike damage", 100.0 + constants::kBaseCritDamagePct);
+    const double critMitigation = std::clamp(db.sum(ModType::Base, {"CritDamageMitigation"}, ectx) / 100.0, 0.0, 1.0);
+    const double critBonus = std::max(0.0, critDamage / 100.0 - 1.0) * (1.0 - critMitigation);
+    const double averageCritMultiplier = 1.0 + critChance * critBonus;
+    const double maxCritMultiplier = critChance > 0.0 ? 1.0 + critBonus : 1.0;
     const double attackAvoid =
         (1.0 - d.evadeChance) * (1.0 - d.avoidChance) * (1.0 - d.attackBlock / 100.0 * d.blockRatio / 100.0);
     const double spellAvoid =
         (1.0 - d.spellEvadeChance) * (1.0 - d.avoidChance) * (1.0 - d.spellBlock / 100.0 * d.blockRatio / 100.0);
     auto ehp = [&](int t) {
         Defences::TypeEhp e;
-        e.taken = taken(t, true, true);
-        e.maxHit = e.taken > 0.0 ? d.ehpPool / e.taken : std::numeric_limits<double>::infinity();
-        e.attackEhp = attackAvoid > 0.0 ? e.maxHit / attackAvoid : std::numeric_limits<double>::infinity();
-        e.spellEhp = spellAvoid > 0.0 ? e.maxHit / spellAvoid : std::numeric_limits<double>::infinity();
+        const double hit = taken(t, true, true);
+        e.taken = hit * averageCritMultiplier;
+        e.maxHit = hit > 0.0 ? d.ehpPool / (hit * maxCritMultiplier) : std::numeric_limits<double>::infinity();
+        const double averageHitPool = e.taken > 0.0 ? d.ehpPool / e.taken : std::numeric_limits<double>::infinity();
+        e.attackEhp = attackAvoid > 0.0 ? averageHitPool / attackAvoid : std::numeric_limits<double>::infinity();
+        e.spellEhp = spellAvoid > 0.0 ? averageHitPool / spellAvoid : std::numeric_limits<double>::infinity();
         const double dot = taken(t, false, true);
         e.dotEhp = dot > 0.0 ? d.ehpPool / dot : std::numeric_limits<double>::infinity();
         return e;

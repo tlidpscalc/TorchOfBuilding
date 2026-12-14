@@ -58,7 +58,7 @@ const std::vector<Re>& inertPatterns() {
            R"(deals \d+-\d+ |generates \d+ additional(?! steep strike)|base condensation time|cast speed affects|)"
            R"(this skill's shotgun effect|casts the skill|casts this skill|lasts \d|activates the aura|supports |)"
            R"(non-main skills|tanglable main|bonuses and additional bonuses to cooldown|duration increases apply|)"
-           R"(spacetime overlord|nearby enemies are guaranteed|consumes \d+% of current mana|)"
+           R"(spacetime overlord|consumes \d+% of current mana|)"
            R"(automatically summons|)"
            // Vendetta's Sting and Swift Stalk: load/Hero.cpp puts Vendetta / Endless Vendetta in the third slot.
            R"(replace the skill in the third slot with vendetta$|replace vendetta with endless vendetta$|)"

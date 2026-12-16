@@ -1936,9 +1936,9 @@ TEST_CASE("Still Attack and Motionless attack for you while you stand still, Han
         const BuildState held = loadBuild(gameData(), b);
         CHECK_FALSE(held.main.autoCast);
         CHECK_FALSE(held.main.neverByHand);
-        const SkillDpsResult medium = calculateMainSkillDps(held);
-        CHECK(medium.castsPerSecond == Approx(r.castsPerSecond));
-        CHECK(medium.dps == Approx(r.dps));
+        const SkillDpsResult heldResult = calculateMainSkillDps(held);
+        CHECK(heldResult.castsPerSecond == Approx(r.castsPerSecond));
+        CHECK(heldResult.dps == Approx(r.dps));
     }
     // Motionless casts spells too; Still Attack only attacks (on a spell, the box off leaves it uncast).
     auto spell = [](const char* medium, bool hand) {
@@ -3216,4 +3216,26 @@ TEST_CASE("Minions' Double Damage chance is in the result") {
     const SkillDpsResult r = runBuild(build, {"+50% chance for Minions to deal Double Damage"});
     CHECK(r.doubleDamageChance == Approx(0.5));
     CHECK(r.dps == Approx(runBuild(build).dps * 1.5));
+}
+
+TEST_CASE("Bladerunner shares Movement Speed with a secondary Mobility skill's cooldown") {
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"] = {{"main", "Test Bolt"}, {"active", {{{"name", "Test Bolt"}},
+                                                        {{"name", "Blink"}, {"full_dps", true}}}}};
+    GameData data = attackData();
+    data.skills["Blink"] = *gameData().skill("Blink");
+    build["extra_lines"] = {"+50% Movement Speed", "+20% Cooldown Recovery Speed"};
+    const auto noShare = calculateFullDps(data, build);
+    REQUIRE(noShare.parts.size() == 2);
+    REQUIRE(noShare.parts[1].skill == "Blink");
+    build["extra_lines"].push_back("35% of the bonuses for Movement Speed is also applied to the Cooldown Recovery Speed of Mobility skills");
+    const BuildState main = loadBuild(data, build);
+    const EvalContext ctx{main.main.tags, 0, &main.config, main.main.name, nullptr};
+    CHECK(main.mods.sum(ModType::Increased, {"CooldownRecoverySpeed"}, ctx) == Approx(20.0));
+    const auto shared = calculateFullDps(data, build);
+    REQUIRE(shared.parts.size() == 2);
+    REQUIRE(shared.parts[1].skill == "Blink");
+    CHECK(shared.parts[1].result.castsPerSecond == Approx(1.375 * 1.24 / 3.0));
+    CHECK(noShare.parts[1].result.castsPerSecond == Approx(1.2 * 1.24 / 3.0));
+    CHECK(shared.parts[0].result.castsPerSecond == Approx(noShare.parts[0].result.castsPerSecond));
 }

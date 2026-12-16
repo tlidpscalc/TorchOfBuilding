@@ -248,6 +248,18 @@ Defences calculateDefences(const BuildState& build) {
     d.ehpPool = manaFirst >= 1.0 ? beforeMana + mana
                                  : std::min(beforeMana / (1.0 - manaFirst), beforeMana + mana);
 
+    d.missingPoolsRestoreOnBlock = std::clamp(db.sum(ModType::Base, {"MissingPoolsRestoreOnBlock"}, ectx), 0.0, 100.0);
+
+    if (db.flag("MovementBarrierEvery5m", ectx)) d.movementBarrierEvery = 5.0;
+    if (d.movementBarrierEvery > 0.0)
+        d.movementBarrierShield = std::max(0.0, 0.20 * (d.maxLife + d.maxEnergyShield) * scaled(db, "BarrierShield", 1.0, ectx));
+    d.refreshBarrierOnGain = db.flag("RefreshBarrierOnGain", ectx);
+
+    d.energyShieldChargeSpeedMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeSpeed", 1.0, ectx));
+    d.energyShieldChargeIntervalMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeInterval", 1.0, ectx));
+
+    d.currentPoolsLossOnCast = std::clamp(db.sum(ModType::Base, {"CurrentPoolsLossOnCast"}, ectx), 0.0, 100.0);
+
     enum Type { Physical, Fire, Cold, Lightning, Erosion, kTypes };
     static constexpr const char* kNames[kTypes] = {"physical", "fire", "cold", "lightning", "erosion"};
     static constexpr DamageType kDamage[kTypes] = {DamageType::Physical, DamageType::Fire, DamageType::Cold,
@@ -315,6 +327,24 @@ Defences calculateDefences(const BuildState& build) {
     d.lightningEhp = ehp(Lightning);
     d.erosionEhp = ehp(Erosion);
     return d;
+}
+
+std::pair<double, double> Defences::restorationOnBlock(double lifeHeadroom, double shieldHeadroom) const {
+    const double share = missingPoolsRestoreOnBlock / 100.0;
+    return {std::clamp(lifeHeadroom, 0.0, std::max(0.0, unsealedLife)) * share,
+            std::clamp(shieldHeadroom, 0.0, std::max(0.0, maxEnergyShield)) * share};
+}
+
+double Defences::barrierOnMovement(double metresBefore, double metresAfter, bool barrierActive) const {
+    if (movementBarrierEvery <= 0.0 || (barrierActive && !refreshBarrierOnGain)) return 0.0;
+    return std::floor(metresAfter / movementBarrierEvery) > std::floor(std::max(0.0, metresBefore) / movementBarrierEvery)
+               ? movementBarrierShield : 0.0;
+}
+
+std::pair<double, double> Defences::poolLossOnCast(double currentLife, double currentShield) const {
+    const double share = currentPoolsLossOnCast / 100.0;
+    return {std::clamp(currentLife, 0.0, std::max(0.0, unsealedLife)) * share,
+            std::clamp(currentShield, 0.0, std::max(0.0, maxEnergyShield)) * share};
 }
 
 } // namespace tob

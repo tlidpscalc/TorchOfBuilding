@@ -947,6 +947,16 @@ TOB_NOINLINE void addSet4SupportRules(std::vector<Rule>& r) {
 }
 
 void addGearLineRules(std::vector<Rule>& r) {
+    r.push_back(Rule{re(R"(^100% chance to gain a barrier for every 5 ?m you move$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MovementBarrierEvery5m", ModType::Flag, 1.0));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^refreshes barrier when gaining barrier$"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("RefreshBarrierOnGain", ModType::Flag, 1.0));
+                         return true;
+                     }});
     addSet4SupportRules(r);
     addSet3GearRules(r);
     addSet3SlateRules(r);

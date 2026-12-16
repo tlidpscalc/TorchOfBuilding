@@ -503,6 +503,30 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
     if (appliedLineReadsVar("armor")) configured(scaledRow("Total Armor", "Armor", d.armor, nullptr), "armor", d.armor);
     if (appliedLineReadsVar("evasion"))
         configured(scaledRow("Total Evasion", "Evasion", d.evasion, "Character level"), "evasion", d.evasion);
+    if (d.missingPoolsRestoreOnBlock > 0.0) {
+        auto& row = w.add(group, "Missing Life and Energy Shield restored on block", SheetRows::pct(d.missingPoolsRestoreOnBlock));
+        w.sources(row, db, ModType::Base, {"MissingPoolsRestoreOnBlock"}, dc, true);
+    }
+    if (d.movementBarrierEvery > 0.0) {
+        auto& row = w.add(group, "Barrier Shield granted by movement", num(d.movementBarrierShield));
+        row.sources.push_back({"Distance per grant", std::format("{:g} m", d.movementBarrierEvery)});
+        w.sources(row, db, ModType::Increased, {"BarrierShield"}, dc, true);
+        w.sources(row, db, ModType::Additional, {"BarrierShield"}, dc, true);
+    }
+    if (d.maxEnergyShield > 0.0) {
+        for (const auto& [label, stat, multiplier] : {
+                 std::tuple{"Energy Shield Charge Speed Multiplier", "EnergyShieldChargeSpeed", d.energyShieldChargeSpeedMultiplier},
+                 std::tuple{"Energy Shield Charge Interval Multiplier", "EnergyShieldChargeInterval", d.energyShieldChargeIntervalMultiplier}}) {
+            if (multiplier == 1.0) continue;
+            auto& row = w.add(group, label, std::format("{:g}%", multiplier * 100.0));
+            w.sources(row, db, ModType::Increased, {stat}, dc, true);
+            w.sources(row, db, ModType::Additional, {stat}, dc, true);
+        }
+    }
+    if (d.currentPoolsLossOnCast > 0.0) {
+        auto& row = w.add(group, "Current Life and Energy Shield lost per cast", SheetRows::pct(d.currentPoolsLossOnCast));
+        w.sources(row, db, ModType::Base, {"CurrentPoolsLossOnCast"}, dc, true);
+    }
     if (readsBlock) {
         w.bonus(group, "Attack Block Chance", db, ModType::Base, {"AttackBlock"}, ctx);
         w.bonus(group, "Spell Block Chance", db, ModType::Base, {"SpellBlock"}, ctx);

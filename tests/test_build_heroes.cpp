@@ -1964,6 +1964,44 @@ TEST_CASE("Iris's Vigilant Breeze (owner, 2026-11-07)") {
     CHECK(calculateMainSkillDps(pair("Summon Rock Magus")).dps == Approx(plain * 2.6));
 }
 
+TEST_CASE("The Ultimate One allows only the main skill to Tangle or Spell Burst") {
+    nlohmann::json build = {
+        {"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}},
+                    {{"name", "Thunderbolt Overload"}, {"full_dps", true}}}}}},
+        {"extra_lines", {"+3 Max Spell Burst", "+100% Spell Burst Charge Speed",
+                         "You can apply 1 additional Tangle(s) to enemies"}},
+        {"traits", {{"tree", "The_Ultimate_One"}, {"nodes", {{{"name", "I Am the Ultimate One"}, {"level", 1}}}}}}
+    };
+    const auto withTrait = calculateFullDps(gameData(), build);
+    REQUIRE(withTrait.parts.size() == 2);
+    REQUIRE(withTrait.parts[1].skill == "Thunderbolt Overload");
+    CHECK(withTrait.parts[0].result.spellBurstsPerSecond > 0.0);
+    CHECK(withTrait.parts[1].result.spellBurstsPerSecond == 0.0);
+    CHECK(withTrait.parts[1].dps > 0.0);
+
+    build["traits"]["base_off"] = true;
+    const auto withoutTrait = calculateFullDps(gameData(), build);
+    REQUIRE(withoutTrait.parts.size() == 2);
+    CHECK(withoutTrait.parts[1].result.spellBurstsPerSecond > 0.0);
+
+    for (const char* support : {"Spell Tangle", "Manifold Entanglement", "Clockwork Core"}) {
+        CAPTURE(support);
+        build["skills"]["active"][1]["supports"] = {{{"name", support}}};
+        const auto allowed = calculateFullDps(gameData(), build);
+        REQUIRE(allowed.parts.size() == 2);
+        CHECK(allowed.parts[1].result.tangles == Approx(2.0));
+        build["traits"]["base_off"] = false;
+        const auto forbidden = calculateFullDps(gameData(), build);
+        REQUIRE(forbidden.parts.size() == 2);
+        CHECK(forbidden.parts[1].result.tangles == Approx(1.0));
+        CHECK(forbidden.parts[1].result.castsPerSecond > 0.0);
+        build["traits"]["base_off"] = true;
+    }
+    build["skills"]["active"][0]["supports"] = {{{"name", "Clockwork Core"}}};
+    build["traits"]["base_off"] = false;
+    CHECK(calculateMainSkillDps(loadBuild(gameData(), build)).tangles == Approx(2.0));
+}
+
 // Youga, The Ultimate One's Stasis Vault branch (owner, 2026-11-10): while Stasis Vault is up, a Clockwork Core skill's
 // Projectiles Recall once at its edge (+1 a Jump with I Will Hunt You Down) and hit the dummy again on the way back.
 TEST_CASE("Stasis Vault: Recalled Projectiles hit again; Recall count, Penetration bonus, Cast Speed and Centralization") {

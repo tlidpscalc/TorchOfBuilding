@@ -281,6 +281,7 @@ const std::unordered_map<std::string, std::string>& flagLines() {
         {"enemies within the main terra skill's area are cursed with lv. 1 ominous", "TerraCurse"},
         // Dance of the Deep: another Terra skill ticked for Full DPS deals nothing (SkillDps.cpp runSteps).
         {"non-main terra skill cannot deal damage", "NonMainTerraNoDamage"},
+        {"non-main skills cannot be tangled or trigger spell burst", "NonMainNoTangleOrBurst"},
         // Utmost Devotion: skill costs take no Mana below 10% (Rosa.cpp mercuryCycle).
         {"the cost is fixed at 0 when mana is lower than 10%", "CostFreeBelowTenthMana"},
         // No Loose Ends (core talent): Energy Shield is 0 whatever adds to it (Defence.cpp).

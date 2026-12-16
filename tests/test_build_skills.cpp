@@ -1923,10 +1923,10 @@ TEST_CASE("Base gem level 21: an active is level 20 with +1, a support reads its
 }
 
 TEST_CASE("Still Attack and Motionless attack for you while you stand still, Hand Cast off too (owner, 2026-12-04)") {
-    for (const char* medium : {"Activation Medium: Still Attack", "Activation Medium: Motionless"}) {
-        INFO(medium);
+    for (const char* support : {"Activation Medium: Still Attack", "Activation Medium: Motionless"}) {
+        INFO(support);
         nlohmann::json b = {{"skills", {{"main", "Frost Spike"},
-                                         {"active", {{{"name", "Frost Spike"}, {"supports", {{{"name", medium}, {"line_tiers", {"1", "1"}}}}}}}}}},
+                                         {"active", {{{"name", "Frost Spike"}, {"supports", {{{"name", support}, {"line_tiers", {"1", "1"}}}}}}}}}},
                             {"items", {{{"slot", "Main Hand"}, {"name", "Test Claw"},
                                         {"lines", {"100 - 100 Physical Damage", "1.5 Attack Speed"}}}}}};
         const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), b));

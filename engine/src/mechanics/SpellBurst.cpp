@@ -35,6 +35,7 @@ void CalcContext::halveSpellBurst() {
 // other skills ticked for Full DPS (such as a fast Path of Flames). Fills a second / waves a second take Max
 // Spell Burst x the bonus. Averaged over the waves, a multiplier on that part (waveBurstPart, "" = all).
 void CalcContext::waveBursts() {
+    if (!isMain && flagSet("NonMainNoTangleOrBurst")) return;
     for (const Mod& m : db.mods()) {
         if (m.stat != "WaveSpellBurst" || m.value <= 0.0 || r.castsPerSecond <= 0.0 || !db.applies(m, ctx)) continue;
         const double stacks = std::floor(base("MaxSpellBurst"));
@@ -68,6 +69,7 @@ double CalcContext::waveBurstFor(std::string part) {
 // burst" (owner, 2026-10-30). Only the Finisher bursts there (spellCombo in SkillDps.cpp, owner 2026-12-08).
 // Worked out before the hit, for lines that count charges consumed.
 void CalcContext::spellBurst() {
+    if (!isMain && flagSet("NonMainNoTangleOrBurst")) return;
     const TagMask noBurst = bit(SkillTag::Channeled) | bit(SkillTag::Summon) |
                             (flagSet("SentrySpellBurst") ? TagMask{0} : bit(SkillTag::Sentry));   // "Sentries can activate Spell Burst"
     // Activation Medium: Burst Activation is the exception for triggered skills (owner, 2026-10-30; Activation Medium:

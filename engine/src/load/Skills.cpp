@@ -538,7 +538,9 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
         // A skill whose card says "cannot_tangle" (owner, 2026-11-08: True Flame Immolation) is never cast as a
         // Tangle; only Spell Tangle's additional damage line works on it.
         const nlohmann::json* skillCard = data.skill(skill);
-        const bool canTangle = !(skillCard && skillCard->value("cannot_tangle", false));
+        const EvalContext skillCtx{b.main.tags, 0, &b.config, skill, nullptr};
+        const bool nonMainRestricted = !(b.main.tags & bit(SkillTag::Main)) && b.mods.flag("NonMainNoTangleOrBurst", skillCtx);
+        const bool canTangle = !(skillCard && skillCard->value("cannot_tangle", false)) && !nonMainRestricted;
         // Manifold Entanglement: "Creates Tangles equal to Max Tangle Quantity when you use the supported skill", as Spell
         // Tangle does (owner, 2026-12-06).
         if ((name == "Spell Tangle" || name == "Manifold Entanglement") && skill == b.main.name && canTangle) {

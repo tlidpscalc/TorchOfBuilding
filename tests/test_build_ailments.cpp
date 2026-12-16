@@ -1110,3 +1110,25 @@ TEST_CASE("Coverage Set 3 (owner, 2026-12-04): Trauma rolls, ailment chance for 
     CHECK(ailmentDps(taken, "trauma") == Approx(ailmentDps(cursed("+39% additional Damage Over Time"), "trauma")));
     CHECK(taken.hitDps == Approx(withLines({base, "+100% Trauma chance"}).hitDps));
 }
+
+TEST_CASE("Rare enemies and bosses count as Elite, with Legendary targets separate", "[r271-target]") {
+    auto run = [](const char* rarity, bool elite, bool legendary, double resistance = 30.0) {
+        auto build = attackBuild(false, false);
+        build["config"]["enemy"] = {{"rarity", rarity}, {"resistance", resistance}};
+        build["extra_lines"] = {"Adds 20 - 20 Base Wilt Damage", "+100% Wilt chance"};
+        if (elite) build["extra_lines"].push_back("+20% additional damage against Elites");
+        if (legendary) build["extra_lines"].push_back("+30% Wilt Duration against Legendary enemy units");
+        return calculateMainSkillDps(loadBuild(attackData(), build));
+    };
+    for (const char* rarity : {"common", "rare", "boss", "legendary boss"}) {
+        CAPTURE(rarity);
+        const bool elite = std::string_view(rarity) != "common";
+        const bool legendary = std::string_view(rarity) == "legendary boss";
+        const auto plain = run(rarity, false, false);
+        CHECK(run(rarity, true, false).hitDps == Approx(plain.hitDps * (elite ? 1.20 : 1.0)));
+        CHECK(ailmentDps(run(rarity, false, true), "wilt") ==
+              Approx(ailmentDps(plain, "wilt") * (legendary ? 1.30 : 1.0)));
+    }
+    const auto plain = run("rare", false, false, 50.0);
+    CHECK(ailmentDps(run("rare", false, true, 50.0), "wilt") == Approx(ailmentDps(plain, "wilt")));
+}

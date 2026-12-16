@@ -982,9 +982,6 @@ TOB_NOINLINE void rewriteWordings(std::string& s, ParseResult& result) {
     // on hit" (when dealing damage: a hit deals damage).
     static const Re kToElites = re(R"(^(.*% additional damage) to elites$)");
     s = rxReplace(s, kToElites, "$1 against elites");
-    // "Against Legendary enemy units": Legendary is Elite here, so the dummy is one (owner, 2026-11-03).
-    static const Re kLegendaryUnits = re(R"(^(.*) against legendary enemy units$)");
-    s = rxReplace(s, kLegendaryUnits, "$1 against elites");
     static const Re kInfiltrationOnHit = re(R"(^inflicts (\w+) infiltration on hit$)");
     s = rxReplace(s, kInfiltrationOnHit, "inflicts $1 infiltration when dealing damage");
     // "+30% additionalSpell Burst Charge Speed": a missing space in the game's text.

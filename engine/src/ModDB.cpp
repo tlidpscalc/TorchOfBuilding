@@ -32,9 +32,13 @@ void ConfigReadLog::note(const std::string& name) {
 }
 
 bool Config::flag(const std::string& name) const {
+    if (name == "not fighting a legendary boss")
+        return enemyRarity || supremeBoss ? enemyRarity != EnemyRarity::LegendaryBoss : flag("not fighting an elite");
     ConfigReadLog::note(name);
     auto it = flags.find(name);
-    const bool on = it != flags.end() && it->second;
+    bool on = it != flags.end() && it->second;
+    if (name == "not fighting an elite" && (enemyRarity || supremeBoss))
+        on = !enemyIsBoss() && enemyRarity != EnemyRarity::Rare;
     ConfigReadLog::noteFlag(name, on);
     return on;
 }

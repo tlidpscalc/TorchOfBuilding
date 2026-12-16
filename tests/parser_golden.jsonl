@@ -1186,7 +1186,7 @@
 {"in":"+30% Warcry Cooldown Recovery Speed","mods":[{"stat":"WarcryCooldownRecoverySpeed","type":"Increased","value":30.0}],"ok":true}
 {"in":"+30% Wilt Chance","mods":[{"group":"wilt","stat":"AilmentChance","type":"Base","value":30.0}],"ok":true}
 {"in":"+30% Wilt Duration against Elites","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""}],"group":"wilt","stat":"AilmentDuration","type":"Increased","value":30.0}],"ok":true}
-{"in":"+30% Wilt Duration against Legendary enemy units","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""}],"group":"wilt","stat":"AilmentDuration","type":"Increased","value":30.0}],"ok":true}
+{"in":"+30% Wilt Duration against Legendary enemy units","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting a legendary boss","negate":true,"var":""}],"group":"wilt","stat":"AilmentDuration","type":"Increased","value":30.0}],"ok":true}
 {"in":"+30% additional Affliction effect","mods":[{"stat":"AfflictionEffect","type":"Additional","value":30.0}],"ok":true}
 {"in":"+30% additional Attack Damage","mods":[{"requiredTags":1,"stat":"Damage","type":"Additional","value":30.0}],"ok":true}
 {"in":"+30% additional Attack Damage for skills triggered by Vendetta","mods":[{"conditions":[{"atLeast":0.0,"flag":"triggered by vendetta","negate":false,"var":""}],"requiredTags":1,"stat":"Damage","type":"Additional","value":30.0}],"ok":true}

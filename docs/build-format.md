@@ -347,7 +347,10 @@ Skill and support names are tlidb's. A writer with no follower model can leave i
            "vars": {"enemy count": 3, "fight duration": 60}}
 ```
 
-- **`enemy`:** closed: `resistance` (default 30), `armor_physical` (50), `armor_non_physical` (30).
+- **`enemy`:** `resistance` (default 30), `armor_physical` (50), `armor_non_physical` (30).
+  Optional `rarity` is one of `common`, `rare`, `boss`, or `legendary boss`. Rare and boss targets count as Elite.
+  Set `supreme_boss` to true for a Supreme Boss. Legendary rarity is still set independently. Without a rarity
+  or Supreme Boss flag, the calculator uses the existing dummy and `not fighting an elite` switch.
 - **`flags`, `vars`, `flags_off`:** open-ended, in lowercase. Any condition a modifier line names becomes a flag
   or var; some wordings are merged, e.g. "rage you have" → "rage". `flags_off` forces flags off.
 - **Common names:** the Config tab's catalogue (`app/ConfigCatalog.cpp`, 198 rows) lists them, e.g.

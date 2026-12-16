@@ -612,3 +612,20 @@ TEST_CASE("Mana regeneration speed adds its bonuses and scales both regen rates"
     CHECK(manaRow(r, "Mana Regeneration % per Second") == Approx(2.975));
     CHECK(manaRow(r, "Potential Mana Restoration per Second") == Approx(6.0));
 }
+
+TEST_CASE("Compensatory Life scales Mana regen with the last four seconds of spend up to its cap") {
+    const auto run = [](double spend) {
+        return skillWith("Test Bolt", {"Regenerates 205 Mana per second", "+50% Mana Regeneration Speed",
+                                      "+4% Mana Regeneration Speed for every 100 Mana consumed recently, up to 360%"},
+                         {{"mana consumed recently", spend}});
+    };
+    CHECK(run(500).manaConsumedPerSecond == Approx(125.0));
+    CHECK(manaRow(run(0), "Flat Mana Regeneration per Second") == Approx(318.0));
+    CHECK(manaRow(run(500), "Flat Mana Regeneration per Second") == Approx(360.4));
+    CHECK(manaRow(run(10000), "Flat Mana Regeneration per Second") == Approx(1081.2));
+    const auto cast = skillWith("Test Bolt", {"The skill cost is fixed at 25",
+                                             "+4% Mana Regeneration Speed for every 100 Mana consumed recently, up to 360%"},
+                                {{"useRate per second", 2}});
+    CHECK(cast.manaConsumedPerSecond == Approx(50.0));
+    CHECK(manaRow(cast, "Flat Mana Regeneration per Second") == Approx(7.56));
+}

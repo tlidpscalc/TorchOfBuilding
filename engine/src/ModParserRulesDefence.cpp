@@ -20,6 +20,11 @@ namespace tob::parser {
 
 void addDefenceRules(std::vector<Rule>& r) {
     // --- Defences ------------------------------------------------------------------------------
+    r.push_back(Rule{re(R"(^([+-]?)\(?(?:[\d.]+–)?([\d.]+)\)?% mana regeneration speed$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ManaRegenSpeed", ModType::Increased, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));
+                         return true;
+                     }});
     r.push_back(Rule{re(R"(^(?:regenerates |\+)\(?(?:[\d.]+–)?([\d.]+)\)? (?:mana per second|mana regeneration per second)$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("ManaRegenFlat", ModType::Base, std::stod(m[1].str())));

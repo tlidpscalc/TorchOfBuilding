@@ -590,3 +590,15 @@ TEST_CASE("Mana restoration caps each on-hit and on-use source at its interval")
     CHECK(manaRow(run("Test Bolt", 0, 0), "Potential Mana Restoration per Second") == 0.0);
     CHECK(manaRow(run("Test Strike", 12, 6), "Potential Mana Restoration % per Second") == 0.0);
 }
+
+TEST_CASE("Focus Blessing enables its Mana percentage regeneration") {
+    const auto run = [](double stacks) {
+        return skillWith("Test Bolt",
+                         {"Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)"},
+                         {{"focus blessing", stacks}});
+    };
+    CHECK(manaRow(run(0), "Mana Regeneration % per Second") == Approx(1.75));
+    CHECK(manaRow(run(1), "Mana Regeneration % per Second") == Approx(2.15));
+    CHECK(manaRow(run(3), "Mana Regeneration % per Second") == Approx(2.15));
+    CHECK(manaRow(run(3), "Flat Mana Regeneration per Second") == Approx(7.0));
+}

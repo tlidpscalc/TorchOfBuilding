@@ -3381,7 +3381,7 @@
 {"in":"Refreshes Blur upon gaining Blur. Interval: 1s","interval":1.0,"mods":[{"stat":"BlurRefreshInterval","type":"Base","value":1.0}],"ok":true}
 {"in":"Regenerate 25 Life per second per stack of Tenacity Blessing owned(Max Active Divinity: 1)","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"tenacity blessing"},"stat":"LifeRegenFlat","type":"Base","value":25.0}],"ok":true}
 {"in":"Regenerates (2–3)% Life per second","mods":[{"stat":"LifeRegenPct","type":"Base","value":3.0}],"ok":true}
-{"in":"Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)","inert":true,"ok":true}
+{"in":"Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)","mods":[{"stat":"ManaRegenPct","type":"Base","value":0.4,"conditions":[{"flag":"focus blessing active","negate":false,"var":"","atLeast":0.0}]}],"ok":true}
 {"in":"Regenerates 1% Life per second","mods":[{"stat":"LifeRegenPct","type":"Base","value":1.0}],"ok":true}
 {"in":"Regenerates 30 Life per second","mods":[{"stat":"LifeRegenFlat","type":"Base","value":30.0}],"ok":true}
 {"in":"Regenerates 4 Mana per second","mods":[{"stat":"ManaRegenFlat","type":"Base","value":4.0}],"ok":true}

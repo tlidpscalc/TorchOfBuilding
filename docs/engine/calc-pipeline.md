@@ -34,7 +34,8 @@ The Mana section of the Sheet is filled after the skill's steps finish. It shows
 Mana regeneration per second from the base rate and equipped sources. Instant restoration rows show a rate ceiling
 per source, based on the selected skill's events and the source's interval. Config can supply
 `eligible mana restoration hits per second` or `eligible mana restoration uses per second` for a different cadence.
-The rows leave Mana starvation and DPS unchanged.
+The percentage rates stay in percent per second. Focus Blessing's regen enters that rate while the Blessing is active.
+These recovery rates do not limit the casts used for DPS.
 
 ## Rules for the order
 1. `varResolver` comes before everything that queries the ModDB: it sets `ctx` and `resolver`, which every query

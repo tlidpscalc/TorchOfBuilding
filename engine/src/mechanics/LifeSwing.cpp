@@ -123,7 +123,8 @@ private:
             life_ += perSecond * std::max(0.0, std::min(t, end) - from);
         }
         if (life_ >= top_)
-            for (auto& tonic : tonics_) tonic.end = 0.0;
+            for (auto& tonic : tonics_)
+                if (!tonic.cast.persistsAtFullLife) tonic.end = 0.0;
         life_ = std::min(life_, top_);
         tot.missing += (maxLife_ - life_) / maxLife_ * 100.0;
         tot.life += life_;

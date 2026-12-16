@@ -387,6 +387,7 @@ struct SkillDpsResult {
     Defences defences;   // Max Life, Mana, Energy Shield and seals (not shown in the app yet)
     struct LifeTonic {
         double every, duration, percent;  // seconds between casts, seconds per effect, % Max Life per effect
+        bool persistsAtFullLife = false;
     };
     std::vector<LifeTonic> lifeTonics;
 };

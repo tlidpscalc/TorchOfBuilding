@@ -12,12 +12,14 @@ using namespace buildtest;
 using Catch::Approx;
 
 namespace {
-SkillDpsResult lifeTonic(int level, std::initializer_list<const char*> lines) {
+SkillDpsResult lifeTonic(int level, std::initializer_list<const char*> lines, bool licorice = false) {
     nlohmann::json build = {
         {"skills", {{"main", "Chain Lightning"}, {"active", {
             {{"name", "Chain Lightning"}}, {{"name", "Life Tonic"}, {"level", level}}}}}},
         {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}
     };
+    if (licorice)
+        build["traits"] = {{"tree", "Licorice_Note"}, {"nodes", {{{"name", "Licorice Note"}, {"level", 1}}}}};
     return calculateMainSkillDps(loadBuild(gameData(), build));
 }
 
@@ -53,6 +55,21 @@ TEST_CASE("Life Tonic restores the ranked share over its Elixir duration", "[lif
     CHECK(strong[239] == Approx(0.90));
     CHECK(firstRank[179] == Approx(0.355)); // ordinary Skill Effect Duration does not slow Restoration
     CHECK(firstRank[239] == Approx(0.56));
+}
+
+TEST_CASE("Licorice Note keeps a running Life Tonic after reaching full Life", "[licorice-tonic]") {
+    CHECK_FALSE(parseModLine("The Restoration Effect from Elixir Skills cannot be removed").inert);
+    const auto normal = tonicLife(lifeTonic(20, {"Elixir Skills gain 3 Charging Progress every second",
+                                               "+100% Elixir Skill Effect Duration"}), 2.3, 0.10);
+    const auto licorice = tonicLife(lifeTonic(20, {"Elixir Skills gain 3 Charging Progress every second",
+                                                 "+100% Elixir Skill Effect Duration"}, true), 2.3, 0.10);
+    REQUIRE(normal.size() == 300);
+    REQUIRE(licorice.size() == 300);
+    CHECK(normal[203] == Approx(1.0));
+    CHECK(licorice[203] == Approx(1.0));
+    CHECK(normal[254] == Approx(0.90));  // loss at 6.9 s stays lost until the next ordinary cast
+    CHECK(licorice[254] == Approx(1.0)); // the original 5-9 s restoration is still active
+    CHECK(licorice[284] == Approx(0.90)); // the loss at 9.2 s comes after natural expiry
 }
 
 TEST_CASE("A curse cast by Preparation is up for its duration out of each renewal") {

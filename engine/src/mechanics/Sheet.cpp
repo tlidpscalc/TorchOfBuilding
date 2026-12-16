@@ -513,6 +513,16 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
         w.sources(row, db, ModType::Increased, {"BarrierShield"}, dc, true);
         w.sources(row, db, ModType::Additional, {"BarrierShield"}, dc, true);
     }
+    if (d.maxEnergyShield > 0.0) {
+        for (const auto& [label, stat, multiplier] : {
+                 std::tuple{"Energy Shield Charge Speed Multiplier", "EnergyShieldChargeSpeed", d.energyShieldChargeSpeedMultiplier},
+                 std::tuple{"Energy Shield Charge Interval Multiplier", "EnergyShieldChargeInterval", d.energyShieldChargeIntervalMultiplier}}) {
+            if (multiplier == 1.0) continue;
+            auto& row = w.add(group, label, std::format("{:g}%", multiplier * 100.0));
+            w.sources(row, db, ModType::Increased, {stat}, dc, true);
+            w.sources(row, db, ModType::Additional, {stat}, dc, true);
+        }
+    }
     if (readsBlock) {
         w.bonus(group, "Attack Block Chance", db, ModType::Base, {"AttackBlock"}, ctx);
         w.bonus(group, "Spell Block Chance", db, ModType::Base, {"SpellBlock"}, ctx);

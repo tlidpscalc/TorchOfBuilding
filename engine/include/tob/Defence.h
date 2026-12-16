@@ -60,6 +60,10 @@ struct Defences {
     // Cumulative travel at the start and end of a movement step, in metres. Zero means no grant.
     double barrierOnMovement(double metresBefore, double metresAfter, bool barrierActive) const;
 
+    // Scale the charge rate and the delay independently at the configured shield snapshot.
+    double energyShieldChargeSpeedMultiplier = 1.0;
+    double energyShieldChargeIntervalMultiplier = 1.0;
+
     double armor = 0.0;
     double armorReduction = 0.0;              // against Physical hits, 0-0.8
     double armorReductionNonPhysical = 0.0;

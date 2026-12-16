@@ -27,6 +27,10 @@ void addDefenceRules(std::vector<Rule>& r) {
                      }});
     for (ModType t : {ModType::Increased, ModType::Additional})
         r.push_back(qualifiedRule("barrier shield", "BarrierShield", t));
+    for (ModType t : {ModType::Increased, ModType::Additional}) {
+        r.push_back(qualifiedRule("energy shield charge speed", "EnergyShieldChargeSpeed", t));
+        r.push_back(qualifiedRule("energy shield charge interval", "EnergyShieldChargeInterval", t));
+    }
     // --- Defences ------------------------------------------------------------------------------
     // A gear slot's Defense (Dual Kismet: Heartless, Headless): "+30% additional Helmet, Glove, and Boot Defense",
     // "-50% Helmet Defense", "+100% Chest Armor Defense". One mod for each slot named (LoadContext::gearSlotDefence).

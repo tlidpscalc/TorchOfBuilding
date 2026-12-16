@@ -353,6 +353,8 @@ Skill and support names are tlidb's. A writer with no follower model can leave i
 - **Common names:** the Config tab's catalogue (`app/ConfigCatalog.cpp`, 198 rows) lists them, e.g.
   "fight duration", "moved recently", "enemy level", "enemy count", "not fighting an elite".
 - **Names the engine sets itself** (e.g. "frozen", "berserk", "rage"): writing them does nothing.
+- **Current Energy Shield:** `energy shield currently` is the percentage of Max Energy Shield used
+  by conditional charge speed modifiers. It defaults to zero.
 
 ## 13. Loadouts
 

@@ -255,6 +255,9 @@ Defences calculateDefences(const BuildState& build) {
         d.movementBarrierShield = std::max(0.0, 0.20 * (d.maxLife + d.maxEnergyShield) * scaled(db, "BarrierShield", 1.0, ectx));
     d.refreshBarrierOnGain = db.flag("RefreshBarrierOnGain", ectx);
 
+    d.energyShieldChargeSpeedMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeSpeed", 1.0, ectx));
+    d.energyShieldChargeIntervalMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeInterval", 1.0, ectx));
+
     enum Type { Physical, Fire, Cold, Lightning, Erosion, kTypes };
     static constexpr const char* kNames[kTypes] = {"physical", "fire", "cold", "lightning", "erosion"};
     static constexpr DamageType kDamage[kTypes] = {DamageType::Physical, DamageType::Fire, DamageType::Cold,

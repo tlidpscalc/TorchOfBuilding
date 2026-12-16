@@ -518,6 +518,31 @@ TEST_CASE("Defences: movement Barrier thresholds, capacity and active Barrier") 
     CHECK(kinetic.barrierOnMovement(9.99, 10.0, true) == Approx((1337.0 + 1000.0) * 0.20 * 0.60));
 }
 
+TEST_CASE("Recovery residual: Energy Shield charge speed and interval modifiers", "[recovery-residual]") {
+    const auto result = withLines({"+1000 Max Energy Shield", "3.75% Energy Shield Charge Speed",
+                                   "+50% Energy Shield Charge Speed", "-15% additional Energy Shield Charge Interval"});
+    const auto* speed = sheetRow(result, "Energy Shield Charge Speed Multiplier");
+    const auto* interval = sheetRow(result, "Energy Shield Charge Interval Multiplier");
+    REQUIRE(speed);
+    REQUIRE(interval);
+    CHECK(speed->value == "153.75%");
+    CHECK(interval->value == "85%");
+}
+
+TEST_CASE("Defences: additional charge speed scales with current Energy Shield") {
+    const auto result = skillWith("Test Strike", {"+1000 Max Energy Shield", "+50% Energy Shield Charge Speed",
+                                                "-6% additional Energy Shield Charge Speed for every 5% Energy Shield currently owned",
+                                                "-20% additional Energy Shield Charge Interval"},
+                                   {{"energy shield currently", 25.0}});
+    CHECK(result.defences.energyShieldChargeSpeedMultiplier == Approx(1.5 * 0.70));
+    CHECK(result.defences.energyShieldChargeIntervalMultiplier == Approx(0.80));
+
+    nlohmann::json build = attackBuild(false, false);
+    build["follower"] = {{"player_lines", {{{"text", "+15% Energy Shield Charge Speed for this unit and nearby allies for 3s when this skill is used"},
+                                            {"uptime", 0.25}}}}};
+    CHECK(calculateDefences(loadBuild(attackData(), build)).energyShieldChargeSpeedMultiplier == Approx(1.0375));
+}
+
 TEST_CASE("Sheet: the Defense rows a line in use reads (2026-12-06)") {
     // None without a line that reads them.
     const SkillDpsResult plain = skillWith("Test Spark", {"+40% Lightning Resistance", "+1000 Evasion", "+100 Max Mana"});

@@ -516,7 +516,7 @@
 {"in":"+15% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":15.0}],"ok":true}
 {"in":"+15% Defense","mods":[{"stat":"Armor","type":"Increased","value":15.0},{"stat":"Evasion","type":"Increased","value":15.0},{"stat":"MaxEnergyShield","type":"Increased","value":15.0}],"ok":true}
 {"in":"+15% Elemental Resistance","mods":[{"stat":"ColdResistance","type":"Base","value":15.0},{"stat":"FireResistance","type":"Base","value":15.0},{"stat":"LightningResistance","type":"Base","value":15.0}],"ok":true}
-{"in":"+15% Energy Shield Charge Speed for this unit and nearby allies for 3s when this skill is used","inert":true,"ok":true}
+{"in":"+15% Energy Shield Charge Speed for this unit and nearby allies for 3s when this skill is used","mods":[{"stat":"EnergyShieldChargeSpeed","type":"Increased","value":15.0}],"ok":true}
 {"in":"+15% Erosion Penetration","mods":[{"damageTypes":16,"stat":"Penetration","type":"Base","value":15.0}],"ok":true}
 {"in":"+15% Life Regain","mods":[{"stat":"LifeRegain","type":"Base","value":15.0}],"ok":true}
 {"in":"+15% Life Regeneration Speed for this unit and nearby allies for 3s when this skill is used","mods":[{"stat":"LifeRegenSpeed","type":"Increased","value":15.0}],"ok":true}
@@ -1111,7 +1111,7 @@
 {"in":"+3% Critical Strike Damage per stack of Focus Blessing owned","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"focus blessing"},"stat":"CritDamage","type":"Base","value":3.0}],"ok":true}
 {"in":"+3% Elemental Resistance","mods":[{"stat":"ColdResistance","type":"Base","value":3.0},{"stat":"FireResistance","type":"Base","value":3.0},{"stat":"LightningResistance","type":"Base","value":3.0}],"ok":true}
 {"in":"+3% Elemental Resistance Penetration every time you hit an enemy with Elemental Damage recently. Stacks up to 4 times","mods":[{"damageTypes":14,"per":{"exact":false,"maxStacks":4.0,"multiplies":false,"per":1.0,"var":"stacks"},"stat":"Penetration","type":"Base","value":3.0}],"ok":true}
-{"in":"+3% Energy Shield Charge Speed","inert":true,"ok":true}
+{"in":"+3% Energy Shield Charge Speed","mods":[{"stat":"EnergyShieldChargeSpeed","type":"Increased","value":3.0}],"ok":true}
 {"in":"+3% Fire Resistance","mods":[{"stat":"FireResistance","type":"Base","value":3.0}],"ok":true}
 {"in":"+3% Life Regeneration Speed per stack of Tenacity Blessing owned","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"tenacity blessing"},"stat":"LifeRegenSpeed","type":"Increased","value":3.0}],"ok":true}
 {"in":"+3% Max Cold Resistance","mods":[{"stat":"MaxColdResistance","type":"Base","value":3.0}],"ok":true}
@@ -2161,7 +2161,7 @@
 {"in":"-55% Slow Effect received","inert":true,"ok":true}
 {"in":"-57.5% additional Sealed Mana Compensation for the supported skill","mods":[{"stat":"SealedManaCompensation","type":"Additional","value":-57.5}],"ok":true,"supportScoped":true}
 {"in":"-6 Affliction Per Second for every +10% Affliction Effect","mods":[{"per":{"exact":true,"multiplies":false,"per":10.0,"var":"affliction effect"},"stat":"AfflictionPerSecond","type":"Base","value":-6.0}],"ok":true}
-{"in":"-6% additional Energy Shield Charge Speed for every 5% Energy Shield currently owned","inert":true,"ok":true}
+{"in":"-6% additional Energy Shield Charge Speed for every 5% Energy Shield currently owned","mods":[{"per":{"exact":true,"multiplies":false,"per":5.0,"var":"energy shield currently"},"stat":"EnergyShieldChargeSpeed","type":"Additional","value":-6.0}],"ok":true}
 {"in":"-6% additional damage taken for every 2 types of Elemental Resistance with identical values (multiplies)","mods":[{"per":{"exact":false,"multiplies":true,"per":2.0,"var":"types of elemental resistance with identical values"},"stat":"IncomingDamage","type":"Additional","value":-6.0}],"multiplies":true,"ok":true}
 {"in":"-60% additional Spirit Magus Skill Damage","mods":[{"requiredTags":1099511627776,"stat":"Damage","type":"Additional","value":-60.0}],"ok":true}
 {"in":"-60.5% additional Sealed Mana Compensation for the supported skill","mods":[{"stat":"SealedManaCompensation","type":"Additional","value":-60.5}],"ok":true,"supportScoped":true}

@@ -697,6 +697,32 @@ TEST_CASE("Combo skill cards load as Starter 1, Starter 2 and Finisher") {
     CHECK(level17.attackComponents[0].weaponDamagePct == Approx(375));
     CHECK(level17.attackComponents[2].weaponDamagePct == Approx(117));}
 
+TEST_CASE("Spectral Slash: loaded Combo clauses are reported as used") {
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["main"] = "Spectral Slash";
+    build["skills"]["active"][0]["name"] = "Spectral Slash";
+    const BuildState b = loadBuild(gameData(), build);
+    const SkillDpsResult r = calculateMainSkillDps(b);
+    REQUIRE(r.breakdown.sections.at("Combo").size() >= 3);
+    const double per100 = 120 * 1.0375, t = 1.0 / 1.8;
+    const double cycleDamage = 4.06 + 1.3 * 4.06 + 1.3 * 1.27 * (2 + 2 * 0.3) * 1.6;
+    CHECK(r.dps == Approx(per100 * cycleDamage / (2 * t + t / 0.6)));
+
+    auto count = [&](std::string_view text, bool inert) {
+        return std::ranges::count_if(b.lines, [&](const LineReport& l) {
+            return l.source == "Skill: Spectral Slash" && l.line == text && l.ok && l.inert == inert;
+        });
+    };
+    CHECK(count("Deals 406% Weapon Attack Damage", false) == 2);
+    CHECK(count("Deals 127% Weapon Attack Damage", false) == 1);
+    CHECK(count("On hit, inflicts Mark to the enemy", false) == 1);
+    CHECK(count("Generates 1 additional Clone for every Combo Point consumed, up to 4 Clone(s)", false) == 1);
+    CHECK(count("The falloff coefficient of the Clones' Shotgun Effect is 70%", false) == 1);
+    CHECK(count("This skill can only hit 1 enemy", true) == 1);
+    CHECK(count("On hit, spreads the target's Mark to other enemies within 8m (affected by Skill Area)", true) == 1);
+    CHECK(count("When defeating an enemy, this skill directly spreads the target's Mark to other enemies within 8m", true) == 1);
+}
+
 TEST_CASE("Hand attacks and casts run at the sheet speed, with no frame steps (owner's dummy runs, 2026-10-29)") {
     // Thunder Spike at 1.64-3.20 attacks a second and Ring of Ice at 1.62-2.45 casts a second read the sheet speed on
     // the dummy (within 1%); rounding to 30 fps frames, nearest or up, missed by 4-6%. Only Immolating World's trigger
@@ -1249,6 +1275,40 @@ TEST_CASE("Groundshaker: the fissure's 1135% only on casts that consume a Demoli
         const double there = std::floor((1.5 + 8.0 / 60.0) * both.castsPerSecond);
         CHECK(both.hitDps == Approx(partDps(r, "fission") * (5.0 + 1.67 * there)).epsilon(0.01));
     }
+}
+
+TEST_CASE("Groundshaker: Frequent Quake shows its charged fissure spread time reduction") {
+    nlohmann::json b = attackBuild(false, false);
+    b["skills"]["main"] = "Groundshaker";
+    b["skills"]["active"][0]["name"] = "Groundshaker";
+
+    const char* cardLine = "When the supported skill consumes Demolisher Charge, -0.2 Fissure Spread Time";
+    auto run = [&](const char* saved) {
+        nlohmann::json lines = nlohmann::json::array();
+        if (saved) lines.push_back(saved);
+        b["skills"]["active"][0]["supports"] = {{{"name", "Groundshaker: Frequent Quake (Magnificent)"},
+                                                {"stars", 1}, {"lines", lines}}};
+        const BuildState quake = loadBuild(gameData(), b);
+        const auto row = std::ranges::find(quake.lines, saved ? saved : cardLine, &LineReport::line);
+        REQUIRE(row != quake.lines.end());
+        CHECK(row->source == "Support: Groundshaker: Frequent Quake (Magnificent) (Groundshaker)");
+        CHECK(row->ok);
+        CHECK_FALSE(row->inert);
+        return calculateMainSkillDps(quake);
+    };
+    const SkillDpsResult plain = run("When the supported skill consumes Demolisher Charge, -0 Fissure Spread Time");
+    const SkillDpsResult quake = run(nullptr);
+    const SkillDpsResult different = run("When the supported skill consumes Demolisher Charge, -0.15 Fissure Spread Time");
+    REQUIRE(quake.demolisherEvery > 0.0);
+    REQUIRE(quake.hitDps > 0.0);
+    CHECK(quake.hitDps == Approx(plain.hitDps));
+    CHECK(different.hitDps == Approx(plain.hitDps));
+    const auto hasSpread = [](const SkillDpsResult& r, std::string_view text) {
+        return std::ranges::any_of(r.breakdown.sections.at("DPS"), [&](const std::string& row) { return row.starts_with(text); });
+    };
+    CHECK(hasSpread(quake, "Fissure spread time change on charged casts: -0.20 s"));
+    CHECK(hasSpread(different, "Fissure spread time change on charged casts: -0.15 s"));
+    CHECK_FALSE(hasSpread(plain, "Fissure spread time change on charged casts:"));
 }
 
 TEST_CASE("Movement Speed as additional Attack Speed: the Sheet row names its support (Wrathful Vault)") {

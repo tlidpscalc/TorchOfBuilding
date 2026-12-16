@@ -152,7 +152,6 @@ const std::vector<Re>& inertPatterns() {
            R"(^after channeling, projectiles will remain for [\d.]+ ?s\.?$|)"
            R"(^for the same enemy, projectiles can deal damage once every [\d.]+ ?s at the fastest\.?$|)"
            // Groundshaker: the fissure's damage is modelled (Attacks.cpp); its spreading speed only moves when it lands.
-           R"(^when (?:the supported skill )?consumes demolisher charge, -[\d.]+ ?s? fissure spread time$|)"
            R"(^this skill's demolisher charge restoration speed bonuses are also applied to the speed at which the fissure spreads\.?$|)"
            R"(^-[\d.]+% all max resistances for [\d.]+ ?s$|)"
            R"(^-[\d.]+% additional damage dealt by enemies (?:outside the circle as the buff lasts|within [\d.]+ ?m nearby)$|)"

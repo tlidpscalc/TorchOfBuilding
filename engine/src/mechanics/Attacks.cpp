@@ -941,6 +941,9 @@ void CalcContext::attackParts() {
     }
     const double charged = (1.0 - demoShare + demoShare * demoScale) * sentryDemolisher(attacksPerSecond);   // a consuming hit's average factor
     const bool rainfall = flagSet("RainfallRelease") && channelled && !s.projectiles.component.empty();
+    // The card gives a relative change. Collapse below uses a delay measured with Frequent Quake equipped.
+    if (const double spreadTime = base("FissureSpreadTimeChange"); spreadTime != 0.0 && s.name == "Groundshaker" && demoShare > 0.0)
+        r.breakdown.add("DPS", std::format("Fissure spread time change on charged casts: {:+.2f} s", spreadTime));
     // Groundshaker: Collapse (owner's clip, 2026-12-10): a cast that consumes a charge sets off each earlier fissure still
     // at its max, one more hit of its 227% with +X% additional Hit Damage; the fissure goes on ticking. The fissures stay
     // only with Frequent Quake, from 0.13 s after the slam (the clip's) for its 1.5 s. ASSUMED: every fissure there goes off.

@@ -13,6 +13,12 @@ namespace tob::calc {
 void CalcContext::shadowAttacks() {
     const double shadows = std::max(0.0, base("ShadowQuantity"));
     if (shadows > 0.0) {
+        for (const Mod& m : db.mods()) {
+            if (m.stat != "ShadowTrackingAreaShare" || !db.applies(m, ctx)) continue;
+            const double area = db.sum(ModType::Increased, {"SkillArea"}, ctx);
+            const double shared = std::min(area * m.value / 100.0, std::stod(m.group));
+            r.breakdown.add("Shadows", std::format("Shadows Tracking Area: {:+g}% from Skill Area", shared));
+        }
         const double hitInc = db.sum(ModType::Increased, {"Damage", "HitDamage"}, ctx);
         const double shadowScale = (1.0 + (hitInc + db.sum(ModType::Increased, {"ShadowDamage"}, ctx)) / 100.0) /
                                    (1.0 + hitInc / 100.0) * db.more({"ShadowDamage"}, ctx);

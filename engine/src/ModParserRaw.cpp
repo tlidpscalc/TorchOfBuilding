@@ -489,6 +489,12 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
     }
     static const Re kBeamToArea = re(R"(^([\d.]+)% of the bonuses and additional bonuses for the skill's beam length is also applied to the skill's skill area$)");
     if (rxMatch(whole, nm, kBeamToArea)) return single(make("BeamLengthToArea", ModType::Base, std::stod(nm[1].str())));
+    static const Re kShadowTrackingArea = re(R"(^([\d.]+)% of the increase or decrease on skill area is also applied to the tracking area of this skill's shadows, up to ([\d.]+)%$)");
+    if (rxMatch(whole, nm, kShadowTrackingArea)) {
+        Mod mod = make("ShadowTrackingAreaShare", ModType::Base, std::stod(nm[1].str()));
+        mod.group = nm[2].str();
+        return single(std::move(mod));
+    }
     // Shadow Dance: the Wilt is on you and hurts you (owner, 2026-11-06).
     static const Re kWiltOnYou = re(R"(^gains 1 stack of wilt with \d+ base damage every [\d.]+ ?s when there is an elite in proximity$)");
     if (rxMatch(whole, nm, kWiltOnYou)) return passOver();

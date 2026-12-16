@@ -375,6 +375,27 @@ TEST_CASE("Shadows: Shadow Quantity Shadows attack with each cast, the first at 
     CHECK(skillWith("Test Buff Spike", {}, {{"skill buff stacks", 2}}).hitDps == Approx(plain * std::pow(1.03, 2) * 2.0));
 }
 
+TEST_CASE("Frost Spike transfers Skill Area to Shadows tracking area up to 100%") {
+    const char* share = "100% of the increase or decrease on Skill Area is also applied to the Tracking Area of this skill's Shadows, up to 100%";
+    auto tracking = [](const SkillDpsResult& result, const char* expected) {
+        const auto it = result.breakdown.sections.find("Shadows");
+        return it != result.breakdown.sections.end() && std::ranges::find(it->second, expected) != it->second.end();
+    };
+    const nlohmann::json oneBlade = {{"icy blades hitting the dummy", 1}};
+    const auto plain = skillWith("Test Frost Spike", {"+1 Shadow Quantity", "+40% Skill Area"}, oneBlade);
+    const auto increased = skillWith("Test Frost Spike", {"+1 Shadow Quantity", "+40% Skill Area", share}, oneBlade);
+    const auto capped = skillWith("Test Frost Spike", {"+1 Shadow Quantity", "+160% Skill Area", share}, oneBlade);
+    const auto reduced = skillWith("Test Frost Spike", {"+1 Shadow Quantity", "-20% Skill Area", share}, oneBlade);
+    REQUIRE(plain.hitDps > 0.0);
+    CHECK(tracking(increased, "Shadows Tracking Area: +40% from Skill Area"));
+    CHECK(tracking(capped, "Shadows Tracking Area: +100% from Skill Area"));
+    CHECK(tracking(reduced, "Shadows Tracking Area: -20% from Skill Area"));
+    CHECK_FALSE(tracking(plain, "Shadows Tracking Area: +40% from Skill Area"));
+    CHECK(increased.hitDps == Approx(plain.hitDps));
+    CHECK(capped.hitDps == Approx(plain.hitDps));
+}
+
+
 TEST_CASE("Shadow skills: Icy Blades, Double Thrusts, Recourse, Mirage, the follower's Shadow Damage, Ferocity") {
     // Owner, 2026-10-28.
     const SkillDpsResult strike = skillWith("Test Strike", {});

@@ -30,6 +30,9 @@ build's DPS, breakdown, Sheet and Config reads compared bit for bit, at 17 digit
 - No function over about 400 lines: MSVC's Release optimizer is superlinear in a function's size (CLAUDE.md, "Compile
   time"). A step that grows past that splits into steps or helpers.
 
+The Mana section of the Sheet is filled after the skill's steps finish. It shows flat
+Mana regeneration per second from the base rate and equipped sources.
+
 ## Rules for the order
 1. `varResolver` comes before everything that queries the ModDB: it sets `ctx` and `resolver`, which every query
    (`base`, `flagSet`, `db.sum`, ...) uses.

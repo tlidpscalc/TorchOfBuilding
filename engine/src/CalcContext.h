@@ -767,6 +767,7 @@ struct CalcContext {
 
     // --- Sheet.cpp ------------------------------------------------------------------------------------------
     void fillSheet();
+    void manaRecoverySheet(SkillDpsResult& out);
     void spellSheetRanges();   // r.sheetRanges for a spell
     // fillSheet's sections, each at its place in the in-game sheet's order; each writes only what the build uses.
     void sheetMultistrike(SheetRows& w);   // Damage, after the speed rows

@@ -29,6 +29,13 @@ TOB_NOINLINE void CalcContext::spellSheetRanges() {
     }
 }
 
+void CalcContext::manaRecoverySheet(SkillDpsResult& out) {
+    if (flagSet("MysticMercurySource")) return;   // Unsullied Blade only restores Mana through Realm of Mercury.
+    // Base flat Mana regeneration: the in-game Mana help.
+    const double flat = 7.0 + db.sum(ModType::Base, {"ManaRegenFlat"}, character);
+    out.sheet.push_back({"Mana", "Flat Mana Regeneration per Second", std::format("{:.6g}", flat), {}});
+}
+
 // --- Character sheet: the totals the in-game sheet shows, each with every source behind it -------------
 // Filled from the same sums the DPS uses (with the engine's buffs and debuffs), for the main skill. Called at
 // both exits, once crit and speed are known.

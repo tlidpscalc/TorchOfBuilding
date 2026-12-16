@@ -559,3 +559,19 @@ TEST_CASE("God of Might's Dirge and Silent Avowal: Max Life and Defense, Block R
     CHECK(with({block, avowal, avowal}).blockRatio == Approx(plain.blockRatio + 20.0));
     CHECK(with({block, avowal, avowal, "+60% Block Ratio"}).blockRatio == Approx(80.0));   // the limit is raised from 60%
 }
+
+namespace {
+double manaRow(const SkillDpsResult& r, const char* name) {
+    const SheetStat* row = sheetRow(r, name);
+    return row ? std::stod(row->value) : 0.0;
+}
+} // namespace
+
+TEST_CASE("Mana regen adds flat shield and belt sources") {
+    const auto plain = withLines({});
+    const auto geared = withLines({"Regenerates 205 Mana per second", "Regenerates 6 Mana per second"});
+    REQUIRE(geared.dps > 0.0);
+    CHECK(geared.dps == Approx(plain.dps));
+    CHECK(manaRow(plain, "Flat Mana Regeneration per Second") == Approx(7.0));
+    CHECK(manaRow(geared, "Flat Mana Regeneration per Second") == Approx(218.0));
+}

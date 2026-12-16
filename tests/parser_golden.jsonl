@@ -3384,9 +3384,9 @@
 {"in":"Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)","inert":true,"ok":true}
 {"in":"Regenerates 1% Life per second","mods":[{"stat":"LifeRegenPct","type":"Base","value":1.0}],"ok":true}
 {"in":"Regenerates 30 Life per second","mods":[{"stat":"LifeRegenFlat","type":"Base","value":30.0}],"ok":true}
-{"in":"Regenerates 4 Mana per second","inert":true,"ok":true}
+{"in":"Regenerates 4 Mana per second","mods":[{"stat":"ManaRegenFlat","type":"Base","value":4.0}],"ok":true}
 {"in":"Regenerates 6% Life per second when taking Damage Over Time","inert":true,"ok":true}
-{"in":"Regenerates 8 Mana per second","inert":true,"ok":true}
+{"in":"Regenerates 8 Mana per second","mods":[{"stat":"ManaRegenFlat","type":"Base","value":8.0}],"ok":true}
 {"in":"Regenerates 8% Life per second","mods":[{"stat":"LifeRegenPct","type":"Base","value":8.0}],"ok":true}
 {"in":"Reload Special Ammo slots in order","mods":[{"stat":"SpecialAmmoInOrder","type":"Flag","value":1.0}],"ok":true}
 {"in":"Reload immediately when Burning Red ends","inert":true,"ok":true}

@@ -262,8 +262,10 @@ Defences calculateDefences(const BuildState& build) {
         const double armor = !hit ? 0.0 : u == Physical ? d.armorReduction : d.armorReductionNonPhysical;
         const char* specific = hit ? "IncomingHitDamage" : "IncomingDotDamage";
         const double plain = 1.0 + db.sum(ModType::Increased, {"IncomingDamage", specific}, tctx) / 100.0;
+        const double originMitigation = hit
+            ? std::clamp(db.sum(ModType::Base, {"OriginHitMitigation"}, tctx), 0.0, 50.0) / 100.0 : 0.0;
         return (1.0 - armor) * (1.0 - resistances[u] / 100.0) * std::max(0.0, plain) *
-               db.more({"IncomingDamage", specific}, tctx);
+               db.more({"IncomingDamage", specific}, tctx) * (1.0 - originMitigation);
     };
     // Where 1 damage of type t goes: "Converts X% of Physical Damage taken to Fire Damage". Over 100% in total is
     // scaled down to 100%.

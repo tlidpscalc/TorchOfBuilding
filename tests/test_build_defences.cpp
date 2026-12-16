@@ -581,3 +581,24 @@ TEST_CASE("Mana before Life reports the applied share even when Mana limits the 
     CHECK(share(half) == Approx(50));
     CHECK(share(capped) == Approx(100));
 }
+
+static Defences magusOriginDefences(const char* magus, std::initializer_list<const char*> lines) {
+    nlohmann::json build = {{"character_level", 1}, {"skills", {{"main", "Scorch"},
+        {"active", {{{"name", "Scorch"}, {"level", 20}}}},
+        {"passive", {{{"name", magus}, {"level", 20}}}}}}};
+    build["items"] = {{{"slot", "Helmet"}, {"name", "Test Helmet"},
+                       {"lines", {"+50 Max Life", "+100 Max Energy Shield"}}}};
+    for (const char* line : lines) build["items"][0]["lines"].push_back(line);
+    return calculateDefences(loadBuild(gameData(), build));
+}
+
+TEST_CASE("Rock Magus Origin reduces hits and scales up to 50 percent") {
+    auto run = [](std::initializer_list<const char*> lines) {
+        return magusOriginDefences("Summon Rock Magus", lines).physicalEhp;
+    };
+    CHECK(run({}).maxHit == Approx(200 / (1 - 0.0805)));
+    CHECK(run({"+100% Origin of Spirit Magus Effect"}).maxHit == Approx(200 / (1 - 0.161)));
+    CHECK(run({"+1000% Origin of Spirit Magus Effect"}).maxHit == Approx(400));
+    CHECK(run({"+1000% Aura Effect"}).maxHit == Approx(200 / (1 - 0.0805)));
+    CHECK(run({"+1000% Origin of Spirit Magus Effect"}).dotEhp == Approx(200));
+}

@@ -23,10 +23,12 @@ struct Config {
     bool assumeMaxStacks = true;
     std::optional<EnemyRarity> enemyRarity;
     bool supremeBoss = false;
+    bool supremeShowdown = false;
 
     bool enemyIsBoss() const {
         return supremeBoss || enemyRarity == EnemyRarity::Boss || enemyRarity == EnemyRarity::LegendaryBoss;
     }
+    bool enemyHasControlImmunity() const { return supremeBoss || (supremeShowdown && enemyIsBoss()); }
 
     bool flag(const std::string& name) const;
     std::optional<double> var(const std::string& name) const;

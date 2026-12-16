@@ -34,6 +34,7 @@ void LoadContext::enemyConfig() {
             if (enemy.contains("rarity") && enemy["rarity"] == name) b.config.enemyRarity = rarity;
         }
         b.config.supremeBoss = enemy.contains("supreme_boss") && enemy["supreme_boss"] == true;
+        b.config.supremeShowdown = enemy.contains("supreme_showdown") && enemy["supreme_showdown"] == true;
     }
 }
 

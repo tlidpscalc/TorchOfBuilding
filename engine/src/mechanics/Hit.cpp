@@ -32,6 +32,9 @@ std::pair<double, double> trinityHit(const DamageByType& raw, const std::array<d
 }
 
 void CalcContext::enemySide() {
+    for (const char* speed : {"enemy movement speed", "enemy attack speed", "enemy cast speed"})
+        if (cfg.vars.contains(speed))
+            r.breakdown.add("Enemy control", std::format("{}: {:g}% of base", speed, *cfg.var(speed)));
     // Goddess of Knowledge's Dirge: "The base main attribute no longer additionally increases damage".
     // Chromatic Shot: Lightchaser's "+25% additional damage ratio granted by the supported skill's main attribute".
     mainStatPerPoint =

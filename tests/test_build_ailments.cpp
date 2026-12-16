@@ -1132,3 +1132,52 @@ TEST_CASE("Rare enemies and bosses count as Elite, with Legendary targets separa
     const auto plain = run("rare", false, false, 50.0);
     CHECK(ailmentDps(run("rare", false, true, 50.0), "wilt") == Approx(ailmentDps(plain, "wilt")));
 }
+
+TEST_CASE("Supreme targets reject Freeze and Knockback while keeping Frostbite damage", "[r271-control]") {
+    auto run = [](const char* rarity, bool supreme, bool showdown, bool freeze, bool knockback, int rating, bool boosted = false) {
+        auto build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Bolt";
+        build["skills"]["active"][0]["name"] = "Test Bolt";
+        build["config"]["enemy"] = {{"rarity", rarity}, {"supreme_boss", supreme}, {"supreme_showdown", showdown}};
+        build["config"]["flags"] = {"frostbitten"};
+        if (freeze) build["config"]["flags"].push_back("frozen");
+        if (knockback) build["config"]["flags"].push_back("knocked back");
+        build["config"]["vars"] = {{"enemy movement speed", 70.0}, {"enemy attack speed", boosted ? 120.0 : 60.0},
+                                   {"enemy cast speed", 80.0}};
+        build["extra_lines"] = {std::format("+{} to Max Frostbite Rating", rating - 10),
+                                "+10% additional damage against Frozen enemies",
+                                "+12% additional Cold Damage to an enemy for each type of Crowd Control Effect they are under"};
+        return calculateMainSkillDps(loadBuild(attackData(), build));
+    };
+    auto verify = [&](const char* rarity, bool supreme, bool showdown, bool immune, bool boosted = false) {
+        CAPTURE(rarity, supreme, showdown, boosted);
+        const auto requested = run(rarity, supreme, showdown, true, true, 101, boosted);
+        const auto freezeOnly = run(rarity, supreme, showdown, true, false, 101, boosted);
+        const auto knockbackOnly = run(rarity, supreme, showdown, false, true, 101, boosted);
+        const auto plain = run(rarity, supreme, showdown, false, false, 101, boosted);
+        const auto lowerRating = run(rarity, supreme, showdown, false, false, 51, boosted);
+        CHECK(requested.frostbiteRating == 101.0);
+        CHECK(lowerRating.frostbiteRating == 51.0);
+        CHECK(plain.hitDps / lowerRating.hitDps == Approx(2.01 / 1.51));
+        if (immune) {
+            CHECK(freezeOnly.hitDps == Approx(plain.hitDps));
+            CHECK(knockbackOnly.hitDps == Approx(plain.hitDps));
+            CHECK(requested.hitDps == Approx(plain.hitDps));
+        } else {
+            CHECK(freezeOnly.hitDps > plain.hitDps);
+            CHECK(knockbackOnly.hitDps > plain.hitDps);
+        }
+        const auto section = requested.breakdown.sections.find("Enemy control");
+        REQUIRE(section != requested.breakdown.sections.end());
+        CHECK(section->second == std::vector<std::string>{
+            immune ? "enemy movement speed: 100% of base" : "enemy movement speed: 70% of base",
+            boosted ? "enemy attack speed: 120% of base" :
+            immune ? "enemy attack speed: 100% of base" : "enemy attack speed: 60% of base",
+            immune ? "enemy cast speed: 100% of base" : "enemy cast speed: 80% of base"});
+    };
+    verify("boss", true, false, true);
+    verify("boss", false, true, true);
+    verify("legendary boss", false, false, false);
+    verify("rare", false, true, false);
+    verify("boss", true, false, true, true);
+}

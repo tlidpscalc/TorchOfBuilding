@@ -822,6 +822,19 @@ auto LoadContext::readEmpower(const nlohmann::json& card, int level, const std::
         // Fixate: "Casts the skill and Marks enemies within 10m" (a Mark source, owner: always up).
         else if (normalizeText(line).starts_with("casts the skill and marks enemies")) addLine(b, line, "Skill: " + name);
     }
+    // Selves has no level table. Its timing is on the summary, and its effects are loaded separately.
+    if (name == "Selves of All Realms") {
+        const auto description = arr(card, "description");
+        if (!description.empty())
+            for (const auto& l : description.front()) {
+                if (!l.is_string()) continue;
+                std::smatch m;
+                if (std::regex_search(l.get_ref<const std::string&>(), m, kLasts)) {
+                    buff.duration = std::stod(m[1].str());
+                    break;
+                }
+            }
+    }
     // Dark Gate: its "Lasts 3s" is only on the card's summary, "Casts this skill and gains Euphoria: ... Lasts 3s".
     if (buff.duration == 0.0)
         for (const auto& block : arr(card, "description"))
@@ -1217,7 +1230,8 @@ void LoadContext::activeSkillCards() {
         } else if (tags & bit(SkillTag::Empower)) {
             EmpowerBuff buff = readEmpower(*card, level, name, tags);
             handCastOf(buff, *card, supports);
-            if (!buff.lines.empty() && (byHand || !buff.handCast)) empowerBuffs.push_back(std::move(buff));
+            const bool selvesTiming = name == "Selves of All Realms" && s.value("enabled", true) && buff.duration > 0.0;
+            if ((!buff.lines.empty() || selvesTiming) && (byHand || !buff.handCast)) empowerBuffs.push_back(std::move(buff));
             b.installedEmpowers.push_back(name);
         } else if ((tags & bit(SkillTag::Warcry)) && name != b.main.name) {
             // A Warcry's buff: its stacks count the enemies it affects, the dummy's 5 plus "+N to the minimum number
@@ -1716,9 +1730,13 @@ void LoadContext::empowerUptime() {
             addLines(b, nlohmann::json::array({std::format("+{:g}% additional Empower Effect", buff.effectPerStack * stacks)}),
                      "Empower: " + buff.name, {.scope = buff.name});
         }
+        const bool selves = buff.name == "Selves of All Realms";
+        double durationIncrease = b.mods.sum(ModType::Increased, {"SkillEffectDuration"}, ctx);
+        if (selves && b.mods.flag("SelvesDoubleDurationIncreases", ctx))
+            for (const auto& contribution : b.mods.contributions(ModType::Increased, {"SkillEffectDuration"}, ctx))
+                durationIncrease += std::max(0.0, contribution.value);
         double duration = (buff.duration + buff.durationAtMax) *
-                          (1.0 + b.mods.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) / 100.0) *
-                          b.mods.more({"SkillEffectDuration"}, ctx);
+                          (1.0 + durationIncrease / 100.0) * b.mods.more({"SkillEffectDuration"}, ctx);
         // "+1% additional duration for the current Warcry for each enemy affected by Warcry" (owner, 2026-11-01): the
         // enemies it affects as SkillDps counts them (an Elite dummy is 5, plus the minimum), or the Config's.
         if (buff.warcry)
@@ -1735,8 +1753,13 @@ void LoadContext::empowerUptime() {
              (buff.warcry ? b.mods.sum(ModType::Increased, {"WarcryCooldownRecoverySpeed"}, ctx) / 100.0 : 0.0)) *
             b.mods.more({"CooldownRecoverySpeed"}, ctx);
         double uptime = 1.0;
-        const double cycle = std::max(
-            recovery > 0.0 ? limitCooldown(buff.cooldown / recovery, buff.cooldownFloor, buff.cooldownCeiling) : 0.0, buff.minInterval);
+        const bool reverse = selves && b.mods.flag("SelvesReverseRecovery", ctx);
+        double cooldown = 0.0;
+        if (recovery > 0.0) {
+            cooldown = reverse ? buff.cooldown * recovery : buff.cooldown / recovery;
+            cooldown = limitCooldown(cooldown, buff.cooldownFloor, buff.cooldownCeiling);
+        }
+        const double cycle = std::max(cooldown, buff.minInterval);
         if (duration > 0.0 && cycle > 0.0) uptime = std::clamp(duration / cycle, 0.0, 1.0);
         // Track with the dummy not Locked On (owner, 2026-12-07): never cast.
         if (buff.medium == "Activation Medium: Track" && !b.config.flag("enemy locked on")) uptime = 0.0;

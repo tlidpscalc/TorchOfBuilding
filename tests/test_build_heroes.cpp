@@ -2002,6 +2002,36 @@ TEST_CASE("The Ultimate One allows only the main skill to Tangle or Spell Burst"
     CHECK(calculateMainSkillDps(loadBuild(gameData(), build)).tangles == Approx(2.0));
 }
 
+TEST_CASE("I Am the Measure of All Time changes only Selves of All Realms timing") {
+    nlohmann::json build = {
+        {"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}},
+                    {{"name", "Selves of All Realms"}}, {{"name", "Aim"}}}}}},
+        {"extra_lines", {"+20% Skill Effect Duration", "+10% Cooldown Recovery Speed",
+                         "+10% additional Cooldown Recovery Speed"}},
+        {"traits", {{"tree", "The_Ultimate_One"}, {"nodes", {{{"name", "I Am the Ultimate One"}, {"level", 1}}}}}}
+    };
+    auto timing = [](const BuildState& state, const char* name) {
+        const auto buff = std::ranges::find(state.buffUptimes, name, &BuildState::BuffUptime::name);
+        REQUIRE(buff != state.buffUptimes.end());
+        return *buff;
+    };
+
+    const BuildState normal = loadBuild(gameData(), build);
+    build["traits"]["nodes"].push_back({{"name", "I Am the Measure of All Time"}, {"level", 1}});
+    const BuildState reversed = loadBuild(gameData(), build);
+    const auto selves = timing(reversed, "Selves of All Realms");
+    CHECK(selves.duration == Approx(7.0 * 1.4));
+    CHECK(selves.cooldown == Approx(16.0 * 1.1 * 1.1));
+    CHECK(selves.uptime == Approx(selves.duration / selves.cooldown));
+    CHECK(timing(normal, "Selves of All Realms").duration == Approx(7.0 * 1.2));
+    CHECK(timing(normal, "Selves of All Realms").cooldown == Approx(16.0 / (1.1 * 1.1)));
+    CHECK(timing(reversed, "Aim").duration == Approx(timing(normal, "Aim").duration));
+    CHECK(timing(reversed, "Aim").cooldown == Approx(timing(normal, "Aim").cooldown));
+
+    build["extra_lines"].push_back("+100% Cooldown Recovery Speed");
+    CHECK(timing(loadBuild(gameData(), build), "Selves of All Realms").cooldown == Approx(24.0));
+}
+
 // Youga, The Ultimate One's Stasis Vault branch (owner, 2026-11-10): while Stasis Vault is up, a Clockwork Core skill's
 // Projectiles Recall once at its edge (+1 a Jump with I Will Hunt You Down) and hit the dummy again on the way back.
 TEST_CASE("Stasis Vault: Recalled Projectiles hit again; Recall count, Penetration bonus, Cast Speed and Centralization") {

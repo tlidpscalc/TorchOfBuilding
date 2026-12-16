@@ -130,17 +130,21 @@ TEST_CASE("Activation Medium: Spell Burst casts the curse on each Spell Burst; D
 }
 
 TEST_CASE("Activation Medium: Resonance casts each time the skill on Resonance Activation is used") {
-    // Owner, 2026-11-22. Aim on Resonance Activation is cast on its cycle; Biting Cold follows it.
+    // Aim and the fixture's Selves of All Realms both activate Resonance on their own cycles.
     nlohmann::json build = youga3();
     slotSupport(build, "Preparation", "Activation Medium: Resonance");
     for (auto& s : build["skills"]["active"])
         if (s.is_object() && s.value("name", "") == "Aim") s["supports"][0] = {{"name", "Activation Medium: Resonance Activation"}};
     const BuildState b = loadBuild(gameData(), build);
-    const auto selves = std::ranges::find(b.buffUptimes, std::string("Aim"), &BuildState::BuffUptime::name);
+    const auto aim = std::ranges::find(b.buffUptimes, "Aim", &BuildState::BuffUptime::name);
+    const auto selves = std::ranges::find(b.buffUptimes, "Selves of All Realms", &BuildState::BuffUptime::name);
+    REQUIRE(aim != b.buffUptimes.end());
     REQUIRE(selves != b.buffUptimes.end());
+    REQUIRE(aim->cooldown > 0.0);
     REQUIRE(selves->cooldown > 0.0);
     const SkillDpsResult r = calculateMainSkillDps(b);
-    const std::string want = std::format("Activation Medium: Resonance, {:.2f} events/s", 1.0 / selves->cooldown);
+    const std::string want = std::format("Activation Medium: Resonance, {:.2f} events/s",
+                                         1.0 / aim->cooldown + 1.0 / selves->cooldown);
     CHECK(std::ranges::any_of(r.breakdown.sections.at("Buffs"), [&](const std::string& l) { return l.find(want) != std::string::npos; }));
 }
 

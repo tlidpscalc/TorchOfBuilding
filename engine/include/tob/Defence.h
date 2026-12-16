@@ -3,6 +3,7 @@
 #include "tob/Build.h"
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tob {
@@ -48,6 +49,10 @@ struct Defences {
     double sealedLife = 0.0;
     double unsealedMana = 0.0;
     double unsealedLife = 0.0;
+
+    double missingPoolsRestoreOnBlock = 0.0;
+    // Life and Energy Shield restored, given the deficits at a resolved Block event.
+    std::pair<double, double> restorationOnBlock(double lifeHeadroom, double shieldHeadroom) const;
 
     double armor = 0.0;
     double armorReduction = 0.0;              // against Physical hits, 0-0.8

@@ -3400,7 +3400,7 @@
 {"in":"Replaces the Main Skill with Lv. 20 True Flame Immolation","mods":[{"group":"true flame immolation","stat":"ReplaceMainSkill","type":"Base","value":20.0}],"ok":true}
 {"in":"Replaces the Main Skill with Lv. 23 True Flame Immolation","mods":[{"group":"true flame immolation","stat":"ReplaceMainSkill","type":"Base","value":23.0}],"ok":true}
 {"in":"Restoration Skills: +20% Restoration Effect","inert":true,"ok":true}
-{"in":"Restores 1% Missing Life and Energy Shield when Blocking(Max Active Divinity: 1)","inert":true,"ok":true}
+{"in":"Restores 1% Missing Life and Energy Shield when Blocking(Max Active Divinity: 1)","mods":[{"stat":"MissingPoolsRestoreOnBlock","type":"Base","value":1.0}],"ok":true}
 {"in":"Restores 292 Mana in 2 s","inert":true,"ok":true}
 {"in":"Restores 3% of Life on defeat(Max Active Divinity: 1)","inert":true,"ok":true}
 {"in":"Restores 385 Mana in 2 s","inert":true,"ok":true}

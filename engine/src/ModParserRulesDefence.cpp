@@ -19,6 +19,12 @@
 namespace tob::parser {
 
 void addDefenceRules(std::vector<Rule>& r) {
+    // Sentinel's missing-pool restoration applies to the pools left by a resolved block.
+    r.push_back(Rule{re(std::string("^restores ") + kNum + "% missing life and energy shield when blocking$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MissingPoolsRestoreOnBlock", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // --- Defences ------------------------------------------------------------------------------
     // A gear slot's Defense (Dual Kismet: Heartless, Headless): "+30% additional Helmet, Glove, and Boot Defense",
     // "-50% Helmet Defense", "+100% Chest Armor Defense". One mod for each slot named (LoadContext::gearSlotDefence).

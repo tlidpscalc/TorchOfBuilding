@@ -20,6 +20,16 @@ namespace tob::parser {
 
 void addDefenceRules(std::vector<Rule>& r) {
     // --- Defences ------------------------------------------------------------------------------
+    r.push_back(Rule{re(R"(^([+-]?)\(?(?:[\d.]+–)?([\d.]+)\)?% mana regeneration speed$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ManaRegenSpeed", ModType::Increased, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^(?:regenerates |\+)\(?(?:[\d.]+–)?([\d.]+)\)? (?:mana per second|mana regeneration per second)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ManaRegenFlat", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // A gear slot's Defense (Dual Kismet: Heartless, Headless): "+30% additional Helmet, Glove, and Boot Defense",
     // "-50% Helmet Defense", "+100% Chest Armor Defense". One mod for each slot named (LoadContext::gearSlotDefence).
     r.push_back(Rule{re(std::string("^") + kNum +

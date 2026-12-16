@@ -29,6 +29,37 @@ TOB_NOINLINE void CalcContext::spellSheetRanges() {
     }
 }
 
+void CalcContext::manaRecoverySheet(SkillDpsResult& out) {
+    if (flagSet("MysticMercurySource")) return;   // Unsullied Blade only restores Mana through Realm of Mercury.
+    // Base flat Mana regeneration: the in-game Mana help.
+    const double speed = std::max(0.0, 1.0 + db.sum(ModType::Increased, {"ManaRegenSpeed"}, character) / 100.0);
+    const double flat = (7.0 + db.sum(ModType::Base, {"ManaRegenFlat"}, character)) * speed;
+    out.sheet.push_back({"Mana", "Flat Mana Regeneration per Second", std::format("{:.6g}", flat), {}});
+    const double percent = (1.75 + db.sum(ModType::Base, {"ManaRegenPct"}, character)) * speed;
+    out.sheet.push_back({"Mana", "Mana Regeneration % per Second", std::format("{:.6g}%", percent), {}});
+    // A cap from the event rate and each source's interval. For compound skills the Config can supply eligible player events.
+    const bool direct = !s.neverByHand && !sentry && !channelled &&
+                        !(s.tags & (bit(SkillTag::Summon) | bit(SkillTag::Minion)));
+    const bool spellSkill = (s.tags & bit(SkillTag::Spell)) != 0;
+    double restoreFlat = 0.0, restorePct = 0.0;
+    for (const Mod& m : db.mods()) {
+        const bool onHit = m.stat == "ManaRestoreOnHit", onUse = m.stat == "ManaRestoreOnUse";
+        if (!onHit && !onUse && m.stat != "ManaRestoreOnSpellUsePct") continue;
+        if (!db.applies(m, character) || (!onHit && !onUse && !spellSkill)) continue;
+        const double uses = direct ? std::max(0.0, out.castsPerSecond - triggeredMainCasts(false)) : 0.0;
+        const double hits = direct && out.averageHit > 0.0 ? out.castsPerSecond * out.hitsPerCast : 0.0;
+        const double rate = onHit ? cfg.varOr("eligible mana restoration hits per second", hits)
+                                  : cfg.varOr("eligible mana restoration uses per second", uses);
+        const double interval = std::stod(m.group);
+        const double amount = db.effectiveValue(m, character) * std::clamp(rate, 0.0, 1.0 / interval);
+        (onHit || onUse ? restoreFlat : restorePct) += amount;
+    }
+    if (restoreFlat > 0.0)
+        out.sheet.push_back({"Mana", "Potential Mana Restoration per Second", std::format("{:.6g}", restoreFlat), {}});
+    if (restorePct > 0.0)
+        out.sheet.push_back({"Mana", "Potential Mana Restoration % per Second", std::format("{:.6g}%", restorePct), {}});
+}
+
 // --- Character sheet: the totals the in-game sheet shows, each with every source behind it -------------
 // Filled from the same sums the DPS uses (with the engine's buffs and debuffs), for the main skill. Called at
 // both exits, once crit and speed are known.

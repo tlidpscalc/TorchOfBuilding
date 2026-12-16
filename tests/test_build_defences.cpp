@@ -559,3 +559,73 @@ TEST_CASE("God of Might's Dirge and Silent Avowal: Max Life and Defense, Block R
     CHECK(with({block, avowal, avowal}).blockRatio == Approx(plain.blockRatio + 20.0));
     CHECK(with({block, avowal, avowal, "+60% Block Ratio"}).blockRatio == Approx(80.0));   // the limit is raised from 60%
 }
+
+namespace {
+double manaRow(const SkillDpsResult& r, const char* name) {
+    const SheetStat* row = sheetRow(r, name);
+    return row ? std::stod(row->value) : 0.0;
+}
+} // namespace
+
+TEST_CASE("Mana regen adds flat shield and belt sources") {
+    const auto plain = withLines({});
+    const auto geared = withLines({"Regenerates 205 Mana per second", "Regenerates 6 Mana per second"});
+    REQUIRE(geared.dps > 0.0);
+    CHECK(geared.dps == Approx(plain.dps));
+    CHECK(manaRow(plain, "Flat Mana Regeneration per Second") == Approx(7.0));
+    CHECK(manaRow(geared, "Flat Mana Regeneration per Second") == Approx(218.0));
+}
+
+TEST_CASE("Mana restoration caps each on-hit and on-use source at its interval") {
+    const auto run = [](const char* skill, double hits, double uses) {
+        return skillWith(skill, {"Restores 6 Mana on hit. Interval: 0.1s",
+                                 "Restores 12 Mana when using skills. Interval: 0.2 s",
+                                 "Restores 2% Mana when casting a Spell Skill. Interval: 0.2 s"},
+                         {{"eligible mana restoration hits per second", hits},
+                          {"eligible mana restoration uses per second", uses}});
+    };
+    CHECK(manaRow(run("Test Bolt", 18, 8), "Potential Mana Restoration per Second") == Approx(120.0));
+    CHECK(manaRow(run("Test Bolt", 2, 1), "Potential Mana Restoration per Second") == Approx(24.0));
+    CHECK(manaRow(run("Test Bolt", 2, 1), "Potential Mana Restoration % per Second") == Approx(2.0));
+    CHECK(manaRow(run("Test Bolt", 0, 0), "Potential Mana Restoration per Second") == 0.0);
+    CHECK(manaRow(run("Test Strike", 12, 6), "Potential Mana Restoration % per Second") == 0.0);
+}
+
+TEST_CASE("Focus Blessing enables its Mana percentage regeneration") {
+    const auto run = [](double stacks) {
+        return skillWith("Test Bolt",
+                         {"Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)"},
+                         {{"focus blessing", stacks}});
+    };
+    CHECK(manaRow(run(0), "Mana Regeneration % per Second") == Approx(1.75));
+    CHECK(manaRow(run(1), "Mana Regeneration % per Second") == Approx(2.15));
+    CHECK(manaRow(run(3), "Mana Regeneration % per Second") == Approx(2.15));
+    CHECK(manaRow(run(3), "Flat Mana Regeneration per Second") == Approx(7.0));
+}
+
+TEST_CASE("Mana regeneration speed adds its bonuses and scales both regen rates") {
+    const auto r = skillWith("Test Bolt", {"Regenerates 205 Mana per second", "+50% Mana Regeneration Speed",
+                                          "+20% Mana Regeneration Speed",
+                                          "Restores 6 Mana on hit. Interval: 0.1s"},
+                             {{"eligible mana restoration hits per second", 1}});
+    CHECK(manaRow(r, "Flat Mana Regeneration per Second") == Approx(360.4));
+    CHECK(manaRow(r, "Mana Regeneration % per Second") == Approx(2.975));
+    CHECK(manaRow(r, "Potential Mana Restoration per Second") == Approx(6.0));
+}
+
+TEST_CASE("Compensatory Life scales Mana regen with the last four seconds of spend up to its cap") {
+    const auto run = [](double spend) {
+        return skillWith("Test Bolt", {"Regenerates 205 Mana per second", "+50% Mana Regeneration Speed",
+                                      "+4% Mana Regeneration Speed for every 100 Mana consumed recently, up to 360%"},
+                         {{"mana consumed recently", spend}});
+    };
+    CHECK(run(500).manaConsumedPerSecond == Approx(125.0));
+    CHECK(manaRow(run(0), "Flat Mana Regeneration per Second") == Approx(318.0));
+    CHECK(manaRow(run(500), "Flat Mana Regeneration per Second") == Approx(360.4));
+    CHECK(manaRow(run(10000), "Flat Mana Regeneration per Second") == Approx(1081.2));
+    const auto cast = skillWith("Test Bolt", {"The skill cost is fixed at 25",
+                                             "+4% Mana Regeneration Speed for every 100 Mana consumed recently, up to 360%"},
+                                {{"useRate per second", 2}});
+    CHECK(cast.manaConsumedPerSecond == Approx(50.0));
+    CHECK(manaRow(cast, "Flat Mana Regeneration per Second") == Approx(7.56));
+}

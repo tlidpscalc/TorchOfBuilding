@@ -149,7 +149,8 @@ std::pair<LifeSwing, LifeSwing> lifeCycle(const Defences& d, const LifeLoad& a, 
 // (`fps` a second). `a` lasts `secondsA`, then `b` `secondsB`, over and over; a part of 0 s is skipped.
 // `firstA`: the first `a`'s length (Rage starts at 90, so the first build-up is short).
 std::vector<double> lifeTimeline(const Defences& d, const LifeLoad& a, double secondsA, const LifeLoad& b, double secondsB,
-                                 double seconds, int fps, double firstA);
+                                 double seconds, int fps, double firstA,
+                                 const std::vector<SkillDpsResult::LifeTonic>& tonics);
 SkillDpsResult calculateMainOnly(const BuildState& build);
 SkillDpsResult calculateWithCastShares(const BuildState& build);
 void blendShares(SkillDpsResult& r, const std::vector<std::pair<double, SkillDpsResult>>& parts);
@@ -163,7 +164,6 @@ std::pair<double, double> trinityHit(const DamageByType& raw, const std::array<d
                                      const std::array<double, kDamageTypeCount>& typeCrit, double mult);   // Hit.cpp
 double nourishedShare(double usesPerSecond, double interval, int gain, int maxStacks, double loss, double perStack, double* averageStacks = nullptr);   // Magi.cpp
 double demolisherShare(double restore, double cycle, bool checkAtRelease, double gainEvery = 0.0);   // Sentries.cpp
-std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& breakdown);   // Elixirs.cpp
 
 inline constexpr auto characterOnly = [](const Mod& m) { return m.skillScope.empty(); };
 

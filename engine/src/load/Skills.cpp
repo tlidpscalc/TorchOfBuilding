@@ -1383,6 +1383,7 @@ void LoadContext::elixirSkills() {
             if (m.stat == "SpecialScentBottleSlot") specialSlot = static_cast<int>(m.value);
         }
         static const std::regex kLasts(R"(^lasts(?: for)? \+?(\d+(?:\.\d+)?) ?s$)");
+        static const std::regex kLifeTonic(R"(^restores (\d+(?:\.\d+)?)% max life within (\d+(?:\.\d+)?) ?s$)");
         static const std::regex kSpore(
             R"(^\+?(\d+(?:\.\d+)?)% additional damage taken by enemies within [\d.]+ ?m when casting this skill\. stacks up to (\d+) times?\. lasts for (\d+(?:\.\d+)?) ?s$)");
         static const std::regex kHusk(R"(^this skill gains (\d+(?:\.\d+)?) charging progress on critical strike\. interval: (\d+(?:\.\d+)?) ?s.*$)");
@@ -1424,7 +1425,10 @@ void LoadContext::elixirSkills() {
             for (const auto& l : levelText(*card, skillLevel(b, e.tags, entry.value("level", kBaseSkillLevel)))) {
                 const std::string line = normalizeText(l.get<std::string>());
                 std::smatch m;
-                if (line == "casts this skill and gains an elixir effect:") inEffect = true;
+                if (card->value("slug", "") == "Life_Tonic" && std::regex_match(line, m, kLifeTonic)) {
+                    e.lifeRestoration = std::stod(m[1].str());
+                    e.duration = std::stod(m[2].str());
+                } else if (line == "casts this skill and gains an elixir effect:") inEffect = true;
                 else if (std::regex_match(line, m, kLasts)) {
                     e.duration = std::stod(m[1].str());
                     inEffect = false;

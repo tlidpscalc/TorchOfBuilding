@@ -385,6 +385,10 @@ struct SkillDpsResult {
     std::vector<DpsFactor> factors; // every multiplier on the hit, for breakdowns and tests
     Breakdown breakdown;
     Defences defences;   // Max Life, Mana, Energy Shield and seals (not shown in the app yet)
+    struct LifeTonic {
+        double every, duration, percent;  // seconds between casts, seconds per effect, % Max Life per effect
+    };
+    std::vector<LifeTonic> lifeTonics;
 };
 
 // Rehan's Berserk cycle, part by part (calculateMainSkillDps), for the Dummy simulator (tob/Dummy.h): the build-up's

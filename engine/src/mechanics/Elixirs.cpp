@@ -15,9 +15,10 @@ namespace tob::calc {
 // interval; "the bonus applied to Max Life or Max Mana" is the larger of their Increased bonuses; the "Skill Effect Bonus
 // applied to Elixir Skills" shared with the prepared Curse is the Scent Bottle Elixir's whole multiplier above 1, as
 // Increased Curse Effect, while that Elixir is up.
-std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& breakdown) {
+static std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, SkillDpsResult& result) {
     std::vector<Mod> out;
     if (build.elixirs.empty()) return out;
+    Breakdown& breakdown = result.breakdown;
     const ModDB& db = build.mods;
     const EvalContext character{0, 0, &cfg, "", nullptr};
     double totalCasts = 0.0, bottleScale = 1.0, bottleUptime = 0.0, downtime = 1.0;
@@ -67,9 +68,12 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
     for (std::size_t i = 0; i < build.elixirs.size(); ++i) {
         const auto& e = build.elixirs[i];
         const EvalContext ectx{e.tags, 0, &cfg, e.name, nullptr};
-        const double duration = e.duration *
-                                (1.0 + db.sum(ModType::Increased, {"SkillEffectDuration", "ElixirDuration"}, ectx) / 100.0) *
-                                db.more({"SkillEffectDuration", "ElixirDuration"}, ectx);
+        // Restoration ignores ordinary Skill Effect Duration.
+        const std::initializer_list<std::string_view> restorationDuration{"ElixirDuration"};
+        const std::initializer_list<std::string_view> elixirDuration{"SkillEffectDuration", "ElixirDuration"};
+        const auto durationStats = e.lifeRestoration > 0.0 ? restorationDuration : elixirDuration;
+        const double duration = e.duration * (1.0 + db.sum(ModType::Increased, durationStats, ectx) / 100.0) *
+                                db.more(durationStats, ectx);
         const double uptime = std::min(1.0, casts[i] * duration);
         double increased = 0.0, more = 1.0;
         for (const Mod& m : db.mods()) {
@@ -91,6 +95,8 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
             else if (m.type == ModType::Additional) more *= 1.0 + v / 100.0;
         }
         const double scale = (1.0 + increased / 100.0) * more;
+        if (e.lifeRestoration > 0.0 && casts[i] > 0.0 && duration > 0.0 && scale > 0.0)
+            result.lifeTonics.push_back({1.0 / casts[i], duration, e.lifeRestoration * scale});
         breakdown.add("Buffs", std::format("{}: {:.2f} casts/s, lasts {:.2f} s, up {:.0f}% of the time, Elixir Skill Effect "
                                            "+{:.1f}% x{:.3f} additional = x{:.3f}{}", e.name, casts[i], duration,
                                            uptime * 100.0, increased, more, scale, e.scentBottle ? " (Basic Scent Bottle)" : e.specialBottle ? " (Special Scent Bottle)" : ""));
@@ -161,7 +167,7 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
 }
 
 void CalcContext::applyElixirs() {
-    elixirs = elixirEffects(build, cfg, r.breakdown);
+    elixirs = elixirEffects(build, cfg, r);
     for (const Mod& m : elixirs) db.add(m);
 }
 

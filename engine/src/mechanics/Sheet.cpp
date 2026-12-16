@@ -507,6 +507,12 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
         auto& row = w.add(group, "Missing Life and Energy Shield restored on block", SheetRows::pct(d.missingPoolsRestoreOnBlock));
         w.sources(row, db, ModType::Base, {"MissingPoolsRestoreOnBlock"}, dc, true);
     }
+    if (d.movementBarrierEvery > 0.0) {
+        auto& row = w.add(group, "Barrier Shield granted by movement", num(d.movementBarrierShield));
+        row.sources.push_back({"Distance per grant", std::format("{:g} m", d.movementBarrierEvery)});
+        w.sources(row, db, ModType::Increased, {"BarrierShield"}, dc, true);
+        w.sources(row, db, ModType::Additional, {"BarrierShield"}, dc, true);
+    }
     if (readsBlock) {
         w.bonus(group, "Attack Block Chance", db, ModType::Base, {"AttackBlock"}, ctx);
         w.bonus(group, "Spell Block Chance", db, ModType::Base, {"SpellBlock"}, ctx);

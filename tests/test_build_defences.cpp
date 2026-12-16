@@ -494,6 +494,30 @@ TEST_CASE("Defences: restore the two missing pools at a Block event") {
     CHECK(slate.restorationOnBlock(0.0, 0.0).second == 0.0);
 }
 
+TEST_CASE("Recovery residual: movement ring grants a scaled Barrier", "[recovery-residual]") {
+    const auto plain = withLines({"+1000 Max Energy Shield", "+25% Barrier Shield"});
+    const auto ring = withLines({"+1000 Max Energy Shield", "100% chance to gain a Barrier for every 5 m you move",
+                                 "+25% Barrier Shield"});
+    CHECK_FALSE(sheetRow(plain, "Barrier Shield granted by movement"));
+    const auto* capacity = sheetRow(ring, "Barrier Shield granted by movement");
+    REQUIRE(capacity);
+    CHECK(std::stod(capacity->value) == Approx(std::round((1337.0 + 1000.0) * 0.20 * 1.25)));
+}
+
+TEST_CASE("Defences: movement Barrier thresholds, capacity and active Barrier") {
+    const auto ring = skillWith("Test Strike", {"+1000 Max Energy Shield",
+                                               "100% chance to gain a Barrier for every 5 m you move",
+                                               "+25% Barrier Shield"}).defences;
+    const double capacity = (1337.0 + 1000.0) * 0.20 * 1.25;
+    CHECK(ring.barrierOnMovement(0.0, 4.99, false) == 0.0);
+    CHECK(ring.barrierOnMovement(4.99, 5.0, false) == Approx(capacity));
+    CHECK(ring.barrierOnMovement(5.0, 9.99, false) == 0.0);
+    CHECK(ring.barrierOnMovement(9.99, 10.0, true) == 0.0);
+    const auto kinetic = withLines({"+1000 Max Energy Shield", "100% chance to gain a Barrier for every 5 m you move",
+                                    "Refreshes Barrier when gaining Barrier", "-40% additional Barrier Shield"}).defences;
+    CHECK(kinetic.barrierOnMovement(9.99, 10.0, true) == Approx((1337.0 + 1000.0) * 0.20 * 0.60));
+}
+
 TEST_CASE("Sheet: the Defense rows a line in use reads (2026-12-06)") {
     // None without a line that reads them.
     const SkillDpsResult plain = skillWith("Test Spark", {"+40% Lightning Resistance", "+1000 Evasion", "+100 Max Mana"});

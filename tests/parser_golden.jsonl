@@ -956,7 +956,7 @@
 {"in":"+248 Max Life","mods":[{"stat":"MaxLife","type":"Base","value":248.0}],"ok":true}
 {"in":"+25 Affliction Per Second if the supported skill has dealt damage recently","mods":[{"stat":"AfflictionPerSecond","type":"Base","value":25.0}],"ok":true}
 {"in":"+25% Attack Block Chance","mods":[{"stat":"AttackBlock","type":"Base","value":25.0}],"ok":true}
-{"in":"+25% Barrier Shield","inert":true,"ok":true}
+{"in":"+25% Barrier Shield","mods":[{"stat":"BarrierShield","type":"Increased","value":25.0}],"ok":true}
 {"in":"+25% Cast Speed","mods":[{"stat":"CastSpeed","type":"Increased","value":25.0}],"ok":true}
 {"in":"+25% Cold Resistance","mods":[{"stat":"ColdResistance","type":"Base","value":25.0}],"ok":true}
 {"in":"+25% Cooldown Recovery Speed","mods":[{"stat":"CooldownRecoverySpeed","type":"Increased","value":25.0}],"ok":true}
@@ -2244,7 +2244,7 @@
 {"in":"100% chance to gain Agility Blessing on Critical Strike","mods":[{"group":"crit|0|1","stat":"AgilityBlessingSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"100% chance to gain Agility Blessing on Critical Strike(Max Active Divinity: 1)","mods":[{"group":"crit|0|1","stat":"AgilityBlessingSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"100% chance to gain Blur per 5 m you move","mods":[{"conditions":[{"atLeast":0.0,"flag":"moved recently","negate":false,"var":""}],"stat":"BlurSource","type":"Flag","value":1.0}],"ok":true}
-{"in":"100% chance to gain a Barrier for every 5 m you move","inert":true,"ok":true}
+{"in":"100% chance to gain a Barrier for every 5 m you move","mods":[{"stat":"MovementBarrierEvery5m","type":"Flag","value":1.0}],"ok":true}
 {"in":"100% chance to spread Ignite to Nearby enemies upon inflicting Ignite","inert":true,"ok":true}
 {"in":"100% of Critical Strike Rating and Critical Strike Damage are also applied to Minions","mods":[{"stat":"MinionCritShare","type":"Base","value":100.0}],"ok":true}
 {"in":"100% of bonuses to Cooldown Recovery Speed or Skill Effect Duration also apply to Clockwork Core's additional damage, up to 36%","mods":[{"per":{"exact":false,"limit":36.0,"multiplies":false,"per":1.0,"var":"cooldown recovery speed + skill effect duration"},"requiredTags":8796093022208,"stat":"Damage","type":"Additional","value":1.0}],"ok":true}

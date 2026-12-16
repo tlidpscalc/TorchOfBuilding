@@ -2171,16 +2171,16 @@
 {"in":"-65% additional Sealed Mana Compensation for the supported skill","mods":[{"stat":"SealedManaCompensation","type":"Additional","value":-65.0}],"ok":true,"supportScoped":true}
 {"in":"-65.25% additional Sealed Mana Compensation for the supported skill","mods":[{"stat":"SealedManaCompensation","type":"Additional","value":-65.25}],"ok":true,"supportScoped":true}
 {"in":"-7% additional Elixir Skill Effect","mods":[{"stat":"ElixirEffect","type":"Additional","value":-7.0}],"ok":true}
-{"in":"-7% additional Hit Damage taken, up to -50% additional damage","inert":true,"ok":true}
-{"in":"-7.15% additional Hit Damage taken, up to -50% additional damage","inert":true,"ok":true}
-{"in":"-7.45% additional Hit Damage taken, up to -50% additional damage","inert":true,"ok":true}
-{"in":"-7.75% additional Hit Damage taken, up to -50% additional damage","inert":true,"ok":true}
+{"effectStat":"OriginEffect","in":"-7% additional Hit Damage taken, up to -50% additional damage","mods":[{"stat":"OriginHitMitigation","type":"Base","value":7.0}],"ok":true}
+{"effectStat":"OriginEffect","in":"-7.15% additional Hit Damage taken, up to -50% additional damage","mods":[{"stat":"OriginHitMitigation","type":"Base","value":7.15}],"ok":true}
+{"effectStat":"OriginEffect","in":"-7.45% additional Hit Damage taken, up to -50% additional damage","mods":[{"stat":"OriginHitMitigation","type":"Base","value":7.45}],"ok":true}
+{"effectStat":"OriginEffect","in":"-7.75% additional Hit Damage taken, up to -50% additional damage","mods":[{"stat":"OriginHitMitigation","type":"Base","value":7.75}],"ok":true}
 {"in":"-75% Cast Speed","mods":[{"stat":"CastSpeed","type":"Increased","value":-75.0}],"ok":true}
 {"in":"-8% All Resistance when the enemy has max Affliction","mods":[{"stat":"MaxAfflictionResistanceCut","type":"Base","value":8.0}],"ok":true}
 {"in":"-8% Defense","mods":[{"stat":"Armor","type":"Increased","value":-8.0},{"stat":"Evasion","type":"Increased","value":-8.0},{"stat":"MaxEnergyShield","type":"Increased","value":-8.0}],"ok":true}
 {"in":"-8% additional damage taken when Pure Heart is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"pure heart is active","negate":false,"var":""}],"stat":"IncomingDamage","type":"Additional","value":-8.0}],"ok":true}
-{"in":"-8.05% additional Hit Damage taken, up to -50% additional damage","inert":true,"ok":true}
-{"in":"-8.85% additional Damage Over Time taken, up to -50% additional damage","inert":true,"ok":true}
+{"effectStat":"OriginEffect","in":"-8.05% additional Hit Damage taken, up to -50% additional damage","mods":[{"stat":"OriginHitMitigation","type":"Base","value":8.05}],"ok":true}
+{"effectStat":"OriginEffect","in":"-8.85% additional Damage Over Time taken, up to -50% additional damage","mods":[{"stat":"OriginDotMitigation","type":"Base","value":8.85}],"ok":true}
 {"in":"-80% Demolisher Charge Restoration Speed","mods":[{"stat":"DemolisherRestorationSpeed","type":"Increased","value":-80.0}],"ok":true}
 {"in":"-80% additional damage for manually used Main Skills while Incisive is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"skill triggered","negate":true,"var":""}],"per":{"exact":true,"multiplies":false,"per":1.0,"var":"incisive uptime"},"requiredTags":70368744177664,"stat":"Damage","type":"Additional","value":-80.0}],"ok":true}
 {"in":"-80% additional damage for non-Burst skills","mods":[{"conditions":[{"atLeast":0.0,"flag":"burst skill","negate":true,"var":""}],"stat":"Damage","type":"Additional","value":-80.0}],"ok":true}
@@ -2189,7 +2189,7 @@
 {"in":"-9% additional Physical Damage taken","mods":[{"damageTypes":1,"stat":"IncomingDamage","type":"Additional","value":-9.0}],"ok":true}
 {"in":"-9% additional damage for the supported skill","mods":[{"stat":"Damage","type":"Additional","value":-9.0}],"ok":true,"supportScoped":true}
 {"in":"-9% additional damage taken when any Minion exists (up to -60% additional damage)","inert":true,"ok":true}
-{"in":"-9.15% additional Damage Over Time taken, up to -50% additional damage","inert":true,"ok":true}
+{"effectStat":"OriginEffect","in":"-9.15% additional Damage Over Time taken, up to -50% additional damage","mods":[{"stat":"OriginDotMitigation","type":"Base","value":9.15}],"ok":true}
 {"in":"-90 Max Command","mods":[{"stat":"MaxCommand","type":"Base","value":-90.0}],"ok":true}
 {"in":"-90% additional Sweep Slash Damage; +160% additional Steep Strike Damage","mods":[{"stat":"SweepSlashDamage","type":"Additional","value":-90.0},{"stat":"SteepStrikeDamage","type":"Additional","value":160.0}],"ok":true}
 {"in":"-90% additional damage taken by Minions","inert":true,"ok":true}

@@ -479,6 +479,18 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         result.ok = true;
         return true;
     }
+    // Rock and Erosion Magus Origin mitigation scales with Origin Effect, including in a passive slot.
+    static const Re kOriginMitigation =
+        re(R"(^-([\d.]+)% additional (hit damage|damage over time) taken, up to -50% additional damage$)");
+    if (std::smatch m; rxMatch(s, m, kOriginMitigation)) {
+        Mod mod = make(m[2].str() == "hit damage" ? "OriginHitMitigation" : "OriginDotMitigation",
+                       ModType::Base, std::stod(m[1].str()));
+        mod.source = source;
+        result.mods.push_back(std::move(mod));
+        result.effectStat = "OriginEffect";
+        result.ok = true;
+        return true;
+    }
     if (tryFixed(s, result, source)) return true;
     // Whole lines with no DPS effect whose later sentence would otherwise parse on its own. Centralize: "Consumes half
     // of current Fervor Rating when hit. -0.8% additional damage per 1 point consumed" (the dummy never hits you).

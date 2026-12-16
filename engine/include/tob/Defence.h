@@ -81,6 +81,7 @@ struct Defences {
     double lifeRegenPerSecond = 0.0;
 
     // Effective HP by incoming damage type (see calculateDefences).
+    double manaBeforeLifePercent = 0.0; // applied share, after conditions and clamping
     double ehpPool = 0.0;   // damage it takes to empty Life, before mitigation
     struct TypeEhp {
         double taken = 1.0;      // damage taken per 1 hit damage of this type, after conversion and mitigation

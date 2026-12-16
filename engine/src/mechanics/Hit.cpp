@@ -448,15 +448,21 @@ void CalcContext::spellCrit() {
     factor(std::format("Crit ({:.1f}% chance, x{:.2f}, x{:.2f} on crit)", r.critChance * 100.0, r.critMultiplier, onCrit),
            (1.0 - r.critChance) + r.critChance * r.critMultiplier * onCrit);
     factor(r.tripleDamageChance > 0.0 || r.quadrupleShare > 0.0 ? "Double, Triple and Quadruple Damage" : "Double Damage", multipleDamage);
-    // A chance to hit again (Deep Chill's nova of secondary Icy Blades, owner): one more hit of the same damage, at most
-    // once per cast, shared by the cast's hits.
-    // It fires only while the target is Frost-Sealed (owner's recording, 2026-10-25): 1 s in every 3 s by default,
+    if (const double chance = base("DeepChillNovaChance"); chance > 0.0 && cfg.flag("deep chill frost-sealed target")) {
+        const bool defeated = cfg.flag("deep chill kill");
+        if (defeated || cfg.flag("deep chill elite"))
+            r.breakdown.add("Secondary damage", std::format("Deep Chill: {:g}% nova chance on Frost-Sealed {}, from the target; "
+                                                           "blades always penetrate and cannot return or be recalled",
+                                                           chance, defeated ? "kill" : "Elite hit"));
+    }
+    // Legacy DPS estimate assumes one same-damage hit per cast at most, shared by the cast's hits.
+    // Its default seal uptime comes from the existing 1 s in every 3 s estimate,
     // or the config var "frost-seal uptime".
     if (const double extra = base("ExtraHitChance"); extra > 0.0) {
         // Frost-Seal Duration lengthens the seal (Prophecy of Revelation's Prophet; ASSUMED: within the same 3 s).
         const double sealFor = kFrostSealDuration * (1.0 + db.sum(ModType::Increased, {"FrostSealDuration"}, ctx) / 100.0);
         const double sealed = std::clamp(cfg.varOr("frost-seal uptime", sealFor / kFrostSealInterval), 0.0, 1.0);
-        factor(std::format("Extra hit chance (once per cast, Frost-Sealed {:.0f}% of the time)", sealed * 100.0),
+        factor(std::format("Legacy nova estimate (Frost-Sealed uptime {:.0f}%)", sealed * 100.0),
                1.0 + std::min(1.0, extra / 100.0) * sealed / r.hitsPerCast);
     }
 

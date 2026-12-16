@@ -500,6 +500,30 @@ TEST_CASE("Deep Chill's nova: a 25% chance to hit again against Frozen enemies")
     CHECK(run(false, true) == Approx(run(false, false)));
 }
 
+TEST_CASE("Deep Chill records the Frost-Sealed kill or Elite hit opportunity") {
+    const char* deepChill = "Homing Frost Bolt: Deep Chill (Noble)";
+    auto run = [&](std::initializer_list<const char*> flags, bool linked = true) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Homing Frost Bolt";
+        build["skills"]["active"] = {{{"name", "Homing Frost Bolt"},
+                                       {"supports", {nullptr, nullptr, nullptr, nullptr, {{"name", deepChill}}}}}};
+        if (!linked) build["skills"]["active"][0].erase("supports");
+        build["config"]["flags"] = flags;
+        const SkillDpsResult result = calculateMainSkillDps(loadBuild(gameData(), build));
+        REQUIRE(result.hitDps > 0.0);
+        const auto found = result.breakdown.sections.find("Secondary damage");
+        return found == result.breakdown.sections.end() ? std::vector<std::string>{} : found->second;
+    };
+    CHECK(run({"deep chill frost-sealed target", "deep chill kill"}) == std::vector<std::string>{
+        "Deep Chill: 25% nova chance on Frost-Sealed kill, from the target; blades always penetrate and cannot return or be recalled"});
+    CHECK(run({"deep chill frost-sealed target", "deep chill elite"}) == std::vector<std::string>{
+        "Deep Chill: 25% nova chance on Frost-Sealed Elite hit, from the target; blades always penetrate and cannot return or be recalled"});
+    CHECK(run({"deep chill frost-sealed target"}).empty());
+    CHECK(run({"deep chill elite", "frozen"}).empty());
+    CHECK(run({"deep chill frost-sealed target", "deep chill elite"}, false).empty());
+}
+
+
 TEST_CASE("Magmaskull: Affliction's extra Hit Fire Damage taken, scaled by Affliction Effect up to +160%") {
     // Owner, 2026-10-28: a flat +29% while the enemy has Affliction, scaled by Affliction Effect, capped at +160%.
     const char* fire = "Converts 100% of Cold Damage to Fire Damage";

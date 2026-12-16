@@ -54,6 +54,7 @@ bool isModelledStat(std::string_view stat) {
         "SpacetimeDictator", "RecalledProjectileDamage", "MaxRecallCount", "CentralizationPerRecall", "MaxCentralization",
         "ProjectilePenetrations", "SpacetimeConqueror", "ChainsMaxLinks", "ChainsTransferRatio", "ChainsTransferBonusCap",
         "BeamRefractions",
+        "DeepChillNovaChance",
         "FirstMaxAfflictionDotDamage",
         "GovernancePerHit", "MaxGovernance",
         "Damage", "HitDamage", "DamageTaken", "CritRating", "CritDamage", "CritHitDamage", "CritDamageTaken", "CastSpeed", "Speed",

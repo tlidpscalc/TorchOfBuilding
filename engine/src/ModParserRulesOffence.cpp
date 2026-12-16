@@ -871,12 +871,15 @@ TOB_NOINLINE void addDebuffAndStatRules(std::vector<Rule>& r) {
                              out.push_back(make(s, ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
-    // Deep Chill's nova (owner, 2026-10-25): the secondary Icy Blades are effectively another hit, once per cast.
-    // It needs a Frozen target and fires only while it is Frost-Sealed, which the DPS calculation applies.
+    // Preserve the legacy average and expose the card's distinct Frost-Sealed kill-or-hit event.
     r.push_back(Rule{re(std::string("^there is a ") + kNum +
-                        "% chance (?:for the supported skill )?to release a nova of secondary icy blades .*$"),
+                        "% chance (?:for the supported skill )?to release a nova of secondary icy blades (?:("
+                        "centered around the target that always penetrate upon defeating frost-sealed enemies or hitting frost-sealed elites"
+                        R"((?:(?:\\n|\s+)secondary icy blades cannot return or be recalled)?\.?)|.*)$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         Mod mod = make("ExtraHitChance", ModType::Base, std::stod(m[1].str()));
+                         const double chance = std::stod(m[1].str());
+                         if (m[2].matched) out.push_back(make("DeepChillNovaChance", ModType::Base, chance));
+                         Mod mod = make("ExtraHitChance", ModType::Base, chance);
                          mod.conditions.push_back({"frozen"});
                          out.push_back(mod);
                          return true;

@@ -360,6 +360,9 @@ Skill and support names are tlidb's. A writer with no follower model can leave i
   `nearby targets hit by original beam` counts the subset already struck. Both default to one for the isolated dummy.
   Set `original beam penetrates` to use the original beam's midpoint as the origin. Otherwise it uses the endpoint.
   The breakdown counts fresh targets up to the extra refraction slots.
+- **Deep Chill:** set `deep chill frost-sealed target` for the hit's target, then `deep chill kill` or
+  `deep chill elite` for the event. The breakdown reports the qualifying nova opportunity. The existing averaged
+  nova DPS estimate is calculated separately.
 
 ## 13. Loadouts
 

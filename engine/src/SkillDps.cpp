@@ -49,6 +49,7 @@ bool isModelledStat(std::string_view stat) {
     static const std::set<std::string, std::less<>> kUsed = {
         "MaxMultistrikeProc", "BeamLength", "BeamLengthToArea", "TroopLifeConsume", "ManaCostToLife", "SkillCost", "SkillCostFixed", "MinionLuckyOnCrit", "AilmentBaseMore",
         "DemolisherRestoreFixed", "CurseCap", "DefensiveCastEffect", "ReapRemovesAffliction", "ElixirsToMinions", "MinionCritShare",
+        "ElixirRestorationPersists",
         "MinionOnlyDealDamage",
         // Youga's Stasis Vault (Projectiles.cpp) and Chains of Enslavement (Chains.cpp).
         "SpacetimeDictator", "RecalledProjectileDamage", "MaxRecallCount", "CentralizationPerRecall", "MaxCentralization",

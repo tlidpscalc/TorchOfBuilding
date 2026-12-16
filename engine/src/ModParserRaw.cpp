@@ -495,6 +495,8 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
     }
     // Banishment: Provision (tlidb hover): the Elixir's effects go to the minions (SkillDps elixirEffects).
     if (whole == "non-restorative elixir effects apply to minions instead of yourself") return single(make("ElixirsToMinions", ModType::Flag, 1.0));
+    if (whole == "the restoration effect from elixir skills cannot be removed")
+        return single(make("ElixirRestorationPersists", ModType::Flag, 1.0));
     return std::nullopt;
 }
 

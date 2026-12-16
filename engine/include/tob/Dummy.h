@@ -99,8 +99,7 @@ struct DummyRun {
     double last5s = 0.0;      // "Average DPS in 5s": the last 5 s, over 5
     std::vector<double> rolling5s;   // "Average DPS in 5s" at the end of each frame (30 a second)
     std::vector<double> frames;      // the damage landing in each frame
-    // Current Life at the end of each frame, from full at the first hit; empty when Life holds steady (the engine models
-    // Life over time only for Seething Silhouette's Life swing; Energy Shield stays full).
+    // Current Life at the end of each frame, from full at the first hit; present for the Berserk Life swing and Life Tonic.
     std::vector<double> life;
     // Current Mana at the end of each frame, along Rosa's Mystic / Realm cycle (SkillDpsResult::manaCycle); empty otherwise.
     std::vector<double> mana;

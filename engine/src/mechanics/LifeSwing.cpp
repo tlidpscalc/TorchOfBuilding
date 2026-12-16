@@ -55,11 +55,15 @@ LifeSwing averages(const Totals& tot) {
 // Life over time in steps of kStep, one load at a time.
 class LifeSim {
 public:
-    explicit LifeSim(const Defences& d)
+    explicit LifeSim(const Defences& d, const std::vector<SkillDpsResult::LifeTonic>& tonics = {})
         : d_(d), maxLife_(std::max(0.0, d.maxLife)), top_(std::max(0.0, d.unsealedLife)),
           regainEvery_(std::max(kStep, d.lifeRegainInterval)),
           ticks_(std::max(1, static_cast<int>(std::lround(d.regainRestorationSeconds / kTick)))), life_(top_),
-          nextRegain_(regainEvery_) {}
+          nextRegain_(regainEvery_) {
+        // shortcut: uses the sustained Elixir cadence, revisit when the dummy tracks starting charges or defeats.
+        for (const auto& tonic : tonics)
+            tonics_.push_back({tonic, tonic.every, 0.0});
+    }
     bool valid() const { return maxLife_ > 0.0 && top_ > 0.0; }
     double life() const { return life_; }
     double top() const { return top_; }
@@ -106,6 +110,21 @@ private:
         for (Restoration& r : restoring_)
             for (; r.left > 0 && r.next <= t; r.next += kTick, --r.left) life_ += r.perTick;
         std::erase_if(restoring_, [](const Restoration& r) { return r.left <= 0; });
+        for (auto& [tonic, next, end] : tonics_) {
+            double from = t - kStep;
+            const double perSecond = maxLife_ * (tonic.percent / 100.0) / tonic.duration;
+            if (next <= t) {
+                life_ += perSecond * std::max(0.0, std::min(next, end) - from);
+                from = next;
+                // As for other Elixirs, a recast renews this slot's effect.
+                end = next + tonic.duration;
+                next += tonic.every;
+            }
+            life_ += perSecond * std::max(0.0, std::min(t, end) - from);
+        }
+        if (life_ >= top_)
+            for (auto& tonic : tonics_)
+                if (!tonic.cast.persistsAtFullLife) tonic.end = 0.0;
         life_ = std::min(life_, top_);
         tot.missing += (maxLife_ - life_) / maxLife_ * 100.0;
         tot.life += life_;
@@ -126,6 +145,11 @@ private:
     long long step_ = 0;
     double nextSelf_ = 0.0, nextCast_ = 0.0, nextSpirit_ = 0.0, nextRestore_ = 0.0, nextRegain_;
     std::vector<Restoration> restoring_;
+    struct ActiveTonic {
+        SkillDpsResult::LifeTonic cast;
+        double next, end;
+    };
+    std::vector<ActiveTonic> tonics_;
 };
 } // namespace
 
@@ -175,9 +199,10 @@ std::pair<LifeSwing, LifeSwing> lifeCycle(const Defences& d, const LifeLoad& a, 
 }
 
 std::vector<double> lifeTimeline(const Defences& d, const LifeLoad& a, double secondsA, const LifeLoad& b, double secondsB,
-                                 double seconds, int fps, double firstA) {
+                                 double seconds, int fps, double firstA,
+                                 const std::vector<SkillDpsResult::LifeTonic>& tonics) {
     std::vector<double> out;
-    LifeSim sim(d);
+    LifeSim sim(d, tonics);
     const auto frames = static_cast<std::size_t>(std::max(0L, std::lround(seconds * fps)));
     auto steps = [](double s) { return s > 0.0 ? std::max(1, static_cast<int>(std::lround(s / kStep))) : 0; };
     const std::pair<const LifeLoad*, int> parts[] = {{&a, steps(secondsA)}, {&b, steps(secondsB)}};

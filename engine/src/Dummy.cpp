@@ -653,7 +653,18 @@ std::vector<double> dummyLife(const SkillDpsResult& r, double seconds) {
     if (c->uptime <= 0.0) a = seconds, b = 0.0;
     else if (c->uptime >= 1.0 || a <= 0.0 || b <= 0.0) a = 0.0, b = seconds;
     const double first = a * std::clamp((c->maxRage - kStartRage) / std::max(1.0, c->maxRage), 0.0, 1.0);
-    return calc::lifeTimeline(r.defences, *c->buildUpLife, a, *c->berserkLife, b, seconds, kDummyFramesPerSecond, first);
+    return calc::lifeTimeline(r.defences, *c->buildUpLife, a, *c->berserkLife, b, seconds, kDummyFramesPerSecond, first, r.lifeTonics);
+}
+
+std::vector<double> dummyTonicLife(const SkillDpsResult& r, double seconds) {
+    if (r.lifeTonics.empty()) return {};
+    calc::LifeLoad load;
+    load.casts = r.castsPerSecond;
+    load.perCastFlat = r.lifeCostPerCast;
+    load.perCastShare = r.lifeConsumedPerCast;
+    load.perSecondShare = r.lifeConsumedPerSecond;
+    load.regains = r.hitsPerCast > 0.0;
+    return calc::lifeTimeline(r.defences, load, seconds, {}, 0.0, seconds, kDummyFramesPerSecond, seconds, r.lifeTonics);
 }
 
 // Rosa's Mana cycle over the run (Rosa.cpp mercuryCycle), in step with the Mercury Pts row (owner, 2026-12-04: a Mana
@@ -778,6 +789,11 @@ DummyRun simulateDummyRun(const DummyPlan& plan, const DummySettings& settings, 
         if (out.mana.empty()) out.mana = dummyMana(r, seconds, plan.coldStart, chances.mercuryInto());
         if (out.tracks.empty()) out.tracks = cycleTracks(r, seconds);
     }
+    if (out.life.empty())
+        for (const SkillDpsResult& r : last) {
+            out.life = dummyTonicLife(r, seconds);
+            if (!out.life.empty()) break;
+        }
     out.tracks.insert(out.tracks.end(), plan.tracks.begin(), plan.tracks.end());
     for (DummyTrack& track : chances.tracks()) out.tracks.push_back(std::move(track));
     return out;

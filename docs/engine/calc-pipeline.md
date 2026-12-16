@@ -8,7 +8,7 @@ build's DPS, breakdown, Sheet and Config reads compared bit for bit, at 17 digit
 ## Where things are
 - `CalcContext.h`: what the steps share. Its members are the values one step sets and a later one reads, grouped by
   the file of the step that sets them, then each file's steps and helpers. Above the struct: the free functions the
-  files share (`skillLevelDamage`, `trinityHit`, `nourishedShare`, `demolisherShare`, `elixirEffects`) and the passes
+  files share (`skillLevelDamage`, `trinityHit`, `nourishedShare`, `demolisherShare`) and the passes
   over the whole calculation that a step runs again (`calculateFiring`, `calculateMainOnly`, `mixResults`, ...).
 - `SkillDps.cpp`: `CalcContext::run` (the order: one line per step, with its file), and the passes over the whole
   calculation: Full DPS, cast shares (Storm, Obliterate, Ash, Momentum), curses, the damage cap, Rage and Anger, Focus
@@ -49,7 +49,7 @@ build's DPS, breakdown, Sheet and Config reads compared bit for bit, at 17 digit
 "if": the step runs only when its condition (in `run`) holds. "after X (a, b)": this step reads a, b, which X wrote
 last. Worked out from the code with a script; a step's helpers are counted with it.
 
-- `applyElixirs` (Elixirs.cpp): writes built-in mods; elixirs
+- `applyElixirs` (Elixirs.cpp): writes built-in mods, Elixir state, and Life Tonic casts for the dummy's Life timeline
 - `unsulliedBlade` (Rosa.cpp): writes built-in mods
 - `situationDefaults` (Context.cpp): writes Config "currents targets", "enemies in proximity", "enemies nearby", "enemy count", "life lost", "not in proximity of the enemy", "not nearby the enemy", "remnant stacks", "slow stacks", "types of elemental resistance with identical values", "types of resistance with identical values"; r.defences. after `applyElixirs` (elixirs)
 - `escapistBombs` (Escapist.cpp): writes Config "throws bombs"; bombCritChance, throwsBombs

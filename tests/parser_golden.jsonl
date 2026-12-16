@@ -3537,7 +3537,7 @@
 {"in":"The Projectiles fired by this skill cannot return.","inert":true,"ok":true}
 {"in":"The Projectiles shot by the skill can hit the same enemy.","inert":true,"ok":true}
 {"in":"The Projectiles shot by this skill can hit the same enemy","inert":true,"ok":true}
-{"in":"The Restoration Effect from Elixir Skills cannot be removed","inert":true,"ok":true}
+{"in":"The Restoration Effect from Elixir Skills cannot be removed","mods":[{"stat":"ElixirRestorationPersists","type":"Flag","value":1.0}],"ok":true}
 {"in":"The Sentry lasts 8s.","inert":true,"ok":true}
 {"in":"The Shotgun Effect falloff coefficient of this skill is 50%","inert":true,"ok":true}
 {"in":"The Shotgun Effect falloff coefficient of this skill is 70%","inert":true,"ok":true}

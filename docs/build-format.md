@@ -353,6 +353,16 @@ Skill and support names are tlidb's. A writer with no follower model can leave i
 - **Common names:** the Config tab's catalogue (`app/ConfigCatalog.cpp`, 198 rows) lists them, e.g.
   "fight duration", "moved recently", "enemy level", "enemy count", "not fighting an elite".
 - **Names the engine sets itself** (e.g. "frozen", "berserk", "rage"): writing them does nothing.
+- **Psychic Windwalk:** set `affliction` to the current target's rating and `time since first max affliction` to
+  seconds since that same enemy first reached Max Affliction. Keep that first timestamp if the enemy reaches max
+  again. Omitting the age gives the settled damage calculation.
+- **Beam refraction:** `nearby beam targets` counts candidates in range of the refraction origin.
+  `nearby targets hit by original beam` counts the subset already struck. Both default to one for the isolated dummy.
+  Set `original beam penetrates` to use the original beam's midpoint as the origin. Otherwise it uses the endpoint.
+  The breakdown counts fresh targets up to the extra refraction slots.
+- **Deep Chill:** set `deep chill frost-sealed target` for the hit's target, then `deep chill kill` or
+  `deep chill elite` for the event. The breakdown reports the qualifying nova opportunity. The existing averaged
+  nova DPS estimate is calculated separately.
 
 ## 13. Loadouts
 

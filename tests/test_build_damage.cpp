@@ -598,7 +598,8 @@ TEST_CASE("Coverage Set 4: debuffs, Max Affliction, stacks and caps read as rule
     CHECK(quagmire.at(0).per->var == "curses on enemy");
     CHECK(only("+30% additional Damage Over Time against enemies with Max Affliction for the supported skill").at(0).stat ==
           "MaxAfflictionDotDamage");
-    CHECK(parseModLine("+20% additional Damage Over Time against enemies with Max Affliction. Lasts for 4 s. Only takes effect once on each enemy").inert);
+    CHECK(only("+20% additional Damage Over Time against enemies with Max Affliction. Lasts for 4 s. Only takes effect once on each enemy")
+              .at(0).stat == "FirstMaxAfflictionDotDamage");
     CHECK(only("+1% additional Erosion Damage on Hit. Stacks up to 12 time(s). Lasts 3 s").at(0).value == Approx(12.0));
     CHECK(only("Upon reaching Max Valkyrie's Hymn Stacks, +10% Elemental Resistance Penetration").at(0).stat == "Penetration");
     CHECK(only("Projectile Quantity Upper limit: 5").at(0).stat == "ProjectileQuantityCap");

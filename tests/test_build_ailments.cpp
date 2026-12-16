@@ -63,6 +63,34 @@ TEST_CASE("Ignite keeps one refreshed stack; Affliction sits at max and scales w
     CHECK(ailmentDps(a, "ignite") == Approx(100 * 0.7 * (1 + 1.0 * 1.5)));
 }
 
+TEST_CASE("Psychic Windwalk gives each enemy one four-second window at Max Affliction") {
+    const char* psychic = "+60% additional Damage Over Time against enemies with Max Affliction. Lasts for 4 s. "
+                          "Only takes effect once on each enemy";
+    const char* goddess = "+25% additional Damage Over Time within 2 s after you inflict Damage Over Time. This effect cannot stack";
+    auto run = [&](const char* line, double firstMaxAge, double affliction, bool explicitAge = true) {
+        nlohmann::json build = attackBuild(false, false);
+        build["extra_lines"] = {"Adds 100 - 100 Base Ignite Damage", "+100% Ignite chance"};
+        if (*line) build["extra_lines"].push_back(line);
+        build["config"]["vars"] = {{"affliction", affliction}};
+        if (explicitAge) build["config"]["vars"]["time since first max affliction"] = firstMaxAge;
+        return calculateMainSkillDps(loadBuild(attackData(), build));
+    };
+    const SkillDpsResult plain = run("", 0.0, 100.0);
+    const double ignite = ailmentDps(plain, "ignite");
+    REQUIRE(ignite > 0.0);
+    const SkillDpsResult enemyA = run(psychic, 3.99, 100.0);
+    CHECK(ailmentDps(enemyA, "ignite") == Approx(ignite * 1.60));
+    CHECK(enemyA.hitDps == Approx(plain.hitDps));
+    CHECK(ailmentDps(run(psychic, 4.0, 100.0), "ignite") == Approx(ignite));
+    CHECK(ailmentDps(run(psychic, 6.0, 100.0), "ignite") == Approx(ignite));
+    // Enemy B just reached Max Affliction. Its age is independent of A's.
+    CHECK(ailmentDps(run(psychic, 0.0, 100.0), "ignite") == Approx(ignite * 1.60));
+    CHECK(ailmentDps(run(psychic, 0.0, 99.0), "ignite") == Approx(ailmentDps(run("", 0.0, 99.0), "ignite")));
+    CHECK(ailmentDps(run(psychic, 0.0, 100.0, false), "ignite") == Approx(ignite));
+    CHECK(ailmentDps(run(goddess, 3.99, 100.0), "ignite") == Approx(ailmentDps(run(goddess, 4.0, 100.0), "ignite")));
+}
+
+
 TEST_CASE("Ailments do not crit, ignore armor, and need base damage") {
     // Trauma is physical: no resistance and no armor; crit and Double Damage do not apply.
     SkillDpsResult r = withLines({"Adds 50 - 50 Base Trauma Damage", "+100% chance to inflict Trauma",
@@ -471,6 +499,30 @@ TEST_CASE("Deep Chill's nova: a 25% chance to hit again against Frozen enemies")
     CHECK(run(true, true, 1.0) == Approx(run(true, false) * 1.25));   // "frost-seal uptime" overrides
     CHECK(run(false, true) == Approx(run(false, false)));
 }
+
+TEST_CASE("Deep Chill records the Frost-Sealed kill or Elite hit opportunity") {
+    const char* deepChill = "Homing Frost Bolt: Deep Chill (Noble)";
+    auto run = [&](std::initializer_list<const char*> flags, bool linked = true) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Homing Frost Bolt";
+        build["skills"]["active"] = {{{"name", "Homing Frost Bolt"},
+                                       {"supports", {nullptr, nullptr, nullptr, nullptr, {{"name", deepChill}}}}}};
+        if (!linked) build["skills"]["active"][0].erase("supports");
+        build["config"]["flags"] = flags;
+        const SkillDpsResult result = calculateMainSkillDps(loadBuild(gameData(), build));
+        REQUIRE(result.hitDps > 0.0);
+        const auto found = result.breakdown.sections.find("Secondary damage");
+        return found == result.breakdown.sections.end() ? std::vector<std::string>{} : found->second;
+    };
+    CHECK(run({"deep chill frost-sealed target", "deep chill kill"}) == std::vector<std::string>{
+        "Deep Chill: 25% nova chance on Frost-Sealed kill, from the target; blades always penetrate and cannot return or be recalled"});
+    CHECK(run({"deep chill frost-sealed target", "deep chill elite"}) == std::vector<std::string>{
+        "Deep Chill: 25% nova chance on Frost-Sealed Elite hit, from the target; blades always penetrate and cannot return or be recalled"});
+    CHECK(run({"deep chill frost-sealed target"}).empty());
+    CHECK(run({"deep chill elite", "frozen"}).empty());
+    CHECK(run({"deep chill frost-sealed target", "deep chill elite"}, false).empty());
+}
+
 
 TEST_CASE("Magmaskull: Affliction's extra Hit Fire Damage taken, scaled by Affliction Effect up to +160%") {
     // Owner, 2026-10-28: a flat +29% while the enemy has Affliction, scaled by Affliction Effect, capped at +160%.

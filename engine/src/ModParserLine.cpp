@@ -392,10 +392,6 @@ const std::vector<Re>& inertPatterns() {
            R"((?: wind blade quantity is not affected by projectile quantity bonuses)?$|)"
            R"(^becomes an? (?:empower|channeled) skill\.?$|)"
            R"(^removes the \w+ tag from the supported skill$)"),
-        // Psychic (owner, 2026-12-04): "+X% additional Damage Over Time against enemies with Max Affliction. Lasts for 4 s.
-        // Only takes effect once on each enemy": up the first seconds against the one dummy, so off (it would count in a
-        // Cold Start run only, which does not add it yet).
-        re(R"(against enemies with max affliction\. lasts for [\d.]+ ?s\. only takes effect once on each enemy)"),
         // Violent Blast's "The skill triggered by this effect won't trigger this effect again": the one repeat a crit
         // gives (CalcContext::triggeredCasts).
         re(R"(^the skill triggered by this effect won't trigger this effect again$)"),

@@ -702,6 +702,8 @@ void CalcContext::maxAffliction() {
         atMax = std::max(0.0, 1.0 - 100.0 / rate / fight);
         held *= rampAverage(100.0 / rate);
     }
+    // A snapshot uses the first Max Affliction time for this enemy. A later return to max cannot restart it.
+    const auto firstMaxAge = cfg.var("time since first max affliction");
     cfg.vars["affliction on the enemy"] = held;   // "for every 10 Affliction they have" (Black Hole)
     std::vector<Mod> extra;
     for (const Mod& m : db.mods()) {
@@ -715,6 +717,9 @@ void CalcContext::maxAffliction() {
         // Pain Amplification (owner, 2026-12-04): "+30% additional Damage Over Time against enemies with Max Affliction".
         if (m.stat == "MaxAfflictionDotDamage" && atMax > 0.0 && db.applies(m, own))
             extra.push_back(builtin("DotDamage", ModType::Additional, m.value * atMax, m.source));
+        if (m.stat == "FirstMaxAfflictionDotDamage" && held >= 100.0 && firstMaxAge &&
+            *firstMaxAge >= 0.0 && *firstMaxAge < std::stod(m.group) && db.applies(m, own))
+            extra.push_back(builtin("DotDamage", ModType::Additional, m.value, m.source));
         // Psychic (owner, 2026-12-05): "-8% All Resistance when the enemy has max Affliction" lowers the dummy's
         // Elemental and Erosion Resistance, as Scorch does.
         if (m.stat == "MaxAfflictionResistanceCut" && atMax > 0.0 && db.applies(m, own)) {

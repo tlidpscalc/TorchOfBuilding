@@ -18,6 +18,13 @@ constexpr double kBarrageWaveStacks = 5.0;   // Inexhaustible Barrage: its card'
 // Whirlwind: owner) start again from the first round's 1 + Min stacks, so they hold (first + max) / 2 on average and reach max once
 // every max - Min rounds. Config var "channeled stacks" sets the current stacks.
 void CalcContext::channelling() {
+    if (const double slots = base("BeamRefractions"); slots > 0.0) {
+        const double nearby = std::max(0.0, std::floor(cfg.varOr("nearby beam targets", 1.0)));
+        const double originalHits = std::clamp(std::floor(cfg.varOr("nearby targets hit by original beam", 1.0)), 0.0, nearby);
+        const char* origin = cfg.flag("original beam penetrates") ? "midpoint" : "endpoint";
+        r.breakdown.add("Secondary damage", std::format("{:g} of {:g} additional refractions from the original beam's {}; additional Beam Length x{:.2f}",
+                                                       std::min(slots, nearby - originalHits), slots, origin, db.more({"BeamLength"}, ctx)));
+    }
     channelled = s.tags & bit(SkillTag::Channeled);
     // Path of Flames' card has no "Channels up to" line; its base is 5 (owner), taken for any such card.
     const double baseMaxChannel = base("BaseMaxChanneledStacks") > 0.0 ? base("BaseMaxChanneledStacks") : 5.0;

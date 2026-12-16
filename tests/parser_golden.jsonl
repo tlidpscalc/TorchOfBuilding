@@ -2253,7 +2253,7 @@
 {"in":"100% of the bonuses and additional bonuses for the skill's Beam Length is also applied to the skill's Skill Area","mods":[{"stat":"BeamLengthToArea","type":"Base","value":100.0}],"ok":true}
 {"in":"100% of the bonuses and additional bonuses for the skill's beam length is also applied to the skill's skill area","mods":[{"stat":"BeamLengthToArea","type":"Base","value":100.0}],"ok":true}
 {"in":"100% of the bonuses to Skill Area is also applied to Vendetta, up to 200%","mods":[{"group":"200","stat":"VendettaAreaShare","type":"Base","value":100.0}],"ok":true}
-{"in":"100% of the increase or decrease on Skill Area is also applied to the Tracking Area of this skill's Shadows, up to 100%","inert":true,"ok":true}
+{"in":"100% of the increase or decrease on Skill Area is also applied to the Tracking Area of this skill's Shadows, up to 100%","mods":[{"group":"100","stat":"ShadowTrackingAreaShare","type":"Base","value":100.0}],"ok":true}
 {"in":"100% of your Empower Skill Effect bonus is also applied to Spirit Magi's Nourishment","mods":[{"requiredTags":36283883716608,"stat":"NourishmentEmpowerShare","type":"Base","value":100.0}],"ok":true}
 {"in":"102.2% of the bonuses for Movement Speed is also applied to the Attack and Cast Speed of Mobility Skills","mods":[{"requiredTags":128,"stat":"MovementSpeedMobilitySpeedShare","type":"Base","value":102.2}],"ok":true}
 {"in":"11.25% Aura effect for the supported skill","mods":[{"stat":"AuraEffect","type":"Increased","value":11.25}],"ok":true,"supportScoped":true}
@@ -3648,7 +3648,7 @@
 {"in":"There is a 100% chance to gain 1 Torture Instrument refresh count(s) during the Warden's Duty phase","inert":true,"ok":true}
 {"in":"There is a 100% chance to inflict Weaken on enemies within 10m of this unit when casting the supported skill","mods":[{"stat":"InflictWeaken","type":"Flag","value":1.0}],"ok":true}
 {"in":"There is a 100% chance to paralyze it","mods":[{"stat":"InflictParalysis","type":"Flag","value":100.0}],"ok":true}
-{"in":"There is a 25% chance for the supported skill to release a nova of secondary Icy Blades centered around the target that always Penetrate upon defeating Frost-Sealed enemies or hitting Frost-Sealed Elites","mods":[{"conditions":[{"atLeast":0.0,"flag":"frozen","negate":false,"var":""}],"stat":"ExtraHitChance","type":"Base","value":25.0}],"ok":true,"supportScoped":true}
+{"in":"There is a 25% chance for the supported skill to release a nova of secondary Icy Blades centered around the target that always Penetrate upon defeating Frost-Sealed enemies or hitting Frost-Sealed Elites","mods":[{"stat":"DeepChillNovaChance","type":"Base","value":25.0},{"conditions":[{"atLeast":0.0,"flag":"frozen","negate":false,"var":""}],"stat":"ExtraHitChance","type":"Base","value":25.0}],"ok":true,"supportScoped":true}
 {"in":"There is a 50% chance for the supported skill to inflict 2 additional stack(s) of Deterioration","mods":[{"stat":"DeteriorationExtraStacks","type":"Base","value":1.0}],"ok":true,"supportScoped":true}
 {"in":"This skill +20% Steep Strike chance.","mods":[{"stat":"SteepStrikeChance","type":"Base","value":20.0}],"ok":true}
 {"in":"This skill 2.5% Skill Area for each stack of buff","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"skill buff stacks"},"stat":"SkillArea","type":"Increased","value":2.5}],"ok":true,"selfScoped":true}

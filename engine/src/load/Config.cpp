@@ -20,6 +20,8 @@ void LoadContext::readConfig() {
     for (const auto& f : arr(cfg, "flags")) b.config.flags[f.get<std::string>()] = true;
     const nlohmann::json vars = cfg.value("vars", nlohmann::json::object());
     for (auto it = vars.begin(); it != vars.end(); ++it) b.config.vars[it.key()] = it.value().get<double>();
+    if (cfg.contains("incoming_status") && cfg["incoming_status"].is_string())
+        b.incomingStatus = incomingStatusFromName(normalizeText(cfg["incoming_status"].get<std::string>()));
 }
 
 void LoadContext::enemyConfig() {

@@ -185,6 +185,16 @@ void addDefenceRules(std::vector<Rule>& r) {
                          out.push_back(make("AvoidDamage", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
+    r.push_back(Rule{re(std::string("^") + kNum + "% chance to avoid elemental ailments?$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("AvoidElementalAilments", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^immune to (elemental ailment)s?$|^immune to (ignite damage|trauma damage|wilt damage|ignite|frostbite|freeze|numbed|trauma|wilt|blinding|weaken)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("IncomingStatusImmunity:" + m[m[1].matched ? 1 : 2].str(), ModType::Flag, 1.0));
+                         return true;
+                     }});
     // Spells meet 60% of your Evasion (owner); "Spell Damage will not additionally reduce Evasion by default"
     // removes that, and "+20% additional Evasion on Spell Damage" raises the Evasion spells meet.
     r.push_back(Rule{re(R"(^spell damage will not additionally reduce evasion by default\.?$)"),

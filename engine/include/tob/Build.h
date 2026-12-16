@@ -270,6 +270,8 @@ struct FilledValue {
     std::string field, name, used, reason;
 };
 
+enum class IncomingStatus { Ignite, Frostbite, Freeze, Numbed, Trauma, Wilt, Shock, Blinding, Weaken };
+
 struct BuildState {
     ModDB mods;
     Config config;
@@ -392,6 +394,7 @@ struct BuildState {
         double armorNonPhysical = 30.0;
     };
     Enemy enemy;
+    std::optional<IncomingStatus> incomingStatus;
     std::vector<LineReport> lines;
     std::vector<FilledValue> filled;   // values filled in, not read (load/Filled.cpp)
     // Gemma's Cold Pulse (Frostbitten Heart): the build with Cold Pulse as the skill worked out, cast only by its

@@ -90,7 +90,17 @@ struct Defences {
         double dotEhp = 0.0;     // damage over time: resistance and damage-taken lines only
     };
     TypeEhp physicalEhp, fireEhp, coldEhp, lightningEhp, erosionEhp;
+
+    struct StatusApplicability {
+        IncomingStatus status;
+        double preventApplication = 0.0;  // percent, assuming an incoming application of this status
+        bool damageImmune = false;       // separate damage-only immunity
+    };
+    std::optional<StatusApplicability> incomingStatus;
 };
+
+std::optional<IncomingStatus> incomingStatusFromName(std::string_view name);
+std::string_view incomingStatusName(IncomingStatus status);
 
 // Config "enemy level" (default 90, the formula's cap) and "enemy accuracy" (default: tli-dps-calc's monster Accuracy at
 // that level, 130 at level 1 to 680 from level 90) set the attacker.

@@ -354,6 +354,10 @@ Skill and support names are tlidb's. A writer with no follower model can leave i
   Set `supreme_showdown` to true for the encounter mode. Supreme Bosses and bosses in Supreme Showdown
   reject Freeze and Knockback. The optional `vars` entries `enemy movement speed`, `enemy attack speed`,
   and `enemy cast speed` take percentages of base speed, with a 100% floor on those bosses.
+- **`incoming_status`:** optional event to evaluate, chosen from `ignite`, `frostbite`, `freeze`, `numbed`,
+  `trauma`, `wilt`, `shock`, `blinding`, or `weaken`. The result reports the chance to prevent application
+  and any separate immunity to that status's damage. Set the `channeling` flag for a channeling-only
+  immunity to apply to the event. These results do not enter the static EHP estimate.
 - **`flags`, `vars`, `flags_off`:** open-ended, in lowercase. Any condition a modifier line names becomes a flag
   or var; some wordings are merged, e.g. "rage you have" → "rage". `flags_off` forces flags off.
 - **Common names:** the Config tab's catalogue (`app/ConfigCatalog.cpp`, 198 rows) lists them, e.g.

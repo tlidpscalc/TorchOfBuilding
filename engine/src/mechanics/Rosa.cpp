@@ -179,7 +179,7 @@ CalcContext::MercuryCycle CalcContext::mercuryCycle(double maxPts, double aps) {
     const double retainedPts = 10.0 * base("MysticRetain") / 100.0 * aps;
     const double start = unsealed > 0.0 ? mana / unsealed : 1.0, costShare = unsealed > 0.0 ? cost / unsealed : 0.0;
     double spendPerAttack = cost;   // Mana spent an attack inside Realm (cost, then the % of current Mana too)
-    if (pctMana > 0.0) spendPerAttack += realmMana(start, 1e9, costShare, pctMana).spentPerAttack * unsealed;
+    if (pctMana > 0.0) spendPerAttack = realmMana(start, 1e9, costShare, pctMana).spentPerAttack * unsealed;
     double drain = 0.0;
     RealmMana realm;
     for (int pass = 0; pass < 2; ++pass) {

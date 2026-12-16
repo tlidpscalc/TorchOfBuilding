@@ -2710,3 +2710,26 @@ TEST_CASE("The base trait switched off: its lines and the picks' stop counting, 
         if (l.source == "Trait: Test Base" || l.source == "Trait: Test Pick") listed += l.inert && l.error.starts_with("inactive") ? 1 : 0;
     CHECK(listed == 2);
 }
+
+TEST_CASE("Realm of Mercury counts a cast's fixed Mana cost once with percentage consumption") {
+    auto run = [](std::initializer_list<const char*> extra) {
+        nlohmann::json build = attackBuild(false, false);
+        std::vector<const char*> lines = {
+            "Adds 50 - 50 Lightning Damage", "Gains Mystic Mercury",
+            "Upon reaching max Mercury Pts, Mystic Mercury becomes Realm of Mercury. Realm of Mercury consumes 30 Mercury "
+            "Pts every second. When Mercury Pt is 0, Realm of Mercury becomes Mystic Mercury again",
+            "Mana can be consumed via methods other than Mystic Mercury. Gains 10% Mercury Pts for every 3000 Mana consumed",
+            "The supported skill's Attack Speed is fixed at 5",
+        };
+        lines.insert(lines.end(), extra);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        build["config"]["vars"] = {{"max mana", 10000}, {"max mercury pts", 100}, {"casts per second", 5}};
+        return calculateMainSkillDps(loadBuild(attackData(), build)).breakdown.sections.at("Realm of Mercury").front();
+    };
+    const char* fixed = "The skill cost is fixed at 1000";
+    CHECK(run({}).find("3.33 s draining 30 Pts/s: Realm up 68%") != std::string::npos);
+    CHECK(run({fixed}).find("7.50 s draining 13.3 Pts/s: Realm up 81%") != std::string::npos);
+    const std::string mixed = run({fixed, "Consumes 4% of current Mana when casting a Main Skill. Interval: 0.03s"});
+    INFO(mixed);
+    CHECK(mixed.find("11.48 s draining 8.71 Pts/s: Realm up 85%") != std::string::npos);
+}

@@ -262,8 +262,8 @@ Defences calculateDefences(const BuildState& build) {
         const double armor = !hit ? 0.0 : u == Physical ? d.armorReduction : d.armorReductionNonPhysical;
         const char* specific = hit ? "IncomingHitDamage" : "IncomingDotDamage";
         const double plain = 1.0 + db.sum(ModType::Increased, {"IncomingDamage", specific}, tctx) / 100.0;
-        const double originMitigation = hit
-            ? std::clamp(db.sum(ModType::Base, {"OriginHitMitigation"}, tctx), 0.0, 50.0) / 100.0 : 0.0;
+        const char* origin = hit ? "OriginHitMitigation" : "OriginDotMitigation";
+        const double originMitigation = std::clamp(db.sum(ModType::Base, {origin}, tctx), 0.0, 50.0) / 100.0;
         return (1.0 - armor) * (1.0 - resistances[u] / 100.0) * std::max(0.0, plain) *
                db.more({"IncomingDamage", specific}, tctx) * (1.0 - originMitigation);
     };

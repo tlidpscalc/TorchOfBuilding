@@ -479,11 +479,11 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         result.ok = true;
         return true;
     }
-    // Rock Magus Origin mitigation scales with Origin Effect, including in a passive slot.
+    // Rock and Erosion Magus Origin mitigation scales with Origin Effect, including in a passive slot.
     static const Re kOriginMitigation =
-        re(R"(^-([\d.]+)% additional hit damage taken, up to -50% additional damage$)");
+        re(R"(^-([\d.]+)% additional (hit damage|damage over time) taken, up to -50% additional damage$)");
     if (std::smatch m; rxMatch(s, m, kOriginMitigation)) {
-        Mod mod = make("OriginHitMitigation",
+        Mod mod = make(m[2].str() == "hit damage" ? "OriginHitMitigation" : "OriginDotMitigation",
                        ModType::Base, std::stod(m[1].str()));
         mod.source = source;
         result.mods.push_back(std::move(mod));

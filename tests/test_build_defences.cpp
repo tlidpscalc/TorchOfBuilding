@@ -602,3 +602,14 @@ TEST_CASE("Rock Magus Origin reduces hits and scales up to 50 percent") {
     CHECK(run({"+1000% Aura Effect"}).maxHit == Approx(200 / (1 - 0.0805)));
     CHECK(run({"+1000% Origin of Spirit Magus Effect"}).dotEhp == Approx(200));
 }
+
+TEST_CASE("Erosion Magus Origin reduces damage over time and scales up to 50 percent") {
+    auto run = [](std::initializer_list<const char*> lines) {
+        return magusOriginDefences("Summon Erosion Magus", lines).physicalEhp;
+    };
+    CHECK(run({}).dotEhp == Approx(200 / (1 - 0.0915)));
+    CHECK(run({"+100% Origin of Spirit Magus Effect"}).dotEhp == Approx(200 / (1 - 0.183)));
+    CHECK(run({"+1000% Origin of Spirit Magus Effect"}).dotEhp == Approx(400));
+    CHECK(run({"+1000% Aura Effect"}).dotEhp == Approx(200 / (1 - 0.0915)));
+    CHECK(run({"+1000% Origin of Spirit Magus Effect"}).maxHit == Approx(200));
+}

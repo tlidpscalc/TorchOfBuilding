@@ -85,7 +85,8 @@ bool isModelledStat(std::string_view stat) {
         "SteepStrikeAfterMoving", "SteepTriggerPerExcess", "SteepTriggerDamage", "BladesAtOnce", "MaxBladesPerQuantity", "MaxBladesFromQuantity",
         "WarcryEffectPerCastBuff", "MirroredShadeInterval", "FervorDistanceDamage", "FireTorrentsPerArea", "AshPerHitAtJumps", "AshExtraDetonations", "AshExplosionsPerQuantity", "ForkCountLucky", "LandsDispersed", "LandsTogether", "SubsequentExplosionDamage", "PulseDamage", "PulseSource", "ImpaleOnHit", "VolleyFangs", "MassiveFangWindow", "NoAutoMassiveFang", "MassiveFangDamage", "SplitQuantity", "SplitQuantityMax", "SplitDoublingInterval", "InflictDebuff", "CannotSplit", "SplitPieceDamage", "SingleShell", "ExtraShells", "MaxSummonableFixed", "MaxSpiritMagiWhileOut", "MagusEmpowerDuration", "MagusTriggerInterval", "MagusTriggersUltimate", "MagusTriggerIntervalAdd", "MagusTriggerCastSpeed", "SwampMoveDotPerCharge", "SwampMoveDot", "SplatterInterval", "SplatterDamage", "StillWater", "SkillDotDamage", "JumpOffGround", "PermafrostInterval", "PermafrostDuration", "FrostTerraStacks", "TerraQuantity", "IngredientEffect", "MaxMirroredShadeStacks", "CastBuffSeconds", "CastBuffMaxStacks", "MarkTriggerOnCrit", "MarkTriggerTrueDamage", "RainfallRelease", "AttackSpeedToHitDamage", "DebuffSeconds", "DebuffHitDamageTaken", "SentryMaxCountChance", "SteepExplosionDamage", "ThunderstrikeHitsAgain", "ProjectilesReturnToSky", "ExplosionsHitProjectileTargets", "AuraEffectReceived", "DistanceCritRating", "MultistrikeAlwaysMax", "MultistrikeMaxCount", "AttackSpeedToDemolisher", "StarfallCharges", "StarfallDamage", "DotRollMin", "DotRollMax", "CurrentsMaxTargets", "CurrentsTargetBoost", "WinterBiteTaken", "ChainPerJump", "FinisherExtraBeams", "ProjectilesPerBarrageWave", "ChainsMerge", "BarrageReplenishChance",
         "EmpowerEffect", "OriginEffect", "MaxCharges", "InflictEnhancedMark", "InflictNumbedOnLightningHit",
-        "FocusBlessingSourceTangle", "FocusBlessingSourceSpellBurst",
+        "FocusBlessingSourceTangle", "FocusBlessingSourceSpellBurst", "NonMainNoTangleOrBurst",
+        "SelvesReverseRecovery", "SelvesDoubleDurationIncreases",
         // Defences (Defence.cpp), read by "for every 100 Max Mana" style lines.
         "MaxLife", "MaxMana", "MaxEnergyShield", "GearEnergyShield", "LifeToEnergyShield", "SealsLife", "NonMainTerraNoDamage", "MaxMercuryPtsPerMana", "MercuryPtsFromMana", "BaptismAttackSpeed", "CostFreeBelowTenthMana", "SpecialScentBottleSlot", "SquidnovaSource", "SquidnovaEffect", "ElixirChargeRefund", "AttackSpeedToBurstCharge", "GearSealsMana", "GearSealsLife",
         "SealedManaToEnergyShield", "SealedLifeToEnergyShield", "FixedSupportManaMultiplier", "Armor", "Evasion",
@@ -643,7 +644,7 @@ std::optional<double> mediumEvents(const std::string& medium, const SkillDpsResu
     if (medium == "Activation Medium: Demolisher") return r.demolisherEvery > 0.0 ? 1.0 / r.demolisherEvery : 0.0;
     if (medium == "Activation Medium: Resonance") {
         constexpr const char* kActivation = "Activation Medium: Resonance Activation";
-        // ASSUMED: with neither (Selves of All Realms, whose casts are not modelled) it fires on its cooldown.
+        // ASSUMED: if the source is unknown, it fires on its cooldown.
         bool known = build.main.medium == kActivation;
         double uses = known ? r.castsPerSecond : 0.0;
         for (const BuildState::BuffUptime& u : build.buffUptimes)

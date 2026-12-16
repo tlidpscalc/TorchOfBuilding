@@ -813,6 +813,27 @@ TEST_CASE("Mana Boil's Euphoria (\"Gains Euphoria upon casting the skill:\") buf
     }
 }
 
+TEST_CASE("Mana Boil on Start needs movement to gain Euphoria") {
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"] = {{"main", "Test Bolt"}, {"active", {{{"name", "Test Bolt"}}}}};
+    GameData data = attackData();
+    for (const char* card : {"Mana Boil", "Activation Medium: Start"})
+        data.skills[card] = *gameData().skill(card);
+    const auto damage = [&] { return calculateMainSkillDps(loadBuild(data, build)).hitDps; };
+    const double plain = damage();
+    REQUIRE(plain > 0.0);
+    build["skills"]["active"].push_back({{"name", "Mana Boil"}, {"hand_cast", false},
+                                         {"supports", {{{"name", "Activation Medium: Start"}}}}});
+    build["config"]["flags"] = {"moved recently"};
+    CHECK(damage() == Approx(plain * 1.1665));
+    build["config"].erase("flags");
+    build["config"]["flags_off"] = {"moved recently"};
+    CHECK(damage() == Approx(plain));
+    build["skills"]["active"][1].erase("supports");
+    build["skills"]["active"][1]["hand_cast"] = true;
+    CHECK(damage() == Approx(plain * 1.1665));
+}
+
 TEST_CASE("Precise: Safety in Numbers counts your minions and your follower as allies (owner, 2026-11-02)") {
     const ParseResult safety = parseModLine("+5% Aura Effect for each ally affected by the supported skill, stacking up to 7 time(s)");
     REQUIRE(safety.ok);

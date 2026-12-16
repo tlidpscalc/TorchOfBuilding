@@ -105,7 +105,7 @@ double limitCooldown(double cooldown, double floor, double ceiling) {
     return cooldown;
 }
 
-void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
+void loadMainSkillCard(BuildState& b, const nlohmann::json& card, std::set<std::string>& comboLines) {
     MainSkill& s = b.main;
     const auto& stats = obj(card, "stats");
     if (stats.contains("Cast Speed")) s.baseCastSpeed = std::stod(stats["Cast Speed"].get<std::string>());
@@ -173,13 +173,17 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
     for (const auto& l : levelText(card, row)) {
         const std::string line = normalizeText(l.get<std::string>());
         std::smatch pm;
-        if (!line.empty() && line.back() == ':') component = line.substr(0, line.size() - 1);
-        else if (std::regex_search(line, pm, kWeaponPct))
+        if (!line.empty() && line.back() == ':') {
+            component = line.substr(0, line.size() - 1);
+            continue;
+        }
+        if (std::regex_search(line, pm, kWeaponPct))
             s.attackComponents.push_back({component.empty() ? "hit" : component, std::stod(pm[1].str())});
         else if (s.attackComponents.empty()) continue;
-        else if (line.starts_with("fires ") && line.find("in its base state") != std::string::npos)
+        else if (line.starts_with("fires ") && line.find("in its base state") != std::string::npos) {
             s.projectiles.component = s.attackComponents.back().name;
-        else if (std::regex_search(line, pm, kHits)) s.attackComponents.back().hits = std::stod(pm[1].str());
+            continue;
+        } else if (std::regex_search(line, pm, kHits)) s.attackComponents.back().hits = std::stod(pm[1].str());
         else if (std::regex_search(line, pm, kPerPoint)) s.attackComponents.back().hitsPerPointCap = std::stoi(pm[1].str());
         else if (line.starts_with("on hit, inflicts mark")) s.attackComponents.back().inflictsMark = true;
         else if (std::regex_search(line, pm, kPerPointClone)) {
@@ -187,6 +191,9 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
             s.attackComponents.back().baseExtraHits = 1;
         }
         else if (std::regex_search(line, pm, kCloneFalloff)) s.attackComponents.back().extraHitFalloffPct = std::stod(pm[1].str());
+        else continue;
+        if (s.name == "Spectral Slash" && (s.tags & bit(SkillTag::Combo)) && component.starts_with("combo "))
+            comboLines.insert(l.get<std::string>());
     }
     // Hound's Fangs (its description): "When Bite Charge reaches 10 stacks or higher, casting this skill consumes 10 stacks
     // to fire a Massive Fang".
@@ -1063,6 +1070,7 @@ void LoadContext::activeSkillCards() {
             b.mobility = m;
         }
 
+        std::set<std::string> comboLines;
         if (name == b.main.name) {
             b.main.tags = tags;
             b.main.level = level;
@@ -1073,7 +1081,7 @@ void LoadContext::activeSkillCards() {
             const bool standingMedium = medium == "Activation Medium: Motionless" ||
                                         (medium == "Activation Medium: Still Attack" && (tags & bit(SkillTag::Attack)));
             if (!byHand && !standingMedium) b.main.neverByHand = b.main.autoCast = true;
-            if (card) loadMainSkillCard(b, *card);
+            if (card) loadMainSkillCard(b, *card, comboLines);
         }
         nlohmann::json supports = s.value("supports", nlohmann::json::array());
         // Gear: "Main Skill is supported by Lv. 39 Cataclysm" adds that support to the main skill. It gains level bonuses
@@ -1168,6 +1176,11 @@ void LoadContext::activeSkillCards() {
             nlohmann::json text = nlohmann::json::array();
             for (const auto& l : levelText(*card, level)) {
                 const std::string line = l.get<std::string>();
+                // Combo already reads these as stage data. Report them without parsing them again as mods.
+                if (comboLines.contains(line)) {
+                    b.lines.push_back({source, line, true, false, ""});
+                    continue;
+                }
                 if (!text.empty() && (normalizeText(text.back().get<std::string>()) == "gains a buff when casting this skill:" ||
                                       (std::regex_match(line, kCardCooldown) &&
                                        normalizeText(text.back().get<std::string>()).starts_with("reaps "))))

@@ -32,9 +32,14 @@ void ConfigReadLog::note(const std::string& name) {
 }
 
 bool Config::flag(const std::string& name) const {
+    if (name == "not fighting a legendary boss")
+        return enemyRarity || supremeBoss ? enemyRarity != EnemyRarity::LegendaryBoss : flag("not fighting an elite");
     ConfigReadLog::note(name);
     auto it = flags.find(name);
-    const bool on = it != flags.end() && it->second;
+    bool on = it != flags.end() && it->second;
+    if (name == "not fighting an elite" && (enemyRarity || supremeBoss))
+        on = !enemyIsBoss() && enemyRarity != EnemyRarity::Rare;
+    if (enemyHasControlImmunity() && (name == "frozen" || name == "knocked back")) on = false;
     ConfigReadLog::noteFlag(name, on);
     return on;
 }
@@ -54,8 +59,12 @@ std::optional<double> Config::var(const std::string& name) const {
     ConfigReadLog::note(name);
     auto it = vars.find(name);
     if (it == vars.end()) return std::nullopt;
-    ConfigReadLog::noteValue(name, it->second);
-    return it->second;
+    double value = it->second;
+    if (enemyHasControlImmunity() &&
+        (name == "enemy movement speed" || name == "enemy attack speed" || name == "enemy cast speed"))
+        value = std::max(100.0, value);
+    ConfigReadLog::noteValue(name, value);
+    return value;
 }
 
 double Config::varOr(const std::string& name, double fallback) const {

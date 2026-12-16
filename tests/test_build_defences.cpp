@@ -459,6 +459,51 @@ TEST_CASE("EHP: the pool, hit damage taken by type, avoidance, and damage over t
           Approx(1337 / 0.65));
 }
 
+
+TEST_CASE("Incoming status avoidance and immunities match the incoming effect", "[r271-incoming]") {
+    auto run = [](const char* status, std::initializer_list<const char*> lines, bool channeling = false) {
+        auto build = attackBuild(false, false);
+        build["config"]["incoming_status"] = status;
+        if (channeling) build["config"]["flags"] = {"channeling"};
+        build["extra_lines"] = lines;
+        return calculateMainSkillDps(loadBuild(attackData(), build));
+    };
+    auto check = [&](const char* status, std::initializer_list<const char*> mods, double avoidance,
+                     bool damageImmune = false, bool channeling = false) {
+        CAPTURE(status, channeling, avoidance, damageImmune);
+        const auto result = run(status, mods, channeling);
+        const auto section = result.breakdown.sections.find("Incoming status");
+        REQUIRE(section != result.breakdown.sections.end());
+        CHECK(section->second == std::vector<std::string>{
+            std::format("{}: {:g}% chance to prevent application", status, avoidance),
+            damageImmune ? "Damage from this status is immune" : "Damage from this status has no separate immunity"});
+        CHECK(result.defences.fireEhp.dotEhp == Approx(run(status, {}).defences.fireEhp.dotEhp));
+    };
+    for (const char* status : {"ignite", "frostbite", "freeze", "numbed"})
+        check(status, {"+60% chance to avoid Elemental Ailments", "+45% chance to avoid Elemental Ailment"}, 100.0);
+    check("ignite", {"+27% chance to avoid Elemental Ailments"}, 27.0);
+    for (const char* status : {"trauma", "wilt", "shock", "blinding", "weaken"})
+        check(status, {"+100% chance to avoid Elemental Ailments"}, 0.0);
+    for (const auto& [status, immunity] : {std::pair{"trauma", "Immune to Trauma"}, {"wilt", "Immune to Wilt"},
+                                          {"blinding", "Immune to Blinding"}, {"weaken", "Immune to Weaken"},
+                                          {"ignite", "Immune to Ignite"}, {"frostbite", "Immune to Frostbite"},
+                                          {"freeze", "Immune to Freeze"}, {"numbed", "Immune to Numbed"}}) {
+        check(status, {immunity}, 100.0);
+        check("shock", {immunity}, 0.0);
+    }
+    check("blinding", {"Immune to Weaken"}, 0.0);
+    check("weaken", {"Immune to Blinding"}, 0.0);
+    check("ignite", {"Immune to Ignite Damage"}, 0.0, true);
+    check("wilt", {"Immune to Ignite Damage"}, 0.0);
+    check("wilt", {"Immune to Wilt Damage"}, 0.0, true);
+    check("trauma", {"Immune to Trauma Damage"}, 0.0, true);
+    check("freeze", {"Immune to Elemental Ailments"}, 100.0);
+    check("trauma", {"Immune to Elemental Ailments"}, 0.0);
+    check("frostbite", {"Immune to Frostbite while Channeling"}, 0.0);
+    check("frostbite", {"Immune to Frostbite while Channeling"}, 100.0, false, true);
+    CHECK_FALSE(run("unknown", {}).breakdown.sections.contains("Incoming status"));
+}
+
 // No Loose Ends (core talent): "Your Max Energy Shield is fixed at 0" whatever adds to it, and "no energy shield" then holds
 // (GRosa2_Mana, 2026-12-05).
 TEST_CASE("No Loose Ends fixes Max Energy Shield at 0") {

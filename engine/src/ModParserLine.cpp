@@ -1087,8 +1087,8 @@ TOB_NOINLINE bool readTrailingClauses(std::string& s, ParseResult& result, Claus
     static const Re kWhenActive = re(R"(^(.*) when (.+ is active)$)");
     static const Re kAgainstAffected = re(R"(^(.*) against enemies affected by (.+)$)");
     static const Re kAgainst = re(R"(^(.*) (?:against|to) (\w+) (?:enemies|targets?)$)");
-    // "+20% additional Erosion Area Damage against Elites": the dummy is an Elite (owner); see kNotElite.
-    static const Re kAgainstElites = re(R"(^(.*) against elites?$)");
+    // Legendary-only lines use their own predicate when the target's rarity is given.
+    static const Re kAgainstElites = re(R"(^(.*) against (elites?|legendary enemy units)$)");
     static const Re kIfCursed = re(R"(^(.*) if affected by curses.*$)");
     // "when unarmed": set when the build holds no weapon. "to enemies with Elemental Ailments": while the target has
     // one. "when no enemies are nearby": a Config switch, off against the dummy. "for manually used supported skill":
@@ -1244,7 +1244,7 @@ TOB_NOINLINE bool readTrailingClauses(std::string& s, ParseResult& result, Claus
             s = m[1].str();
             changed = true;
         } else if (rxMatch(s, m, kAgainstElites)) {
-            conditions.push_back({kNotElite, true});
+            conditions.push_back({m[2].str() == "legendary enemy units" ? "not fighting a legendary boss" : kNotElite, true});
             s = m[1].str();
             changed = true;
         } else if (rxMatch(s, m, kAgainst) && !m[1].str().ends_with(" chance")) {  // not "chance to Ignite targets"

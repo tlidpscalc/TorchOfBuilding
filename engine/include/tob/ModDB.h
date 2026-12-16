@@ -16,10 +16,19 @@ namespace tob {
 
 // User-controlled situational state, like PoB's Configuration tab.
 struct Config {
+    enum class EnemyRarity { Common, Rare, Boss, LegendaryBoss };
     std::unordered_map<std::string, bool> flags;     // "frozen" -> true
     std::unordered_map<std::string, double> vars;    // "focus blessing" -> 8
     // "Stacks up to N times" mods use N when their variable is not set (sustained DPS assumption).
     bool assumeMaxStacks = true;
+    std::optional<EnemyRarity> enemyRarity;
+    bool supremeBoss = false;
+    bool supremeShowdown = false;
+
+    bool enemyIsBoss() const {
+        return supremeBoss || enemyRarity == EnemyRarity::Boss || enemyRarity == EnemyRarity::LegendaryBoss;
+    }
+    bool enemyHasControlImmunity() const { return supremeBoss || (supremeShowdown && enemyIsBoss()); }
 
     bool flag(const std::string& name) const;
     std::optional<double> var(const std::string& name) const;

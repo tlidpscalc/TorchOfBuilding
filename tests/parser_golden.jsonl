@@ -425,7 +425,7 @@
 {"in":"+12% additional damage every 0.25s while standing still, up to +48% additional damage","mods":[{"conditions":[{"atLeast":0.0,"flag":"standing still while attacking","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":48.0}],"ok":true}
 {"in":"+12% additional damage for Sentries in the area while the skill lasts","mods":[{"requiredTags":1024,"stat":"Damage","type":"Additional","value":12.0}],"ok":true}
 {"in":"+12% additional damage for every type of Ailment on the enemy","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"ailment types"},"stat":"Damage","type":"Additional","value":12.0}],"ok":true}
-{"in":"+12% chance to avoid Elemental Ailments","inert":true,"ok":true}
+{"in":"+12% chance to avoid Elemental Ailments","mods":[{"stat":"AvoidElementalAilments","type":"Base","value":12.0}],"ok":true}
 {"in":"+12% damage","mods":[{"stat":"Damage","type":"Increased","value":12.0}],"ok":true}
 {"in":"+12% damage dealt when holding a Shield","mods":[{"conditions":[{"atLeast":0.0,"flag":"holding a shield","negate":false,"var":""}],"stat":"Damage","type":"Increased","value":12.0}],"ok":true}
 {"in":"+12% damage if you have Regained in the last 8s","mods":[{"conditions":[{"atLeast":0.0,"flag":"regained in the last 8s","negate":false,"var":""}],"stat":"Damage","type":"Increased","value":12.0}],"ok":true}
@@ -543,7 +543,7 @@
 {"in":"+15% additional damage for Minions affected by Elixir Effect","mods":[{"conditions":[{"atLeast":0.0,"flag":"elixir skill active","negate":false,"var":""}],"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":15.0}],"ok":true}
 {"in":"+15% additional damage for the supported skill","mods":[{"stat":"Damage","type":"Additional","value":15.0}],"ok":true,"supportScoped":true}
 {"in":"+15% additional damage taken by enemies in Proximity","mods":[{"conditions":[{"atLeast":0.0,"flag":"not in proximity of the enemy","negate":true,"var":""}],"stat":"DamageTaken","type":"Additional","value":15.0}],"ok":true}
-{"in":"+15% chance to avoid Elemental Ailments","inert":true,"ok":true}
+{"in":"+15% chance to avoid Elemental Ailments","mods":[{"stat":"AvoidElementalAilments","type":"Base","value":15.0}],"ok":true}
 {"in":"+15% chance to inflict Trauma","mods":[{"group":"trauma","stat":"AilmentChance","type":"Base","value":15.0}],"ok":true}
 {"in":"+15% cold resistance penetration while this skill lasts","mods":[{"damageTypes":4,"stat":"Penetration","type":"Base","value":15.0}],"ok":true}
 {"in":"+15.2% additional damage against Frozen enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"frozen","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":15.2}],"ok":true}
@@ -857,7 +857,7 @@
 {"in":"+20% chance to Mark the target on hit","mods":[{"stat":"InflictMark","type":"Flag","value":1.0}],"ok":true}
 {"in":"+20% chance to Reload Special Ammo. +20% Magic Shot Duration","mods":[{"stat":"SpecialAmmoChance","type":"Base","value":20.0},{"stat":"MagicShotDuration","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% chance to Weaken the enemy for every 10 Command when hit by a Minion summoned by the supported skill","mods":[{"stat":"InflictWeaken","type":"Flag","value":1.0}],"ok":true}
-{"in":"+20% chance to avoid Elemental Ailments","inert":true,"ok":true}
+{"in":"+20% chance to avoid Elemental Ailments","mods":[{"stat":"AvoidElementalAilments","type":"Base","value":20.0}],"ok":true}
 {"in":"+20% chance to gain 1 stack of Agility Blessing on defeat","mods":[{"stat":"AgilityBlessingSourceOffDummy","type":"Flag","value":1.0}],"ok":true}
 {"in":"+20% chance to gain Blur when inflicting crowd control effects(Max Active Divinity: 1)","inert":true,"ok":true}
 {"in":"+20% chance to inflict an additional stack of Wilt if you haven't used any Restoration Skills recently","mods":[{"conditions":[{"atLeast":0.0,"flag":"used restoration skill recently","negate":true,"var":""}],"group":"wilt","stat":"AilmentExtraStacks","type":"Base","value":0.2}],"ok":true}
@@ -1134,7 +1134,7 @@
 {"in":"+3% additional Spider Tank Damage for every Spider Tank summoned by this skill","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"troops summoned"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":3.0}],"ok":true}
 {"in":"+3% additional damage for every 8 m of movement made recently. Stacks up to 4 times.","mods":[{"per":{"exact":false,"maxSteps":4.0,"multiplies":false,"per":8.0,"var":"metres moved recently"},"stat":"Damage","type":"Additional","value":3.0}],"ok":true}
 {"in":"+3% additional movement speed for each enemy affected, stacking up to 10 time(s)","mods":[{"per":{"exact":false,"maxSteps":10.0,"multiplies":false,"per":1.0,"var":"enemy count"},"stat":"MovementSpeed","type":"Additional","value":3.0}],"ok":true}
-{"in":"+3% chance to avoid Elemental Ailments","inert":true,"ok":true}
+{"in":"+3% chance to avoid Elemental Ailments","mods":[{"stat":"AvoidElementalAilments","type":"Base","value":3.0}],"ok":true}
 {"in":"+3% chance to avoid damage","mods":[{"stat":"AvoidDamage","type":"Base","value":3.0}],"ok":true}
 {"in":"+3% chance to inflict Damaging Ailments","mods":[{"group":"ignite","stat":"AilmentChance","type":"Base","value":3.0},{"group":"wilt","stat":"AilmentChance","type":"Base","value":3.0},{"group":"trauma","stat":"AilmentChance","type":"Base","value":3.0}],"ok":true}
 {"in":"+3% channeled attack and cast speed","mods":[{"requiredTags":256,"stat":"AttackSpeed","type":"Increased","value":3.0},{"requiredTags":256,"stat":"CastSpeed","type":"Increased","value":3.0}],"ok":true}
@@ -1186,7 +1186,7 @@
 {"in":"+30% Warcry Cooldown Recovery Speed","mods":[{"stat":"WarcryCooldownRecoverySpeed","type":"Increased","value":30.0}],"ok":true}
 {"in":"+30% Wilt Chance","mods":[{"group":"wilt","stat":"AilmentChance","type":"Base","value":30.0}],"ok":true}
 {"in":"+30% Wilt Duration against Elites","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""}],"group":"wilt","stat":"AilmentDuration","type":"Increased","value":30.0}],"ok":true}
-{"in":"+30% Wilt Duration against Legendary enemy units","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""}],"group":"wilt","stat":"AilmentDuration","type":"Increased","value":30.0}],"ok":true}
+{"in":"+30% Wilt Duration against Legendary enemy units","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting a legendary boss","negate":true,"var":""}],"group":"wilt","stat":"AilmentDuration","type":"Increased","value":30.0}],"ok":true}
 {"in":"+30% additional Affliction effect","mods":[{"stat":"AfflictionEffect","type":"Additional","value":30.0}],"ok":true}
 {"in":"+30% additional Attack Damage","mods":[{"requiredTags":1,"stat":"Damage","type":"Additional","value":30.0}],"ok":true}
 {"in":"+30% additional Attack Damage for skills triggered by Vendetta","mods":[{"conditions":[{"atLeast":0.0,"flag":"triggered by vendetta","negate":false,"var":""}],"requiredTags":1,"stat":"Damage","type":"Additional","value":30.0}],"ok":true}
@@ -1833,7 +1833,7 @@
 {"in":"+60000 Armor","mods":[{"stat":"Armor","type":"Base","value":60000.0}],"ok":true}
 {"in":"+60000 gear Evasion","mods":[{"stat":"Evasion","type":"Base","value":60000.0}],"ok":true}
 {"in":"+61% Spell Block Chance","mods":[{"stat":"SpellBlock","type":"Base","value":61.0}],"ok":true}
-{"in":"+61% chance to avoid Elemental Ailments","inert":true,"ok":true}
+{"in":"+61% chance to avoid Elemental Ailments","mods":[{"stat":"AvoidElementalAilments","type":"Base","value":61.0}],"ok":true}
 {"in":"+62 Max Life","mods":[{"stat":"MaxLife","type":"Base","value":62.0}],"ok":true}
 {"in":"+62% Tangle Damage Enhancement","mods":[{"group":"tangle damage enhancement","requiredTags":4398046511104,"stat":"Damage","type":"Bucket","value":62.0}],"ok":true}
 {"in":"+62% additional Ailment Damage dealt by Projectiles","mods":[{"requiredTags":16,"stat":"AilmentDamage","type":"Additional","value":62.0}],"ok":true}
@@ -3161,10 +3161,10 @@
 {"in":"Ill Omen gains an additional effect: +9% additional damage taken","mods":[{"per":{"exact":false,"multiplies":false,"per":0.001,"var":"ill omen stacks"},"stat":"DamageTaken","type":"Additional","value":0.009}],"ok":true}
 {"in":"Immediately starts Charging Energy Shield when Tangle casts a skill. Interval: 2 s(Max Active Divinity: 1)","inert":true,"interval":2.0,"ok":true}
 {"in":"Immediately starts Energy Shield Charge upon entering Low Energy Shield status(Max Active Divinity: 1)","inert":true,"ok":true}
-{"in":"Immune to Elemental Ailments","inert":true,"ok":true}
-{"in":"Immune to Ignite","inert":true,"ok":true}
+{"in":"Immune to Elemental Ailments","mods":[{"stat":"IncomingStatusImmunity:elemental ailment","type":"Flag","value":1.0}],"ok":true}
+{"in":"Immune to Ignite","mods":[{"stat":"IncomingStatusImmunity:ignite","type":"Flag","value":1.0}],"ok":true}
 {"in":"Immune to Slow","inert":true,"ok":true}
-{"in":"Immune to Trauma","inert":true,"ok":true}
+{"in":"Immune to Trauma","mods":[{"stat":"IncomingStatusImmunity:trauma","type":"Flag","value":1.0}],"ok":true}
 {"in":"Immune to curses while wielding a Two-Handed weapon","inert":true,"ok":true}
 {"in":"In general, the Projectiles shot by this skill cannot hit the same enemy","inert":true,"ok":true}
 {"in":"In general, the Projectiles shot by this skill cannot hit the same enemy.","inert":true,"ok":true}

@@ -47,9 +47,9 @@ BuildState fields compared bit for bit, at 17 digits).
 outside the steps read and write (`loadWeaponItem`, `loadTroops`, ...) is not all listed.
 
 - `filledValues` (Filled.cpp): reads only the build file; writes `b.filled` (nothing else reads it)
-- `readConfig` (Config.cpp): writes cfg
+- `readConfig` (Config.cpp): writes cfg and the optional incoming status event
 - `weaponConditions` (Gear.cpp): writes Config "holding a one-handed weapon", "holding a shield", "holding a two-handed weapon", "off-hand slot empty", "only 1 ring equipped", "unique type of weapon equipped", "wielding a wand or tin staff"
-- `enemyConfig` (Config.cpp): writes b.enemy.armorNonPhysical, b.enemy.armorPhysical, b.enemy.resistance
+- `enemyConfig` (Config.cpp): reads enemy mitigation and independently sets target rarity, Supreme Boss status, and Supreme Showdown mode
 - `talentTrees` (Talents.cpp): writes mods (lines)
 - `heroTraits` (Hero.cpp): writes mods (lines)
 - `wornGear` (Gear.cpp): writes mods (lines); b.auraExtras, b.characterLevel, b.lines; energy, wornItems; reads mods (every line-adding step before it)

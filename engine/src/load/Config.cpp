@@ -20,6 +20,8 @@ void LoadContext::readConfig() {
     for (const auto& f : arr(cfg, "flags")) b.config.flags[f.get<std::string>()] = true;
     const nlohmann::json vars = cfg.value("vars", nlohmann::json::object());
     for (auto it = vars.begin(); it != vars.end(); ++it) b.config.vars[it.key()] = it.value().get<double>();
+    if (cfg.contains("incoming_status") && cfg["incoming_status"].is_string())
+        b.incomingStatus = incomingStatusFromName(normalizeText(cfg["incoming_status"].get<std::string>()));
 }
 
 void LoadContext::enemyConfig() {
@@ -27,6 +29,14 @@ void LoadContext::enemyConfig() {
         b.enemy.resistance = cfg["enemy"].value("resistance", 30.0);
         b.enemy.armorPhysical = cfg["enemy"].value("armor_physical", 50.0);
         b.enemy.armorNonPhysical = cfg["enemy"].value("armor_non_physical", 30.0);
+        const auto& enemy = cfg["enemy"];
+        for (const auto& [name, rarity] : {std::pair{"common", Config::EnemyRarity::Common},
+                                           {"rare", Config::EnemyRarity::Rare}, {"boss", Config::EnemyRarity::Boss},
+                                           {"legendary boss", Config::EnemyRarity::LegendaryBoss}}) {
+            if (enemy.contains("rarity") && enemy["rarity"] == name) b.config.enemyRarity = rarity;
+        }
+        b.config.supremeBoss = enemy.contains("supreme_boss") && enemy["supreme_boss"] == true;
+        b.config.supremeShowdown = enemy.contains("supreme_showdown") && enemy["supreme_showdown"] == true;
     }
 }
 

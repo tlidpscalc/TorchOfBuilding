@@ -27,6 +27,9 @@ constexpr double kBaseBlockRatio = 30.0, kBaseMaxBlockRatio = 60.0, kBlockRatioC
 constexpr double kRegainCap = 30.0, kBaseRegainInterval = 0.5;   // tlidb Regain
 constexpr double kDefaultEnemyLevel = 90.0;
 
+constexpr std::array<std::string_view, 9> kIncomingStatuses{
+    "ignite", "frostbite", "freeze", "numbed", "trauma", "wilt", "shock", "blinding", "weaken"};
+
 // A monster's Accuracy at levels 1-90 (680 from 90 on): tli-dps-calc's monster table, from its CC0 data
 // (data/derived/npc-reference.json, https://github.com/SheF1k/tli-dps-calc; 2026-12-02). It spans tlidb's 130-680.
 constexpr std::array<double, 90> kMonsterAccuracy = {
@@ -60,6 +63,16 @@ Config withAttributes(const ModDB& db, Config config) {
 }
 
 } // namespace
+
+std::optional<IncomingStatus> incomingStatusFromName(std::string_view name) {
+    const auto it = std::ranges::find(kIncomingStatuses, name);
+    if (it == kIncomingStatuses.end()) return std::nullopt;
+    return static_cast<IncomingStatus>(it - kIncomingStatuses.begin());
+}
+
+std::string_view incomingStatusName(IncomingStatus status) {
+    return kIncomingStatuses.at(static_cast<std::size_t>(status));
+}
 
 std::vector<std::string> namedCompensationStats(const std::string& skillName) {
     // Lines naming the skill ("for Steadfast") carry its lower-cased name in the stat. An item naming an aura works
@@ -239,6 +252,17 @@ Defences calculateDefences(const BuildState& build) {
                                      {"block ratio", d.blockRatio}})
         if (!cfg.var(var)) cfg.vars[var] = value;
     const EvalContext ectx{0, 0, &cfg, "", nullptr};
+
+    if (build.incomingStatus) {
+        const IncomingStatus status = *build.incomingStatus;
+        const bool elemental = status == IncomingStatus::Ignite || status == IncomingStatus::Frostbite ||
+                               status == IncomingStatus::Freeze || status == IncomingStatus::Numbed;
+        const std::string immunity = "IncomingStatusImmunity:" + std::string(incomingStatusName(status));
+        const bool immune = db.flag(immunity, ectx) || (elemental && db.flag("IncomingStatusImmunity:elemental ailment", ectx));
+        const double avoid = elemental ? db.sum(ModType::Base, {"AvoidElementalAilments"}, ectx) : 0.0;
+        d.incomingStatus = Defences::StatusApplicability{
+            status, immune ? 100.0 : std::clamp(avoid, 0.0, 100.0), db.flag(immunity + " damage", ectx)};
+    }
 
     const double life = std::max(0.0, d.unsealedLife), shield = std::max(0.0, d.maxEnergyShield);
     const double bypass = std::clamp(db.sum(ModType::Base, {"EnergyShieldBypass"}, ectx) / 100.0, 0.0, 1.0);

@@ -39,6 +39,7 @@ bool isModelledStat(std::string_view stat) {
     if (stat.starts_with("SealedManaCompensationFor:")) return true;   // Defence.cpp, per named skill
     if (stat.starts_with("AuraEffectFor:")) return true;               // ModDB::effectScale, per named aura
     if (stat.starts_with("GearDefenseFor:")) return true;              // LoadContext::gearSlotDefence, per gear slot
+    if (stat == "AvoidElementalAilments" || stat.starts_with("IncomingStatusImmunity:")) return true;
     // Blessing sources (Blessings.cpp sourceWorks), and Prophecy of Revelation's spends (blessingStacks).
     if (stat.ends_with("BlessingSourceIgnited") || stat.ends_with("BlessingSourceNumbed") ||
         stat.ends_with("BlessingSourceElementalAilment") || stat.ends_with("BlessingSourceWarcry") || stat.ends_with("BlessingSourceMultistrike"))
@@ -150,6 +151,12 @@ double skillLevelDamageMultiplier(int level) {
 // every Config write and built-in mod of the steps before it (docs/engine/calc-pipeline.md).
 SkillDpsResult calc::CalcContext::run() {
     SkillDpsResult out = runSteps();
+    if (const auto& status = out.defences.incomingStatus) {
+        out.breakdown.add("Incoming status", std::format("{}: {:g}% chance to prevent application",
+                          incomingStatusName(status->status), status->preventApplication));
+        out.breakdown.add("Incoming status", status->damageImmune ?
+                          "Damage from this status is immune" : "Damage from this status has no separate immunity");
+    }
     recentRamps(out);   // Context.cpp
     return out;
 }

@@ -481,6 +481,12 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
     static const Re kBeamLength = re(R"(^([+-]?[\d.]+)% (additional )?beam length(?: for the supported beam skill)?$)");
     if (rxMatch(whole, nm, kBeamLength))
         return single(make("BeamLength", nm[2].matched ? ModType::Additional : ModType::Increased, std::stod(nm[1].str())));
+    static const Re kBeamRefractions = re(R"(^\+(\d+) additional refractions(?: for the supported beam skill)?$)");
+    if (rxMatch(whole, nm, kBeamRefractions)) {
+        Mod mod = make("BeamRefractions", ModType::Base, std::stod(nm[1].str()));
+        mod.requiredTags = bit(SkillTag::Beam);
+        return single(std::move(mod));
+    }
     static const Re kBeamToArea = re(R"(^([\d.]+)% of the bonuses and additional bonuses for the skill's beam length is also applied to the skill's skill area$)");
     if (rxMatch(whole, nm, kBeamToArea)) return single(make("BeamLengthToArea", ModType::Base, std::stod(nm[1].str())));
     // Shadow Dance: the Wilt is on you and hurts you (owner, 2026-11-06).

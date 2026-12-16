@@ -53,6 +53,7 @@ bool isModelledStat(std::string_view stat) {
         // Youga's Stasis Vault (Projectiles.cpp) and Chains of Enslavement (Chains.cpp).
         "SpacetimeDictator", "RecalledProjectileDamage", "MaxRecallCount", "CentralizationPerRecall", "MaxCentralization",
         "ProjectilePenetrations", "SpacetimeConqueror", "ChainsMaxLinks", "ChainsTransferRatio", "ChainsTransferBonusCap",
+        "BeamRefractions",
         "FirstMaxAfflictionDotDamage",
         "GovernancePerHit", "MaxGovernance",
         "Damage", "HitDamage", "DamageTaken", "CritRating", "CritDamage", "CritHitDamage", "CritDamageTaken", "CastSpeed", "Speed",

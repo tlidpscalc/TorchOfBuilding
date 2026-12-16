@@ -356,6 +356,10 @@ Skill and support names are tlidb's. A writer with no follower model can leave i
 - **Psychic Windwalk:** set `affliction` to the current target's rating and `time since first max affliction` to
   seconds since that same enemy first reached Max Affliction. Keep that first timestamp if the enemy reaches max
   again. Omitting the age gives the settled damage calculation.
+- **Beam refraction:** `nearby beam targets` counts candidates in range of the refraction origin.
+  `nearby targets hit by original beam` counts the subset already struck. Both default to one for the isolated dummy.
+  Set `original beam penetrates` to use the original beam's midpoint as the origin. Otherwise it uses the endpoint.
+  The breakdown counts fresh targets up to the extra refraction slots.
 
 ## 13. Loadouts
 

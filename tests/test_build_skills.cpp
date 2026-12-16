@@ -2507,6 +2507,28 @@ bool breakdownHas(const SkillDpsResult& r, const std::string& section, const std
 }
 }   // namespace
 
+TEST_CASE("Refracted Prism sends its beams toward fresh nearby targets") {
+    const char* prism = "Refracted Prism";
+    auto run = [&](int nearby, int alreadyHit, bool penetrates, bool linked = true) {
+        const nlohmann::json config = {{"vars", {{"nearby beam targets", nearby}, {"nearby targets hit by original beam", alreadyHit}}},
+                                       {"flags", penetrates ? nlohmann::json::array({"original beam penetrates"}) : nlohmann::json::array()}};
+        return quickSupport("Scorching Beam", linked ? prism : nullptr, 0,
+                            {"+2 additional refractions for the supported Beam Skill", "-10% additional Beam Length for the supported Beam Skill"},
+                            {}, config);
+    };
+    const auto single = run(1, 1, true);
+    REQUIRE(single.hitDps > 0.0);
+    CHECK(breakdownHas(single, "Secondary damage", "0 of 2 additional refractions"));
+    const auto pack = run(3, 1, true);
+    CHECK(breakdownHas(pack, "Secondary damage", "2 of 2 additional refractions from the original beam's midpoint"));
+    CHECK(breakdownHas(pack, "Secondary damage", "Beam Length x0.90"));
+    CHECK(breakdownHas(run(2, 1, false), "Secondary damage", "1 of 2 additional refractions from the original beam's endpoint"));
+    CHECK(breakdownHas(run(6, 2, false), "Secondary damage", "2 of 2 additional refractions"));
+    CHECK_FALSE(breakdownHas(run(3, 1, true, false), "Secondary damage", "refractions"));
+    CHECK(pack.hitDps == Approx(single.hitDps));
+}
+
+
 TEST_CASE("Ice Shot: only the lance hits its target; Batter lets the explosion hit it too (owner, 2026-12-08)") {
     const SkillDpsResult plain = quickSupport("Ice Shot", nullptr, 0, {});
     CHECK(componentDps(plain, "explosion") == 0.0);

@@ -63,6 +63,34 @@ TEST_CASE("Ignite keeps one refreshed stack; Affliction sits at max and scales w
     CHECK(ailmentDps(a, "ignite") == Approx(100 * 0.7 * (1 + 1.0 * 1.5)));
 }
 
+TEST_CASE("Psychic Windwalk gives each enemy one four-second window at Max Affliction") {
+    const char* psychic = "+60% additional Damage Over Time against enemies with Max Affliction. Lasts for 4 s. "
+                          "Only takes effect once on each enemy";
+    const char* goddess = "+25% additional Damage Over Time within 2 s after you inflict Damage Over Time. This effect cannot stack";
+    auto run = [&](const char* line, double firstMaxAge, double affliction, bool explicitAge = true) {
+        nlohmann::json build = attackBuild(false, false);
+        build["extra_lines"] = {"Adds 100 - 100 Base Ignite Damage", "+100% Ignite chance"};
+        if (*line) build["extra_lines"].push_back(line);
+        build["config"]["vars"] = {{"affliction", affliction}};
+        if (explicitAge) build["config"]["vars"]["time since first max affliction"] = firstMaxAge;
+        return calculateMainSkillDps(loadBuild(attackData(), build));
+    };
+    const SkillDpsResult plain = run("", 0.0, 100.0);
+    const double ignite = ailmentDps(plain, "ignite");
+    REQUIRE(ignite > 0.0);
+    const SkillDpsResult enemyA = run(psychic, 3.99, 100.0);
+    CHECK(ailmentDps(enemyA, "ignite") == Approx(ignite * 1.60));
+    CHECK(enemyA.hitDps == Approx(plain.hitDps));
+    CHECK(ailmentDps(run(psychic, 4.0, 100.0), "ignite") == Approx(ignite));
+    CHECK(ailmentDps(run(psychic, 6.0, 100.0), "ignite") == Approx(ignite));
+    // Enemy B just reached Max Affliction. Its age is independent of A's.
+    CHECK(ailmentDps(run(psychic, 0.0, 100.0), "ignite") == Approx(ignite * 1.60));
+    CHECK(ailmentDps(run(psychic, 0.0, 99.0), "ignite") == Approx(ailmentDps(run("", 0.0, 99.0), "ignite")));
+    CHECK(ailmentDps(run(psychic, 0.0, 100.0, false), "ignite") == Approx(ignite));
+    CHECK(ailmentDps(run(goddess, 3.99, 100.0), "ignite") == Approx(ailmentDps(run(goddess, 4.0, 100.0), "ignite")));
+}
+
+
 TEST_CASE("Ailments do not crit, ignore armor, and need base damage") {
     // Trauma is physical: no resistance and no armor; crit and Double Damage do not apply.
     SkillDpsResult r = withLines({"Adds 50 - 50 Base Trauma Damage", "+100% chance to inflict Trauma",

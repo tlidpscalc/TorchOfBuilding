@@ -353,6 +353,9 @@ Skill and support names are tlidb's. A writer with no follower model can leave i
 - **Common names:** the Config tab's catalogue (`app/ConfigCatalog.cpp`, 198 rows) lists them, e.g.
   "fight duration", "moved recently", "enemy level", "enemy count", "not fighting an elite".
 - **Names the engine sets itself** (e.g. "frozen", "berserk", "rage"): writing them does nothing.
+- **Psychic Windwalk:** set `affliction` to the current target's rating and `time since first max affliction` to
+  seconds since that same enemy first reached Max Affliction. Keep that first timestamp if the enemy reaches max
+  again. Omitting the age gives the settled damage calculation.
 
 ## 13. Loadouts
 

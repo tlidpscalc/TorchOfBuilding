@@ -827,11 +827,18 @@ TOB_NOINLINE void addSet4SupportRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    // J9: Pain Amplification, at Max Affliction as Magmaskull (CalcContext::maxAffliction). The Psychic slate's bonus
-    // (inertPatterns) is up only its first seconds against the one dummy.
+    // J9: Pain Amplification stays active at Max Affliction (CalcContext::maxAffliction).
     r.push_back(Rule{re("^" + std::string(kNum) + "% additional damage over time against enemies with max affliction(?: for the supported skill)?$"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("MaxAfflictionDotDamage", ModType::Additional, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Psychic Windwalk starts one window per enemy, timed from its first Max Affliction.
+    r.push_back(Rule{re("^" + std::string(kNum) + R"(% additional damage over time against enemies with max affliction\. lasts (?:for )?([\d.]+) ?s\. only takes effect (?:once|1 time\(s\)) on each enemy\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("FirstMaxAfflictionDotDamage", ModType::Additional, std::stod(m[1].str()));
+                         mod.group = m[2].str();
+                         out.push_back(std::move(mod));
                          return true;
                      }});
     // Black Hole's Euphoria: "You deal +3.5% additional Damage Over Time to enemies in the Black Hole for every 10 Affliction

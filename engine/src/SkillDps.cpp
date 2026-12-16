@@ -102,6 +102,7 @@ bool isModelledStat(std::string_view stat) {
         "MissingPoolsRestoreOnBlock",
         "MovementBarrierEvery5m", "BarrierShield", "RefreshBarrierOnGain",
         "EnergyShieldChargeSpeed", "EnergyShieldChargeInterval",
+        "CurrentPoolsLossOnCast",
         // Blessings gained only in ways a dummy test never triggers: no stacks unless set in the Config.
         "FocusBlessingSourceOffDummy", "AgilityBlessingSourceOffDummy", "TenacityBlessingSourceOffDummy",
         "AgilityBlessingSourceSpellBurst", "TenacityBlessingSourceSpellBurst", "FocusBlessingSourceFrostbite",

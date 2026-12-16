@@ -523,6 +523,10 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
             w.sources(row, db, ModType::Additional, {stat}, dc, true);
         }
     }
+    if (d.currentPoolsLossOnCast > 0.0) {
+        auto& row = w.add(group, "Current Life and Energy Shield lost per cast", SheetRows::pct(d.currentPoolsLossOnCast));
+        w.sources(row, db, ModType::Base, {"CurrentPoolsLossOnCast"}, dc, true);
+    }
     if (readsBlock) {
         w.bonus(group, "Attack Block Chance", db, ModType::Base, {"AttackBlock"}, ctx);
         w.bonus(group, "Spell Block Chance", db, ModType::Base, {"SpellBlock"}, ctx);

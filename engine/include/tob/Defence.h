@@ -64,6 +64,10 @@ struct Defences {
     double energyShieldChargeSpeedMultiplier = 1.0;
     double energyShieldChargeIntervalMultiplier = 1.0;
 
+    double currentPoolsLossOnCast = 0.0;
+    // Amounts lost for one skill cast, using the Life and Energy Shield just before that cast.
+    std::pair<double, double> poolLossOnCast(double currentLife, double currentShield) const;
+
     double armor = 0.0;
     double armorReduction = 0.0;              // against Physical hits, 0-0.8
     double armorReductionNonPhysical = 0.0;

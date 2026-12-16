@@ -543,6 +543,30 @@ TEST_CASE("Defences: additional charge speed scales with current Energy Shield")
     CHECK(calculateDefences(loadBuild(attackData(), build)).energyShieldChargeSpeedMultiplier == Approx(1.0375));
 }
 
+TEST_CASE("Recovery residual: Kitty Express loses Life and Shield on cast", "[recovery-residual]") {
+    nlohmann::json build = attackBuild(false, false);
+    build["pactspirits"] = {{{"name", "Kitty Express"},
+                              {"lines", {"When casting a skill, lose 5% of current Life and Energy Shield"}}}};
+    const auto result = calculateMainSkillDps(loadBuild(attackData(), build));
+    const auto* loss = sheetRow(result, "Current Life and Energy Shield lost per cast");
+    REQUIRE(loss);
+    CHECK(loss->value == "5%");
+    CHECK(result.lifeCostPerCast == 0.0);
+}
+
+TEST_CASE("Defences: God's Fall takes a share of what's left at each cast") {
+    const auto plain = withLines({"+1000 Max Energy Shield"}).defences;
+    const auto kitty = withLines({"+1000 Max Energy Shield",
+                                  "When casting a skill, lose 5% of current Life and Energy Shield"}).defences;
+    CHECK(plain.poolLossOnCast(800.0, 400.0).first == 0.0);
+    const auto [firstLife, firstShield] = kitty.poolLossOnCast(800.0, 400.0);
+    CHECK(firstLife == Approx(40.0));
+    CHECK(firstShield == Approx(20.0));
+    const auto [secondLife, secondShield] = kitty.poolLossOnCast(800.0 - firstLife, 400.0 - firstShield);
+    CHECK(secondLife == Approx(38.0));
+    CHECK(secondShield == Approx(19.0));
+}
+
 TEST_CASE("Sheet: the Defense rows a line in use reads (2026-12-06)") {
     // None without a line that reads them.
     const SkillDpsResult plain = skillWith("Test Spark", {"+40% Lightning Resistance", "+1000 Evasion", "+100 Max Mana"});

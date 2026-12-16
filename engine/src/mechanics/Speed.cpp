@@ -219,7 +219,10 @@ void CalcContext::castRate() {
 // or the one a support sets (none: the added seconds alone).
 void CalcContext::fixedCooldownCasts() {
     const double added = base("SkillCooldownAdd");
-    const double set = added > 0.0 ? std::max(base("SkillCooldownSet"), s.cardCooldown) + added : base("SkillCooldownSet");
+    const double fixed = base("SkillCooldownSet");
+    // A Mobility skill with a cooldown on its card (Blink) also cannot cast before it recovers.
+    const double card = (s.tags & bit(SkillTag::Mobility)) ? s.cardCooldown : 0.0;
+    const double set = added > 0.0 ? std::max(fixed, s.cardCooldown) + added : fixed > 0.0 ? fixed : card;
     if (set <= 0.0) return;
     const double recovery = (1.0 + db.sum(ModType::Increased, {"CooldownRecoverySpeed"}, ctx) / 100.0) *
                             db.more({"CooldownRecoverySpeed"}, ctx);

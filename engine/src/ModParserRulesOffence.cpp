@@ -384,6 +384,14 @@ TOB_NOINLINE void addSkillRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
+    r.push_back(Rule{re(R"(^([\d.]+)% of the bonuses for movement speed is also applied to the cooldown recovery speed of mobility skills$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("CooldownRecoverySpeed", ModType::Increased, std::stod(m[1].str()));
+                         mod.requiredTags = bit(SkillTag::Mobility);
+                         mod.group = "MovementSpeedShare";
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
     for (const char* stat : {"MovementSpeedAttackSpeedShare", "FocusSpeedMovementSpeedShare"}) {
         const std::string words = std::string(stat) == "MovementSpeedAttackSpeedShare" ? "movement speed to attack speed"
                                                                                        : "focus speed to movement speed";

@@ -1738,6 +1738,13 @@ void LoadContext::empowerUptime() {
         if (duration > 0.0 && cycle > 0.0) uptime = std::clamp(duration / cycle, 0.0, 1.0);
         // Track with the dummy not Locked On (owner, 2026-12-07): never cast.
         if (buff.medium == "Activation Medium: Track" && !b.config.flag("enemy locked on")) uptime = 0.0;
+        // Start needs a movement start to cast Mana Boil. Assume one in the default fight.
+        if (buff.name == "Mana Boil" && buff.medium == "Activation Medium: Start") {
+            const auto& off = arr(cfg, "flags_off");
+            if (std::ranges::find(off, nlohmann::json("moved recently")) != off.end()) b.config.flags["moved recently"] = false;
+            b.config.flags.try_emplace("moved recently", true);
+            if (!b.config.flag("moved recently")) uptime = 0.0;
+        }
         uptime = std::clamp(b.config.varOr(normalizeText(buff.name) + " uptime", uptime), 0.0, 1.0);
         // A trait that prepares the installed Empower Skills (Pungent Stimulant Salt; owner, 2026-11-10: Mia's Secret Origin
         // Unleash is cast by it) casts them, not you.

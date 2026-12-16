@@ -141,6 +141,8 @@ double ModDB::perSteps(const Mod& mod, const EvalContext& ctx) const {
 
 double ModDB::effectiveValue(const Mod& mod, const EvalContext& ctx) const {
     double v = mod.value;
+    if (mod.stat == "CooldownRecoverySpeed" && mod.group == "MovementSpeedShare")
+        v *= sum(ModType::Increased, {"MovementSpeed"}, ctx) / 100.0;
     if (mod.per) {
         v *= perSteps(mod, ctx);
         if (mod.per->limit) v = mod.value >= 0 ? std::min(v, *mod.per->limit) : std::max(v, -*mod.per->limit);

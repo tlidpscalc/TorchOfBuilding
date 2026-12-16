@@ -88,3 +88,6 @@ outside the steps read and write (`loadWeaponItem`, `loadTroops`, ...) is not al
 - `dualWielding` (Config.cpp): writes Config "dual wielding"
 - `lifeAndManaStates` (Config.cpp): writes Config "enemy at full life", "enemy at low life", "enemy at low life or full life", "full energy shield", "full life", "full mana", "low energy shield", "low life", "low mana"; reads mods (every line-adding step before it)
 - `supportSlotEnergy` (Config.cpp): writes Config "energy", "energy spent", "remaining energy"; reads mods (every line-adding step before it). after `focusStrikeSkills` (b.main); `wornGear` (energy); `skillSlots` (skills)
+
+Mana Boil on Activation Medium: Start assumes a movement start in the default fight. Setting
+"moved recently" off models a stationary fight where Start never casts it.

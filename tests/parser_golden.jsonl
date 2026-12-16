@@ -2366,7 +2366,7 @@
 {"in":"339.7 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":339.7}],"ok":true}
 {"in":"34.5% additional Ailment Damage dealt by Area Skills","mods":[{"requiredTags":32,"stat":"AilmentDamage","type":"Additional","value":34.5}],"ok":true}
 {"in":"34.5% additional Area Damage","mods":[{"conditions":[{"atLeast":0.0,"flag":"ailment damage","negate":true,"var":""}],"requiredTags":32,"stat":"Damage","type":"Additional","value":34.5}],"ok":true}
-{"in":"35% of the bonuses for Movement Speed is also applied to the Cooldown Recovery Speed of Mobility skills","inert":true,"ok":true}
+{"in":"35% of the bonuses for Movement Speed is also applied to the Cooldown Recovery Speed of Mobility skills","mods":[{"group":"MovementSpeedShare","requiredTags":128,"stat":"CooldownRecoverySpeed","type":"Increased","value":35.0}],"ok":true}
 {"in":"35.1% additional Hit Damage for the supported skill","mods":[{"stat":"HitDamage","type":"Additional","value":35.1}],"ok":true,"supportScoped":true}
 {"in":"35.5% Cooldown Recovery Speed for the supported skill","mods":[{"stat":"CooldownRecoverySpeed","type":"Increased","value":35.5}],"ok":true,"supportScoped":true}
 {"in":"35.7% additional Hit Damage for the supported skill","mods":[{"stat":"HitDamage","type":"Additional","value":35.7}],"ok":true,"supportScoped":true}

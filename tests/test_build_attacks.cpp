@@ -1277,6 +1277,40 @@ TEST_CASE("Groundshaker: the fissure's 1135% only on casts that consume a Demoli
     }
 }
 
+TEST_CASE("Groundshaker: Frequent Quake shows its charged fissure spread time reduction") {
+    nlohmann::json b = attackBuild(false, false);
+    b["skills"]["main"] = "Groundshaker";
+    b["skills"]["active"][0]["name"] = "Groundshaker";
+
+    const char* cardLine = "When the supported skill consumes Demolisher Charge, -0.2 Fissure Spread Time";
+    auto run = [&](const char* saved) {
+        nlohmann::json lines = nlohmann::json::array();
+        if (saved) lines.push_back(saved);
+        b["skills"]["active"][0]["supports"] = {{{"name", "Groundshaker: Frequent Quake (Magnificent)"},
+                                                {"stars", 1}, {"lines", lines}}};
+        const BuildState quake = loadBuild(gameData(), b);
+        const auto row = std::ranges::find(quake.lines, saved ? saved : cardLine, &LineReport::line);
+        REQUIRE(row != quake.lines.end());
+        CHECK(row->source == "Support: Groundshaker: Frequent Quake (Magnificent) (Groundshaker)");
+        CHECK(row->ok);
+        CHECK_FALSE(row->inert);
+        return calculateMainSkillDps(quake);
+    };
+    const SkillDpsResult plain = run("When the supported skill consumes Demolisher Charge, -0 Fissure Spread Time");
+    const SkillDpsResult quake = run(nullptr);
+    const SkillDpsResult different = run("When the supported skill consumes Demolisher Charge, -0.15 Fissure Spread Time");
+    REQUIRE(quake.demolisherEvery > 0.0);
+    REQUIRE(quake.hitDps > 0.0);
+    CHECK(quake.hitDps == Approx(plain.hitDps));
+    CHECK(different.hitDps == Approx(plain.hitDps));
+    const auto hasSpread = [](const SkillDpsResult& r, std::string_view text) {
+        return std::ranges::any_of(r.breakdown.sections.at("DPS"), [&](const std::string& row) { return row.starts_with(text); });
+    };
+    CHECK(hasSpread(quake, "Fissure spread time change on charged casts: -0.20 s"));
+    CHECK(hasSpread(different, "Fissure spread time change on charged casts: -0.15 s"));
+    CHECK_FALSE(hasSpread(plain, "Fissure spread time change on charged casts:"));
+}
+
 TEST_CASE("Movement Speed as additional Attack Speed: the Sheet row names its support (Wrathful Vault)") {
     nlohmann::json b = attackBuild(false, false);
     b["skills"]["main"] = "Groundshaker";

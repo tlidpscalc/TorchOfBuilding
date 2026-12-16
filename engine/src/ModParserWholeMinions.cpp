@@ -104,7 +104,12 @@ TOB_NOINLINE void addInfiltrationRules(std::vector<Rule>& r) {
 
 // Groundshaker's canvas supports.
 TOB_NOINLINE void addGroundshakerRules(std::vector<Rule>& r) {
-    // Groundshaker: Frequent Quake and Collapse (Attacks.cpp partShare).
+    // Groundshaker: Frequent Quake and Collapse (Attacks.cpp).
+    r.push_back(Rule{re(R"(^when (?:the supported skill )?consumes demolisher charge, -(\d+(?:\.\d+)?) ?s? fissure spread time\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FissureSpreadTimeChange", ModType::Base, -std::stod(m[1].str())));
+                         return true;
+                     }});
     r.push_back(Rule{re(R"(^when (?:the supported skill )?consumes demolisher charge, activates the fissures that have spread to the maximum once\. \+?([\d.]+)% additional hit damage for fissures activated in this way(?:\. interval: ?([\d.]+) ?s)?\.?$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("CollapseDamage", ModType::Base, std::stod(m[1].str())));

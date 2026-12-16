@@ -87,7 +87,7 @@ bool isModelledStat(std::string_view stat) {
         "EmpowerEffect", "OriginEffect", "MaxCharges", "InflictEnhancedMark", "InflictNumbedOnLightningHit",
         "FocusBlessingSourceTangle", "FocusBlessingSourceSpellBurst",
         // Defences (Defence.cpp), read by "for every 100 Max Mana" style lines.
-        "ManaRegenFlat",
+        "ManaRegenFlat", "ManaRestoreOnHit", "ManaRestoreOnUse", "ManaRestoreOnSpellUsePct",
         "MaxLife", "MaxMana", "MaxEnergyShield", "GearEnergyShield", "LifeToEnergyShield", "SealsLife", "NonMainTerraNoDamage", "MaxMercuryPtsPerMana", "MercuryPtsFromMana", "BaptismAttackSpeed", "CostFreeBelowTenthMana", "SpecialScentBottleSlot", "SquidnovaSource", "SquidnovaEffect", "ElixirChargeRefund", "AttackSpeedToBurstCharge", "GearSealsMana", "GearSealsLife",
         "SealedManaToEnergyShield", "SealedLifeToEnergyShield", "FixedSupportManaMultiplier", "Armor", "Evasion",
         "ArmorNonPhysicalRate", "FireResistance", "ColdResistance", "LightningResistance", "ErosionResistance",

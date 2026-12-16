@@ -575,3 +575,18 @@ TEST_CASE("Mana regen adds flat shield and belt sources") {
     CHECK(manaRow(plain, "Flat Mana Regeneration per Second") == Approx(7.0));
     CHECK(manaRow(geared, "Flat Mana Regeneration per Second") == Approx(218.0));
 }
+
+TEST_CASE("Mana restoration caps each on-hit and on-use source at its interval") {
+    const auto run = [](const char* skill, double hits, double uses) {
+        return skillWith(skill, {"Restores 6 Mana on hit. Interval: 0.1s",
+                                 "Restores 12 Mana when using skills. Interval: 0.2 s",
+                                 "Restores 2% Mana when casting a Spell Skill. Interval: 0.2 s"},
+                         {{"eligible mana restoration hits per second", hits},
+                          {"eligible mana restoration uses per second", uses}});
+    };
+    CHECK(manaRow(run("Test Bolt", 18, 8), "Potential Mana Restoration per Second") == Approx(120.0));
+    CHECK(manaRow(run("Test Bolt", 2, 1), "Potential Mana Restoration per Second") == Approx(24.0));
+    CHECK(manaRow(run("Test Bolt", 2, 1), "Potential Mana Restoration % per Second") == Approx(2.0));
+    CHECK(manaRow(run("Test Bolt", 0, 0), "Potential Mana Restoration per Second") == 0.0);
+    CHECK(manaRow(run("Test Strike", 12, 6), "Potential Mana Restoration % per Second") == 0.0);
+}

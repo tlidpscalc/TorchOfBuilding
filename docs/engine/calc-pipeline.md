@@ -31,7 +31,10 @@ build's DPS, breakdown, Sheet and Config reads compared bit for bit, at 17 digit
   time"). A step that grows past that splits into steps or helpers.
 
 The Mana section of the Sheet is filled after the skill's steps finish. It shows flat
-Mana regeneration per second from the base rate and equipped sources.
+Mana regeneration per second from the base rate and equipped sources. Instant restoration rows show a rate ceiling
+per source, based on the selected skill's events and the source's interval. Config can supply
+`eligible mana restoration hits per second` or `eligible mana restoration uses per second` for a different cadence.
+The rows leave Mana starvation and DPS unchanged.
 
 ## Rules for the order
 1. `varResolver` comes before everything that queries the ModDB: it sets `ctx` and `resolver`, which every query

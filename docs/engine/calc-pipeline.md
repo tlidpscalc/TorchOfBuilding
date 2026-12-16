@@ -35,6 +35,7 @@ Mana regeneration per second from the base rate and equipped sources. Instant re
 per source, based on the selected skill's events and the source's interval. Config can supply
 `eligible mana restoration hits per second` or `eligible mana restoration uses per second` for a different cadence.
 The percentage rates stay in percent per second. Focus Blessing's regen enters that rate while the Blessing is active.
+Mana Regeneration Speed scales both regeneration rates. Instant restoration has its own rows and interval caps.
 These recovery rates do not limit the casts used for DPS.
 
 ## Rules for the order

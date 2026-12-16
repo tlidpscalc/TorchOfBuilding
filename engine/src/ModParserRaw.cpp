@@ -377,6 +377,9 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         mod.conditions.push_back({"focus blessing active"});
         return single(std::move(mod));
     }
+    static const Re kManaRegenSpeed = re(R"(^([+-]?)\(?(?:[\d.]+–)?([\d.]+)\)?% mana regeneration speed$)");
+    if (rxMatch(whole, nm, kManaRegenSpeed))
+        return single(make("ManaRegenSpeed", ModType::Increased, (nm[1].str() == "-" ? -1.0 : 1.0) * std::stod(nm[2].str())));
     static const Re kSkillCostFlat = re(R"(^([+-]?[\d.]+) skill cost$)");
     if (rxMatch(whole, nm, kSkillCostFlat)) return single(make("SkillCost", ModType::Base, std::stod(nm[1].str())));
     // Archmage's Hands (owner, 2026-12-09): "The skill cost is fixed at N" sets every skill's cost; Mana consumed some other

@@ -602,3 +602,13 @@ TEST_CASE("Focus Blessing enables its Mana percentage regeneration") {
     CHECK(manaRow(run(3), "Mana Regeneration % per Second") == Approx(2.15));
     CHECK(manaRow(run(3), "Flat Mana Regeneration per Second") == Approx(7.0));
 }
+
+TEST_CASE("Mana regeneration speed adds its bonuses and scales both regen rates") {
+    const auto r = skillWith("Test Bolt", {"Regenerates 205 Mana per second", "+50% Mana Regeneration Speed",
+                                          "+20% Mana Regeneration Speed",
+                                          "Restores 6 Mana on hit. Interval: 0.1s"},
+                             {{"eligible mana restoration hits per second", 1}});
+    CHECK(manaRow(r, "Flat Mana Regeneration per Second") == Approx(360.4));
+    CHECK(manaRow(r, "Mana Regeneration % per Second") == Approx(2.975));
+    CHECK(manaRow(r, "Potential Mana Restoration per Second") == Approx(6.0));
+}

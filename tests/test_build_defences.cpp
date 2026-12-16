@@ -559,3 +559,25 @@ TEST_CASE("God of Might's Dirge and Silent Avowal: Max Life and Defense, Block R
     CHECK(with({block, avowal, avowal}).blockRatio == Approx(plain.blockRatio + 20.0));
     CHECK(with({block, avowal, avowal, "+60% Block Ratio"}).blockRatio == Approx(80.0));   // the limit is raised from 60%
 }
+
+TEST_CASE("Mana before Life reports the applied share even when Mana limits the pool") {
+    auto run = [](std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const Defences half = run({"50% of damage is taken from Mana before Life"});
+    const Defences capped = run({"50% of damage is taken from Mana before Life",
+                                 "70% of damage is taken from Mana before Life"});
+    CHECK(half.ehpPool == Approx(1337 + 535));
+    CHECK(capped.ehpPool == Approx(half.ehpPool));
+
+    // Read the field if exported, so the same test can reproduce its absence at 0.12.10-alpha.
+    const auto share = [](const auto& d) {
+        if constexpr (requires { d.manaBeforeLifePercent; }) return d.manaBeforeLifePercent;
+        return -1.0;
+    };
+    CHECK(share(run({})) == Approx(0));
+    CHECK(share(half) == Approx(50));
+    CHECK(share(capped) == Approx(100));
+}

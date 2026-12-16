@@ -243,7 +243,8 @@ Defences calculateDefences(const BuildState& build) {
     const double life = std::max(0.0, d.unsealedLife), shield = std::max(0.0, d.maxEnergyShield);
     const double bypass = std::clamp(db.sum(ModType::Base, {"EnergyShieldBypass"}, ectx) / 100.0, 0.0, 1.0);
     const double beforeMana = bypass > 0.0 ? std::min(life / bypass, life + shield) : life + shield;
-    const double manaFirst = std::clamp(db.sum(ModType::Base, {"ManaBeforeLife"}, ectx) / 100.0, 0.0, 1.0);
+    d.manaBeforeLifePercent = std::clamp(db.sum(ModType::Base, {"ManaBeforeLife"}, ectx), 0.0, 100.0);
+    const double manaFirst = d.manaBeforeLifePercent / 100.0;
     const double mana = std::max(0.0, d.unsealedMana);
     d.ehpPool = manaFirst >= 1.0 ? beforeMana + mana
                                  : std::min(beforeMana / (1.0 - manaFirst), beforeMana + mana);

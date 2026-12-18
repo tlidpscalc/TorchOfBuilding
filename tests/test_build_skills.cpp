@@ -943,6 +943,45 @@ TEST_CASE("Thunder Core's Jumps, Formation Breaker and Origin Tartarus's Sentry 
           Approx(frost.hitDps));
 }
 
+// Some cards glue the tag to the damage type ("Deals 560-839 SpellCold Damage."): the type is still read, so Frost Core
+// is priced as Cold, exactly like a copy of its card that spells it "Spell Cold".
+TEST_CASE("Damage lines with the tag glued to the type (SpellCold) give the skill its damage type") {
+    const GameData& data = gameData();
+    GameData copy = data;
+    nlohmann::json twin = *data.skill("Frost Core");
+    twin["name"] = "Zz Unglued Frost Core";
+    for (auto& level : twin["levels"])
+        for (auto& line : level["text"])
+            if (line.get<std::string>() == "Deals 560-839 SpellCold Damage.") line = "Deals 560-839 Spell Cold Damage.";
+    copy.skills["Zz Unglued Frost Core"] = twin;
+    auto load = [](const GameData& d, const char* skill) {
+        nlohmann::json build = nlohmann::json::object();
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = nlohmann::json::array({nlohmann::json{{"name", skill}}});
+        return loadBuild(d, build);
+    };
+    const BuildState frost = load(copy, "Frost Core");
+    const BuildState unglued = load(copy, "Zz Unglued Frost Core");
+    CHECK(unglued.main.damageType == DamageType::Cold);
+    CHECK(frost.main.damageType == DamageType::Cold);
+    CHECK(frost.main.baseMin == Approx(560.0));
+    CHECK(frost.main.baseMax == Approx(839.0));
+    CHECK(calculateMainSkillDps(frost).hitDps == Approx(calculateMainSkillDps(unglued).hitDps));
+    CHECK(calculateMainSkillDps(frost).hitDps > 0.0);
+
+    CHECK(load(data, "Fire Burst").main.damageType == DamageType::Fire);
+    CHECK(load(data, "Ice Bond").main.damageType == DamageType::Cold);
+    CHECK(load(data, "Sparkle").main.damageType == DamageType::Lightning);
+    CHECK(load(data, "Thunder Core").main.damageType == DamageType::Lightning);
+    CHECK(load(data, "Thundercloud").main.damageType == DamageType::Lightning);
+    // Split Firebolt's first line is unglued; its Small Fireball ("337-506 SpellFire") is the third part.
+    const BuildState bolt = load(data, "Split Firebolt");
+    CHECK(bolt.main.damageType == DamageType::Fire);
+    REQUIRE(bolt.main.spellParts.size() == 3);
+    CHECK(bolt.main.spellParts[2].name == "small fireball");
+    CHECK(bolt.main.spellParts[2].min == Approx(337.0));
+}
+
 TEST_CASE("Projectile Speed bonuses as additional damage: increased bonuses only, up to the cap") {
     // Owner, 2026-10-28: additional Projectile Speed is not a bonus for this. ASSUMED: the cap is on the speed bonus.
     const double plain = skillWith("Test Arrows", {}).hitDps;

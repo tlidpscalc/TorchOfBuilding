@@ -128,7 +128,8 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
     std::string text;
     for (const auto& l : levelText(card, row)) text += normalizeText(l.get<std::string>()) + "\n";
     std::smatch m;
-    static const std::regex kDeals(R"(deals (\d+(?:\.\d+)?)-(\d+(?:\.\d+)?) (?:spell |attack |hit )?(\w+) damage)");
+    // Some cards glue the tag to the type ("Deals 560-839 SpellCold Damage.": Frost Core, Fire Burst, Sparkle, ...).
+    static const std::regex kDeals(R"(deals (\d+(?:\.\d+)?)-(\d+(?:\.\d+)?) (?:spell ?|attack ?|hit )?(\w+) damage)");
     {
         std::string part;
         for (const auto& l : levelText(card, row)) {

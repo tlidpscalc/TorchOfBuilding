@@ -1,6 +1,19 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.5-alpha
+------------
+Netherrealm
+- New DPS by monster table: your DPS against Normal, Magic, Rare and Boss monsters, with a row for the map's own monsters
+  and one for each activity on the map. Add activity puts in any other.
+- Lines about some monsters only count there, such as bosses taking -50% damage or Vorax-infected monsters taking -20%.
+- New Void Chart window with all 27 constellations. Click a node to activate it with the ones leading to it. Nodes that
+  change every map count in all of the tab's numbers.
+- Follow my game fills in the Void Chart and the activities when you enter a map.
+- The game's log does not list every node of a map, but it names 30 at random each time you log in. The app adds those up,
+  from its saved logs too. If points are missing, log in again or click them in.
+- Swap between chart plans in game and the app follows on your next map.
+
 0.13.4-alpha
 ------------
 Rehan

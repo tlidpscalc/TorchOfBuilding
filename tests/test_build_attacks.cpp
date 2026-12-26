@@ -450,7 +450,12 @@ TEST_CASE("Shadow skills: Icy Blades, Double Thrusts, Recourse, Mirage, the foll
     CHECK(skillWith("Test Frost Spike", {"Icy Blades launched by the supported skill also deal damage to enemies hit by "
                                          "Thrust, and the Icy Blades have a 30% Shotgun Effect"},
                     {{"icy blades hitting the dummy", 0}}).hitDps == Approx(plain));
-    // Shadows repeat the whole cast, blades included.
+    // Returning Projectiles: only the blades come back, never the thrust.
+    const char* back = "Normal Projectiles will return after reaching their max range and will hit enemies on their path again";
+    const char* backDamage = "+100% additional Returning Projectile Damage";
+    CHECK(skillWith("Test Frost Spike", {back, backDamage}).hitDps == Approx(plain));
+    CHECK(skillWith("Test Frost Spike", {back}, {{"icy blades hitting the dummy", 2}}).hitDps == Approx(plain * 5.0));
+    CHECK(skillWith("Test Frost Spike", {back, backDamage}, {{"icy blades hitting the dummy", 2}}).hitDps == Approx(plain * 7.0));
     CHECK(skillWith("Test Frost Spike", {"+1 Shadow Quantity"}).hitDps == Approx(plain * 2.0));
     CHECK(skillWith("Test Frost Spike", {"+1 Shadow Quantity"}, {{"icy blades hitting the dummy", 2}}).hitDps == Approx(plain * 6.0));
     // Double Thrusts: two thrusts of 100% = one 200% strike.

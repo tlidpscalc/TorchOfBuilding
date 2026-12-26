@@ -456,7 +456,13 @@ void CalcContext::projectileHits() {
     const double returning = flagSet("ReturningProjectiles") ? 1.0 : std::clamp(base("ReturnChance") / 100.0, 0.0, 1.0);
     double back = 0.0;
     returnInstances = 0.0;
-    if ((s.tags & bit(SkillTag::Projectile)) && !s.projectiles.cannotReturn && returning > 0.0) {
+    // Projectiles fired on another part's hit (Frost Spike's Icy Blades): only they come back, not the thrust, and with
+    // none on the dummy nothing hits it again.
+    const std::string& part = s.projectiles.component;
+    const bool fromPart = !part.empty() && !s.projectiles.componentQuantity && !s.projectiles.embersOnTarget &&
+                          s.attackComponents.size() > 1 && part != s.attackComponents.front().name;
+    if ((s.tags & bit(SkillTag::Projectile)) && !s.projectiles.cannotReturn && returning > 0.0 &&
+        !(fromPart && partProjectileHits <= 0.0)) {
         back = returning * db.more({"ReturningProjectileDamage"}, ctx);
         returnInstances = returning;
         r.breakdown.add("Speed", std::format("Returning Projectiles hit again ({:.0f}% return): x{:.2f} hits' worth per cast",
@@ -464,7 +470,10 @@ void CalcContext::projectileHits() {
     }
     // ASSUMED: a Return and a Recall are passes of their own, so their hits add.
     back += recalledPasses();
-    r.hitsPerCast *= 1.0 + back;
+    if (fromPart)
+        partProjectileHits *= 1.0 + back;
+    else
+        r.hitsPerCast *= 1.0 + back;
     r.returnPasses = returnInstances;
     r.returnWorth = back;
 }

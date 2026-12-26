@@ -224,6 +224,27 @@ std::string legendaryLineText(const nlohmann::json& line, int tier) {
     return line.value("text", "");
 }
 
+int savedOption(const nlohmann::json& legendary, const nlohmann::json& choice) {
+    if (!choice.is_object()) return -1;
+    const int index = choice.value("index", -1);
+    const std::string group = choice.value("group", "");
+    const nlohmann::json variants = legendary.value("variants", nlohmann::json::object());
+    const nlohmann::json options = variants.value(group, nlohmann::json::array());
+    const int count = static_cast<int>(options.size());
+    if (choice.contains("option")) {
+        if (index >= 0 && index < count && options[index] == choice["option"]) return index;   // Royal Cycle's read the same
+        const auto it = std::find(options.begin(), options.end(), choice["option"]);
+        return it != options.end() ? static_cast<int>(it - options.begin()) : index;
+    }
+    if (legendary.value("pair_ids", nlohmann::json::object()).contains(group)) return index;   // these were always whole
+    int line = 0;
+    for (int o = 0; o < count; ++o) {
+        line += static_cast<int>(qs(options[o].get<std::string>()).split(" | ").size());
+        if (index < line) return index < 0 ? index : o;
+    }
+    return index;
+}
+
 int CraftDialog::legendaryTier(std::size_t i) const {
     return i < legendaryTier_.size() && legendaryTier_[i] ? legendaryTier_[i]->currentData().toInt() : 1;
 }
@@ -2003,13 +2024,12 @@ void CraftDialog::forEachLegendaryLine(const std::function<void(std::size_t)>& f
 }
 
 // One random line ("<You have a random Lv. 20 Precise Bonus Damage Aura>"): pick which one the item rolled, from a
-// list beside its roll. A "<group> Corroded" list twice as long as the group pairs each option with its corroded line
-// (Pantheon's Elegy: "God of Might's Dirge", "+(15–20)% additional Skill Area"); a Corroded pick shows both.
+// list beside its roll. The "<group> Corroded" list has each option's corroded version, in the same order; one of two
+// lines has them joined with " | " (Pantheon's Elegy: "God of Might's Dirge | +(15–20)% additional Skill Area").
 void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std::string& group, const nlohmann::json& saved) {
     const nlohmann::json variants = legendary.value("variants", nlohmann::json::object());
     const nlohmann::json options = variants.value(group, nlohmann::json::array());
     const nlohmann::json corrodedList = variants.value(group + " Corroded", nlohmann::json::array());
-    const bool paired = !options.empty() && corrodedList.size() == 2 * options.size();
     ChoiceRow choice{group, new QComboBox, lineRoll(), new QCheckBox(tr("Corroded")), !corrodedList.empty(),
                      legendary.value("random_at", nlohmann::json::object()).value(group, 0), new QListWidget};
     for (std::size_t o = 0; o < options.size(); ++o) {
@@ -2019,7 +2039,7 @@ void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std:
         const bool version = std::count(options.begin(), options.end(), options[o]) > 1 && o < corrodedList.size();
         choice.list->addItem(version ? tr("Corrodes to %1").arg(shownText(qs(corrodedList[o].get<std::string>()))) : shownText(text));
     }
-    int index = saved.is_object() ? saved.value("index", -1) : -1;
+    int index = savedOption(legendary, saved);
     if (index < 0) {   // a new line: the first option no other line holds
         index = 0;
         for (int o = 0; o < choice.pick->count(); ++o) {
@@ -2035,12 +2055,10 @@ void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std:
     choice.list->setCurrentRow(choice.pick->currentIndex());
     choice.corroded->setChecked(saved.is_object() && saved.value("corroded", false));
     choice.corroded->setEnabled(!corrodedList.empty());
-    auto show = [choice, options, corrodedList, paired](const std::vector<double>* values) {   // none: a new pick
+    auto show = [choice, options, corrodedList](const std::vector<double>* values) {   // none: a new pick
         const int i = choice.pick->currentIndex();
         QString text;
-        if (choice.corroded->isChecked() && paired && i >= 0 && 2 * i + 1 < static_cast<int>(corrodedList.size()))
-            text = qs(corrodedList[2 * i].get<std::string>()) + " | " + qs(corrodedList[2 * i + 1].get<std::string>());
-        else if (choice.corroded->isChecked() && !paired && i >= 0 && i < static_cast<int>(corrodedList.size()))
+        if (choice.corroded->isChecked() && i >= 0 && i < static_cast<int>(corrodedList.size()))
             text = qs(corrodedList[i].get<std::string>());
         else if (i >= 0 && i < static_cast<int>(options.size()))
             text = qs(options[i].get<std::string>());
@@ -2518,6 +2536,7 @@ nlohmann::json CraftDialog::craftJson(bool keepEmptyRows) const {
             c["legendary"]["choices"] = nlohmann::json::array();
             for (const ChoiceRow& r : legendaryChoices_)
                 c["legendary"]["choices"].push_back({{"group", r.group}, {"index", r.pick->currentIndex()},
+                                                     {"option", ss(r.pick->currentData().toString())},
                                                      {"corroded", r.corroded->isChecked()}, {"values", r.roll->values()}});
         }
         c["corrosion"] = ss(corrosion_->currentData().toString());

@@ -448,11 +448,11 @@ Imported legendaryItem(const Item& it, const CraftData& data, const nlohmann::js
                     }));
                     const long long rolls = order.empty() ? 1 : std::count(order.begin(), order.end(), nlohmann::json(base));
                     if (rolled >= std::max(1LL, rolls)) continue;
-                    int index = static_cast<int>(
+                    const int index = static_cast<int>(
                         std::find(options.begin(), options.end(), nlohmann::json(found)) - options.begin());
-                    // A Corroded list twice the group's length pairs each option with its corroded line.
-                    if (corrodedGroup && options.size() == 2 * variants.value(base, nlohmann::json::array()).size()) index /= 2;
+                    const nlohmann::json normal = variants.value(base, nlohmann::json::array());
                     choices.push_back({{"group", base}, {"index", index}, {"corroded", corrodedGroup}, {"values", fit(a.values, found)}});
+                    if (static_cast<std::size_t>(index) < normal.size()) choices.back()["option"] = normal[static_cast<std::size_t>(index)];
                     placed = true;
                     break;
                 }

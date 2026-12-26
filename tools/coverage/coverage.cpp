@@ -92,10 +92,13 @@ void collectSkills(const nlohmann::json& skills, std::vector<Line>& out) {
     }
 }
 
+void addSplit(std::vector<Line>& out, const std::string& category, const std::string& source, const std::string& text,
+              const std::string& separator);
+
 void collectLegendaries(const nlohmann::json& legendaries, std::vector<Line>& out) {
     for (auto it = legendaries.begin(); it != legendaries.end(); ++it) {
         for (auto v = it.value()["variants"].begin(); v != it.value()["variants"].end(); ++v)
-            for (const auto& l : v.value()) out.push_back({"Legendary gear", it.key(), l.get<std::string>()});
+            for (const auto& l : v.value()) addSplit(out, "Legendary gear", it.key(), l.get<std::string>(), " | ");
     }
 }
 

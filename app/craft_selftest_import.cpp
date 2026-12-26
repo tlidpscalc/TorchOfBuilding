@@ -254,6 +254,35 @@ void checkPantheonsElegy(const CraftData& data) {
     }
 }
 
+// A random affix of two lines is one option, normal and corroded (a player's Imperial Iron Sentry, 2026-12-26), and an item
+// saved when each of its lines counted as an option opens on the same affix.
+void checkTwoLineRandom(const CraftData& data) {
+    const std::string group = "<A Random Attack Sentry or Spell Sentry Affix>";
+    const auto linesWith = [&](const nlohmann::json& choice, const char* corrosion) {
+        CraftDialog dialog(data, "Helmet", {{"slot", "Helmet"}, {"name", "Imperial Iron Sentry"},
+                                            {"craft", {{"kind", "legendary"}, {"corrosion", corrosion},
+                                                       {"legendary", {{"name", "Imperial Iron Sentry"}, {"choices", {choice}}}}}}});
+        QListWidget* list = dialog.findChild<QListWidget*>("legendaryChoiceList");
+        check(list && list->count() == 2, "Imperial Iron Sentry's random line offers its two affixes");
+        const nlohmann::json item = dialog.item();
+        CraftDialog again(data, "Helmet", item);
+        check(again.item()["lines"] == item["lines"], "and opens again as it was saved");
+        return item["lines"];
+    };
+    const auto has = [](const nlohmann::json& lines, const char* line) { return std::find(lines.begin(), lines.end(), line) != lines.end(); };
+    const nlohmann::json strike = linesWith({{"group", group}, {"index", 0}, {"corroded", true}, {"values", {101}}}, "arrogance");
+    check(has(strike, "Sentries can perform Multistrike") &&
+              has(strike, "+101% additional damage for deployed Sentries when they Multistrike"),
+          "corroded, its Multistrike affix has both lines, at +101%");
+    // Old saves: 1 was Multistrike's second line, 2 and 3 Spell Burst's two.
+    const nlohmann::json oldStrike = linesWith({{"group", group}, {"index", 1}, {"corroded", false}, {"values", {65}}}, "none");
+    const nlohmann::json oldBurst = linesWith({{"group", group}, {"index", 2}, {"corroded", false}, {"values", nlohmann::json::array()}}, "none");
+    check(has(oldStrike, "Sentries can perform Multistrike") &&
+              has(oldStrike, "+65% additional damage for deployed Sentries when they Multistrike") &&
+              has(oldBurst, "Sentries can activate Spell Burst"),
+          "one saved before opens on the affix its line belongs to");
+}
+
 // Lower tiers of legendary lines (legendary_tiers.json): Iris's Lv. 35 Interlocking Soul rolled +82% Minion Damage,
 // inside tier 2's 60-90 (owner, 2026-11-07), and a tier 2 Cry of Divinity gives 4 Command (owner, 2026-11-04).
 void checkLegendaryTiers(const CraftData& data, const nlohmann::json& ids) {
@@ -437,6 +466,7 @@ void checkPrayerImport(const CraftData& data, const nlohmann::json& ids) {
     checkPhantom(data);
     checkOmniscientPrototypeImport(data);   // a legendary on a base no type page lists
     checkLegendaryTiers(data, ids);
+    checkTwoLineRandom(data);
     checkFirstAemberMutations(data);
 }
 

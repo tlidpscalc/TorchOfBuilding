@@ -121,6 +121,22 @@ TEST_CASE("Every gear legendary has a gear type") {
     CHECK(lines == 5);
 }
 
+// The Crafter pairs a random line's options with their corroded versions by place, so both lists are as long (a two-line
+// option was two options until 2026-12-26: a corroded Imperial Iron Sentry could not be made).
+TEST_CASE("Every random legendary line has one corroded version per option") {
+    std::ifstream lin(std::string(TOB_DATA_DIR) + "/json/legendaries.json");
+    const nlohmann::json legendaries = nlohmann::json::parse(lin);
+    for (const auto& [name, l] : legendaries.items()) {
+        const nlohmann::json& variants = l.at("variants");
+        for (const auto& [group, options] : variants.items())
+            if (group.starts_with("<") && variants.contains(group + " Corroded")) {
+                INFO(name << " " << group);
+                CHECK(options.size() == variants[group + " Corroded"].size());
+            }
+    }
+    CHECK(legendaries["Imperial Iron Sentry"]["variants"]["<A Random Attack Sentry or Spell Sentry Affix>"].size() == 2);
+}
+
 // A craftable lower tier (affix_tiers.json) never has a bigger number than the same affix's tier 0 (gear_types.json), and
 // never beats a better tier there in every number (chest armor's Elemental Resistance; owner, 2026-12-25).
 // Tiers past 7 are not craftable, and in "for every N" lines a bigger N is weaker.

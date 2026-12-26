@@ -1,4 +1,5 @@
 // Build tests: legendaries, Vorax grafts and Pantheon's Elegy.
+#include "../engine/src/Reach.h"
 #include "build_fixtures.h"
 #include "tob/Defence.h"
 
@@ -770,6 +771,47 @@ TEST_CASE("Legendary rulings of 2026-11-05: cast shares") {
     CHECK(run("Test Arrow", {windfield, storm}).hitDps == Approx(arrow.hitDps * (1.0 + 0.8 * 0.5)));
     CHECK(run("Test Arrow", {windfield, storm}, {{"metres from the dummy", 10}}).hitDps == Approx(arrow.hitDps * (1.0 + 0.8 * 1.25)));
     CHECK(run("Test Arrow", {windfield, storm}, {{"metres from the dummy", 20}}).hitDps == Approx(arrow.hitDps * (1.0 + 0.8 * 1.25)));
+    // Distant is 6 m away: the distance says it, no switch (owner, 2026-12-26). Growing lines go evenly up to it.
+    const char* far = "+50% additional Projectile Damage against Distant enemies";
+    const char* grows = "Projectile Damage increases with the distance traveled, dealing up to +30% additional damage to Distant enemies";
+    const auto at = [&](const char* line, double metres) { return run("Test Arrow", {line}, {{"metres from the dummy", metres}}).hitDps / arrow.hitDps; };
+    CHECK(run("Test Arrow", {far}).hitDps == Approx(arrow.hitDps));
+    CHECK(at(far, 5.9) == Approx(1.0));
+    CHECK(at(far, 6.0) == Approx(1.5));
+    CHECK(run("Test Arrow", {grows}).hitDps == Approx(arrow.hitDps * 1.2));   // 4 m unless set
+    CHECK(at(grows, 0.0) == Approx(1.0));
+    CHECK(at(grows, 3.0) == Approx(1.15));
+    CHECK(at(grows, 6.0) == Approx(1.3));
+    CHECK(at(grows, 12.0) == Approx(1.3));
+    const char* rating = "Projectile Damage increases with the distance traveled, increasing the Critical Strike Rating by up to +100% against distant enemies";
+    CHECK(parseModLine(rating).mods.at(0).stat == "CritRating");
+    // Lines that shrink with the distance: whole within 1 m, evenly down to none at 4 m (owner, 2026-12-26). With no distance
+    // set such a build stands at 1 m, unless a line of its own grows with the distance.
+    const char* shrinks = "Projectiles deal up to +30% additional damage to enemies in Proximity, and this damage reduces with the distance traveled by the Projectiles";
+    CHECK(run("Test Arrow", {shrinks}).hitDps == Approx(arrow.hitDps * 1.3));
+    CHECK(at(shrinks, 0.5) == Approx(1.3));
+    CHECK(at(shrinks, 1.0) == Approx(1.3));
+    CHECK(at(shrinks, 2.5) == Approx(1.15));
+    CHECK(at(shrinks, 4.0) == Approx(1.0));
+    CHECK(at(shrinks, 8.0) == Approx(1.0));
+    CHECK(run("Test Arrow", {shrinks, grows}).hitDps == Approx(arrow.hitDps * 1.2));
+    // Older builds: the switch with no distance is 6 m, and a distance beside it wins.
+    const auto saved = [&](const char* line, std::optional<double> metres) {
+        BuildState b;
+        b.config.flags["distant"] = true;
+        if (metres) b.config.vars["metres from the dummy"] = *metres;
+        ModDB db;
+        setReach(b.config, db);
+        for (Mod m : parseModLine(line).mods) db.add(std::move(m));
+        EvalContext ctx;
+        ctx.skillTags = bit(SkillTag::Projectile);
+        ctx.config = &b.config;
+        return db.more({"Damage"}, ctx);
+    };
+    CHECK(saved(far, {}) == Approx(1.5));
+    CHECK(saved(grows, {}) == Approx(1.3));
+    CHECK(saved(far, 3.0) == Approx(1.0));
+    CHECK(saved(grows, 3.0) == Approx(1.15));
     // Cooldown Recovery Speed and Duration change the share of the time.
     CHECK(run("Test Arrow", {windfield, storm, "+25% Cooldown Recovery Speed"}).hitDps == Approx(arrow.hitDps * 1.5));
     CHECK(run("Test Arrow", {windfield, storm, "+25% Skill Effect Duration"}).hitDps == Approx(arrow.hitDps * 1.5));
@@ -777,6 +819,27 @@ TEST_CASE("Legendary rulings of 2026-11-05: cast shares") {
     const char* effect = "For each Attack Horizontal Projectile Skill used recently, +10% Storm Effect. Stacks up to 10 time(s)";
     const double uses = std::min(10.0, arrow.castsPerSecond * 4.0);
     CHECK(run("Test Arrow", {windfield, storm, effect}).hitDps == Approx(arrow.hitDps * (1.0 + 0.8 * 0.5 * (1.0 + 0.1 * uses))));
+    {
+        // A trigger's casts are not uses (owner, 2026-12-26), so a skill on Rhythm has no stacks.
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Ghost Blade Einherjar";
+        build["skills"]["active"] = nlohmann::json::array({{{"name", "Ghost Blade Einherjar"}, {"supports", nlohmann::json::array()}}});
+        auto rhythm = [&](std::vector<std::string> lines, bool triggered) {
+            nlohmann::json b = build;
+            b["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", std::move(lines)}});
+            if (triggered) b["skills"]["active"][0]["supports"].push_back({{"name", "Activation Medium: Rhythm"}, {"bonus", "cooldown"}, {"line_tiers", {"1", "2", "1"}}, {"values", {0.5, 15.0}}});
+            return calculateMainSkillDps(loadBuild(gameData(), b)).hitDps;
+        };
+        const char* three = "Max Sentry Quantity +3";
+        CHECK(rhythm({three, windfield, storm}, true) > 0.0);
+        CHECK(rhythm({three, windfield, storm, effect}, true) == Approx(rhythm({three, windfield, storm}, true)));
+        CHECK(rhythm({three, windfield, storm, effect}, false) > rhythm({three, windfield, storm}, false));
+        // Corrosive Throw used by Activation Medium: Motionless keeps them at 10 (owner, 2026-12-26).
+        build["skills"]["active"].push_back({{"name", "Corrosive Throw"}, {"full_dps", true}, {"hand_cast", false},
+                                             {"supports", {{{"name", "Activation Medium: Motionless"}}}}});
+        const double none = rhythm({three}, true);
+        CHECK(rhythm({three, windfield, storm, effect}, true) == Approx(none * (1.0 + 0.8 * 0.5 * 2.0)));
+    }
     CHECK(run("Test Strike", {windfield, storm}).hitDps == Approx(strike.hitDps));   // Attack Horizontal Projectiles only
 }
 
@@ -1505,6 +1568,16 @@ TEST_CASE("Steel Vanguard's Dirge: Lv. 20 Swiftness Dew and Resistance Dew are a
     CHECK(dews.first == Approx(none.first + 32.0));
     CHECK(dews.second == Approx(none.second + 16.0));
     CHECK(half.first == Approx(none.first + 48.0));
+}
+
+// The Nether King's slate, Banishment (owner, 2026-12-26): each stack +10% additional Projectile Damage, 5 at most.
+TEST_CASE("Nether King: Projection raises Projectile Damage at its stacks") {
+    const char* line = "Gains 1 stack of Nether King: Projection for 4s when casting a Projectile Skill. Stacks up to 5 time(s)";
+    const double without = skillWith("Test Arrows", {}).hitDps;
+    CHECK(skillWith("Test Arrows", {line}).hitDps == Approx(without * 1.5));
+    CHECK(skillWith("Test Arrows", {line}, {{"nether king: projection", 2}}).hitDps == Approx(without * 1.2));
+    CHECK(skillWith("Test Arrows", {line}, {{"nether king: projection", 9}}).hitDps == Approx(without * 1.5));
+    CHECK(skillWith("Test Strike", {line}).hitDps == Approx(skillWith("Test Strike", {}).hitDps));   // not a Projectile Skill
 }
 
 TEST_CASE("Alloy Covenant grants minion damage only at max Bond stacks") {

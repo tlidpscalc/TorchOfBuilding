@@ -92,6 +92,7 @@ private:
 namespace {
 
 constexpr const char* kPositionVar = "metres from the dummy";   // the Position box's, in place of a row
+constexpr const char* kDistantFlag = "distant";   // the distance says it (owner, 2026-12-26); a switch in older builds
 
 // The enemy's resistance and armor mitigation (build "config"."enemy"), as rows of the Enemy box.
 struct EnemySetting {
@@ -499,6 +500,8 @@ ConfigPage::ConfigPage(QWidget* parent) : QWidget(parent) {
             if (cfg.contains("vars")) cfg["vars"].erase(kPositionVar);
             cfg.erase("position_angle");
         }
+        listErase(cfg, "flags", kDistantFlag);   // an older build's switch: the distance set, or none, takes over
+        listErase(cfg, "flags_off", kDistantFlag);
         emit changed();
     });
     auto* band = new QHBoxLayout;
@@ -672,7 +675,7 @@ std::vector<ConfigPage::Option> ConfigPage::options(const BuildState& state, con
 // change the DPS (owner, 2026-11-11), the ones the build sets itself, the enemy's resistance and armor, and the rows
 // not tested yet. A row that comes to matter after an edit shows again once the next pass finds it.
 std::vector<ConfigPage::Option> ConfigPage::shownOptions(std::vector<Option> all) const {
-    std::erase_if(all, [](const Option& o) { return o.name == kPositionVar; });
+    std::erase_if(all, [](const Option& o) { return o.name == kPositionVar || o.name == kDistantFlag; });
     if (showAll_) return all;
     const bool lost = fervorLost();
     std::erase_if(all, [this, lost](const Option& o) {

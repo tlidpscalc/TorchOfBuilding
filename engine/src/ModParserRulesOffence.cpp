@@ -147,6 +147,7 @@ constexpr StatWords kAdditionalStats[] = {
     // 0.5% per main-stat point becomes 0.625% (owner, 2026-11-01).
     {"damage ratio granted by the supported skill's main attribute", "MainStatDamageRatio", ModType::Additional},
     {"sentry skill cast frequency", "SentryCastFrequency", ModType::Additional},
+    {"sentry start time", "SentryStartTime", ModType::Additional},
     {"cast frequency", "SentryCastFrequency", ModType::Additional},
     {"warcry skill effect", "WarcryEffect", ModType::Additional},
     {"empower effect", "EmpowerEffect", ModType::Additional},
@@ -220,13 +221,22 @@ TOB_NOINLINE void addSkillRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
+    // Artisan: "+9% Sentry Projectile Speed", for Gale (a player's town sheet, 2026-12-26).
+    r.push_back(Rule{re(R"(^([+-]?[\d.]+)% sentry projectile speed$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("ProjectileSpeed", ModType::Increased, std::stod(m[1].str()));
+                         mod.requiredTags = bit(SkillTag::Sentry);
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
     // Heat Up / Artisan: "+30% additional Sentry Damage if Sentry Skill has been cast recently", "+10% ... if Sentry
-    // Skill is not used in the last 1 s": Config "sentry skill cast recently" (on by default, owner 2026-10-30).
+    // Skill is not used in the last 1 s": Config "sentry skill cast recently" (on by default, owner 2026-10-30) and "sentry skill
+    // used in the last second" (off when only a trigger casts them, owner 2026-12-26).
     r.push_back(Rule{re(R"(^([+-]?[\d.]+)% additional sentry damage if sentry skill (has been cast recently|is not used in the last [\d.]+ ?s)$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
                          mod.requiredTags = bit(SkillTag::Sentry);
-                         mod.conditions.push_back(Condition{"sentry skill cast recently", m[2].str().starts_with("is not")});
+                         const bool notUsed = m[2].str().starts_with("is not");
+                         mod.conditions.push_back(Condition{notUsed ? "sentry skill used in the last second" : "sentry skill cast recently", notUsed});
                          out.push_back(std::move(mod));
                          return true;
                      }});

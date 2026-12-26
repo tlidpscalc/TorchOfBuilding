@@ -498,10 +498,6 @@
         <translation type="unfinished">Поблизости обычные враги</translation>
     </message>
     <message>
-        <source>Enemy is Distant</source>
-        <translation type="unfinished">Враг отдален</translation>
-    </message>
-    <message>
         <source>Enemy on Low Life</source>
         <translation type="unfinished">У врага низкая жизнь</translation>
     </message>
@@ -1112,10 +1108,6 @@
     <message>
         <source>Projectile Penetrations</source>
         <translation type="unfinished">Пронзаний снарядов</translation>
-    </message>
-    <message>
-        <source>Projectile Amplification</source>
-        <translation type="unfinished">Бафф снаряда</translation>
     </message>
     <message>
         <source>Damage types dealt</source>
@@ -2342,6 +2334,10 @@
         <translation>Жатва по врагу на огненной терре</translation>
     </message>
     <message>
+        <source>Nether King: Projection stacks</source>
+        <translation type="unfinished">Слои «Король подземного мира: бросок»</translation>
+    </message>
+    <message>
         <source>Fortify stacks</source>
         <translation type="unfinished">Слои отпора</translation>
     </message>
@@ -2392,6 +2388,14 @@
     <message>
         <source>Up to %1</source>
         <translation type="unfinished">Не более %1</translation>
+    </message>
+    <message>
+        <source>Used a Sentry Skill in the last 1 s</source>
+        <translation type="unfinished">Навык часового применен за последнюю 1 с</translation>
+    </message>
+    <message>
+        <source>Projectile Amplification stacks</source>
+        <translation type="unfinished">Слои баффа снаряда</translation>
     </message>
 </context>
 <context>
@@ -7329,6 +7333,18 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Your average Life, with what takes and restores it</source>
         <translation type="unfinished">Ваше среднее здоровье с учетом того, что его отнимает и восстанавливает</translation>
     </message>
+    <message>
+        <source>Its trigger places the Sentries %1 times a second; they attack on their own</source>
+        <translation type="unfinished">Триггер ставит часовых %1 раз в секунду; они атакуют сами</translation>
+    </message>
+    <message>
+        <source>Its trigger replaces each Sentry after %1 s, %2 s of it before its first attack</source>
+        <translation type="unfinished">Каждый часовой заменяется через %1 с, из них %2 с до первой атаки</translation>
+    </message>
+    <message>
+        <source>each Sentry attacks %1 times before it is replaced</source>
+        <translation type="unfinished">каждый часовой атакует %1 раз до замены</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -7532,10 +7548,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Убрать</translation>
     </message>
     <message>
-        <source>Projectile Amplification stacks</source>
-        <translation type="unfinished">Слои баффа снаряда</translation>
-    </message>
-    <message>
         <source>Change Follower</source>
         <translation type="unfinished">Сменить последователя</translation>
     </message>
@@ -7588,16 +7600,8 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">, дополнительно: %1</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 stacks: %2</source>
-        <translation type="unfinished">&lt;b&gt;Бафф снаряда&lt;/b&gt;, слоев: %1: %2</translation>
-    </message>
-    <message>
         <source>&lt;b&gt;%1&lt;/b&gt;: as saved</source>
         <translation type="unfinished">&lt;b&gt;%1&lt;/b&gt;: как сохранено</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 stacks, as saved</source>
-        <translation type="unfinished">&lt;b&gt;Бафф снаряда&lt;/b&gt;, слоев: %1, как сохранено</translation>
     </message>
     <message>
         <source>On enemies and allies</source>
@@ -7702,6 +7706,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Loses %1 stack(s) of Fortify every %2 s</source>
         <translation type="unfinished">Каждые %2 сек. теряет слоев отпора: %1</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 (set its stacks on the Config tab)</source>
+        <translation type="unfinished">&lt;b&gt;Бафф снаряда&lt;/b&gt;: %1 (слои задаются на вкладке «Конфигурация»)</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: as saved</source>
+        <translation type="unfinished">&lt;b&gt;Бафф снаряда&lt;/b&gt;: как сохранено</translation>
     </message>
 </context>
 <context>
@@ -11331,6 +11343,14 @@ Their Life itself is not known, so there are no seconds.</source>
     <message>
         <source>The distance does not change this build&apos;s DPS.</source>
         <translation type="unfinished">Расстояние не меняет DPS этой сборки.</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;%2&lt;/span&gt; (%3 m or more): &lt;b&gt;%4&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;%2&lt;/span&gt; (%3 м и дальше): &lt;b&gt;%4&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Distant</source>
+        <translation type="unfinished">Далеко</translation>
     </message>
 </context>
 <context>

@@ -97,12 +97,30 @@ void setReach(Config& config, const ModDB& db) {
         config.flags["not nearby the enemy"] = false;
         config.flags["not in proximity of the enemy"] = false;
     }
+    // With a line that is whole within 1 m ("closeness to the enemy") and none that grows with the distance, you stand at 1 m
+    // unless Config says otherwise (owner, 2026-12-26).
+    const auto reads = [&](auto&& test) { return std::ranges::any_of(db.mods(), test); };
+    if (!config.var("metres from the dummy") && !config.flag("distant") && !config.flag("not nearby the enemy") &&
+        !config.flag("not in proximity of the enemy") && reads([](const Mod& m) { return m.per && m.per->var == "closeness to the enemy"; }) &&
+        !reads([](const Mod& m) {
+            return (m.per && m.per->var == "metres from the dummy") || m.stat == "FervorDistanceDamage" || m.stat == "DistanceCritRating" ||
+                   m.stat == "StormSource";
+        }))
+        config.vars["metres from the dummy"] = 1.0;
+    // Distant is 6 m away (tlidb's hover), so the distance says it (owner, 2026-12-26). Builds saved with the old "Enemy is
+    // Distant" switch, or "Farther than 6 m", and no distance stand right there.
+    if (!config.flags.contains("distant")) config.flags["distant"] = false;
+    if (!config.var("metres from the dummy") && (config.flag("distant") || config.flag("not nearby the enemy")))
+        config.vars["metres from the dummy"] = constants::kDistantMetres;
+    config.flags["distant"] = config.varOr("metres from the dummy", 0.0) >= constants::kDistantMetres - 1e-9;
     // A distance set (the Config tab's Position box, owner 2026-12-09) says both, unless their own switches do.
     if (const auto metres = config.var("metres from the dummy")) {
         for (const auto& [flag, reach] : {std::pair{"not nearby the enemy", 6.0}, {"not in proximity of the enemy", 4.0}})
             if (!config.flags.contains(flag)) config.flags[flag] = *metres > reach + 1e-9;
     }
     if (config.flag("not nearby the enemy")) config.flags["not in proximity of the enemy"] = true;
+    config.vars["closeness to the enemy"] =
+        config.flag("not in proximity of the enemy") ? 0.0 : std::clamp((4.0 - config.varOr("metres from the dummy", 4.0)) / 3.0, 0.0, 1.0);
 }
 
 std::vector<std::string> namedCompensationStats(const std::string& skillName) {

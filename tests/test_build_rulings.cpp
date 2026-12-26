@@ -365,7 +365,7 @@ TEST_CASE("Owner's answers, 2026-11-01: one aura's effect, Max Damage to DoT, Bl
     CHECK(parseModLine("+60% Projectile Damage against enemies in proximity").mods.at(0).type == ModType::Increased);
     const ParseResult distant = parseModLine("Projectile Damage increases with the distance traveled, dealing up to +48% damage to Distant enemies");
     REQUIRE(distant.ok);
-    CHECK(distant.mods.at(0).conditions.at(0).flag == "distant");
+    CHECK(distant.mods.at(0).per->var == "metres from the dummy");   // evenly up to 6 m (owner, 2026-12-26)
     CHECK(parseModLine("90% of the bonuses and additional bonuses for Max Damage is also applied to Damage Over Time").mods.at(0).stat ==
           "MaxDamageToDot");
     CHECK(parseModLine("15% of the bonus to Erosion Damage also applied to Deterioration Damage, up to +30%").mods.at(0).stat ==

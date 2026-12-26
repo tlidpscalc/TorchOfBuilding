@@ -107,10 +107,19 @@ static void checkPosition(QWidget& w, const std::function<void(bool, const QStri
     auto* metres = box->findChild<QLineEdit*>("configValue");
     check(metres && metres->text() == "7.6" && std::abs(map->position().metres - 7.6) < 0.01 && std::abs(map->position().angle - 35.0) < 1.5,
           "a click on the Position map sets the distance to the dummy (" + (metres ? metres->text() : QString()) + " m)");
+    const auto distant = [box](bool yes) {   // "Distant (6 m or more): yes" (owner, 2026-12-26)
+        const QString want = PositionBox::tr("Distant") + "</span>", answer = "<b>" + (yes ? PositionBox::tr("yes") : PositionBox::tr("no")) + "</b>";
+        return std::ranges::any_of(box->findChildren<QLabel*>(), [&](const QLabel* l) {
+            const qsizetype i = l->text().indexOf(want);
+            return i >= 0 && l->text().mid(i).contains(answer);
+        });
+    };
+    check(distant(true), "7.6 m from the dummy reads as Distant");
     if (!dir.isEmpty()) box->grab().save(QDir(dir).filePath("position_set.png"));
     if (auto* reset = box->findChild<QToolButton*>("reset")) reset->click();
     wait(500);
     check(std::abs(map->position().metres - before.metres) < 0.01, "the Position box's reset goes back to the assumed distance");
+    check(distant(false), "the assumed distance does not read as Distant");
 }
 
 // UI test: the Config tab (owner, 2026-11-11). Only what the calculation reads shows, worked-out stats only with "Show

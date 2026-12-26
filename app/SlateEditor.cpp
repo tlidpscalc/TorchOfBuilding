@@ -987,6 +987,21 @@ NetherKingBoard netherKingBoard(const nlohmann::json& slates, std::size_t index,
     return b;
 }
 
+// A per-slate gain for `count` slates in one line. A gain marked "(multiplies)" multiplies once per slate: +3% additional
+// Max Energy Shield for each of 6 slates is 1.03^6, +19.4%, not +18% (a player's clip, 2026-12-26: three such Brands
+// took 46,361 Energy Shield in town, with a 10% buff, to 86,818 in the fight). The others add up.
+QString perSlateTotal(const QString& gain, double effect, std::size_t count) {
+    static const QRegularExpression leading(QStringLiteral("^\\+(\\d+(?:\\.\\d+)?)%"));
+    if (count > 0 && gain.endsWith("(multiplies)")) {
+        const QString one = scaleLine(gain, effect);
+        if (const auto m = leading.match(one); m.hasMatch()) {
+            const double total = (std::pow(1.0 + m.captured(1).toDouble() / 100.0, static_cast<double>(count)) - 1.0) * 100.0;
+            return "+" + QString::number(std::round(total * 1e4) / 1e4, 'g', 12) + one.mid(m.capturedEnd(1));
+        }
+    }
+    return scaleLine(gain, effect * static_cast<double>(count));
+}
+
 // One Nether King talent as the board applies it, into `lines` (or `inactive` while it is off): a "When <Divinity> is
 // active, ..." talent only while that Divinity acts; "..., for every 1 [adjacent|non-adjacent] Divinity Slate [along
 // the connecting line], gain(s): | X" gives X once per slate the Nether King counts. A copy (Prairie, Sparks of Moth
@@ -1012,7 +1027,7 @@ void applyNetherKingTalent(const std::string& text, const std::string& divinity,
         lines.push_back(pieces[0].toStdString());
         if (shown) shown->push_back(pieces[0].toStdString());
         for (int p = 1; p < pieces.size(); ++p) {
-            lines.push_back(scaleLine(pieces[p], effect * count).toStdString());
+            lines.push_back(perSlateTotal(pieces[p], effect, count).toStdString());
             if (shown) shown->push_back(QString("%1 (%2)").arg(scaleLine(pieces[p], effect)).arg(count).toStdString());
         }
         return;

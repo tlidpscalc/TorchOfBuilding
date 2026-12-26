@@ -28,12 +28,6 @@ std::string mediumOf(const nlohmann::json& supports) {
     return {};
 }
 
-// Whether you use a slotted skill yourself (SkillUse.h).
-bool slotUsed(const nlohmann::json& slot) {
-    const std::string medium = mediumOf(arr(slot, "supports"));
-    return mediumUses(medium) || (slot.value("hand_cast", true) && !mediumTriggers(medium));
-}
-
 // What casts a Restoration Skill (owner, 2026-12-25: a trigger casts it on its own condition, not at Low Life): its Activation
 // Medium ("when HP is lower than (20-95)%", its second value; Rejuvenation's 50%) or Preparation, else you, once Life is under
 // `byHand` %. Lock On and Resonance Activation act on your own casts.
@@ -347,7 +341,9 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
         static const Re kSentryQuantity(R"(max base sentry quantity is (\d+))");
         if (search(m, kSentryInterval)) s.sentry.interval = std::stod(m[1].str());
         s.sentry.weaponSpeed = search(m, kSentryWeapon);
+        static const Re kSentryLasts(R"(sentry lasts (\d+(?:\.\d+)?) ?s)");
         if (search(m, kSentryQuantity)) s.sentry.baseQuantity = std::stod(m[1].str());
+        if (search(m, kSentryLasts)) s.sentry.duration = std::stod(m[1].str());
     }
     // Whirlwind Blade's level text: "It deals damage once every 0.25s", "Projectiles will be automatically recovered after
     // 5 s" (owner's clip, 2026-12-08: the blade stops on the dummy and hits until recalled). Not Sentries' interval.
@@ -922,6 +918,12 @@ std::optional<BuildState::FocusStrike> focusStrike(const nlohmann::json& card, i
 }
 
 } // namespace
+
+// Whether you use a slotted skill yourself (SkillUse.h).
+bool slotUsed(const nlohmann::json& slot) {
+    const std::string medium = mediumOf(arr(slot, "supports"));
+    return mediumUses(medium) || (slot.value("hand_cast", true) && !mediumTriggers(medium));
+}
 
 // Skills last: their levels depend on every "+X Skill Level" mod loaded above.
 void LoadContext::skillSlots() {

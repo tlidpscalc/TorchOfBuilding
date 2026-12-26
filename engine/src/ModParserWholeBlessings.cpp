@@ -322,7 +322,7 @@ TOB_NOINLINE void addNumbedAndBlessingRules(std::vector<Rule>& r) {
                          else if (trigger == "upon regaining" || trigger == "when regaining") rate = "regain";
                          // "for every 10% Mana consumed": the Mana the build spends a second (Blessings.cpp).
                          else if (rxMatch(trigger, tm, kManaConsumed)) rate = "mana " + tm[1].str();
-                         // A Projectile Skill hitting a distant enemy: its hits, while the Config says the dummy is distant.
+                         // A Projectile Skill hitting a distant enemy: its hits, while the dummy is Distant (setReach).
                          if (trigger == "when a projectile skill hits a distant enemy") {
                              Mod mod = blessingSource(name + "BlessingSource", "hit", chance, stacks);
                              mod.requiredTags = bit(SkillTag::Projectile);

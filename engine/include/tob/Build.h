@@ -161,6 +161,7 @@ struct MainSkill {
         double interval = 0.0;
         bool weaponSpeed = false;
         double baseQuantity = 0.0;
+        double duration = 0.0;   // "The Sentry lasts 8s"
     };
     Sentry sentry;
 
@@ -395,6 +396,7 @@ struct BuildState {
         int endlessRepeats = 0;   // its card's "within 9m" (owner, 2026-11-08: the radius Skill Area scales)
     };
     Vendetta vendetta;
+    bool followerAmplification = false;   // the follower gives you Projectile Amplification (Config "projectile amplification")
     std::vector<std::string> externalAilments;
     // Enemy debuffs other active skills apply ("Inflict..." flags from their cards and supports: Paralysis, Frail, the
     // Infiltrations, Mark, Intimidated, Desecration); they stay on the dummy for the skill being worked out (owner).

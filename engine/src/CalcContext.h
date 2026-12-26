@@ -254,6 +254,13 @@ struct CalcContext {
     void sentryCounts();
     void spellSentries();
     double demolisherSpeed();
+    bool sentriesPlaced() const;
+    bool sentriesPlacedBy(double rate);
+    struct SentryTurn {   // a Sentry a trigger keeps replacing: how long it stands, how long of that it attacks, how many are placed a second
+        double seconds = 0.0, active = 0.0, perSecond = 0.0;
+    };
+    std::optional<SentryTurn> sentryTurn();
+    void replacedSentryChains(const std::function<double(double, double)>& attack, double wait);
     double sentryFrequency(const EvalContext& c, double speedInc, double speedMore);
     double sentryDemolisher(double castRate);
 

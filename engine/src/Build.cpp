@@ -55,7 +55,7 @@ void addLine(BuildState& b, const std::string& text, const std::string& source, 
             m.value *= std::max(1, o.minions);
         }
         if (!o.scope.empty() && !enemyDebuff && !pr.playerBuff && !summoners) m.skillScope = o.scope;
-        if (pr.fixedEffect || fixedCount) {
+        if (pr.fixedEffect || fixedCount || m.stat == "PoolLoss") {   // ASSUMED: Empower Effect does not raise what Burst of Anger takes
             m.effectStat.clear();
         } else if (!pr.effectStat.empty()) {
             m.effectStat = pr.effectStat;

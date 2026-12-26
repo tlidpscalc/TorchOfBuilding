@@ -440,8 +440,9 @@ void CalcContext::ferocity() {
         m.damageTypes = bit(DamageType::Physical);
         db.add(m);
     }
-    // Projectile Amplification (follower): +1.4% additional projectile damage per stack (multiplies).
-    if (cfg.varOr("projectile amplification", 0.0) > 0) {
+    // Projectile Amplification (follower): +1.4% additional projectile damage per stack (multiplies). Read only with a follower
+    // that gives it, so the Config lists it only then.
+    if (build.followerAmplification && cfg.varOr("projectile amplification", 0.0) > 0) {
         Mod m = builtin("Damage", ModType::Additional, 1.4, "Projectile Amplification");
         m.requiredTags = bit(SkillTag::Projectile);
         m.per = perVar("projectile amplification", /*multiplies=*/true);

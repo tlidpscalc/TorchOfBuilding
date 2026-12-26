@@ -62,6 +62,7 @@ const Row kRows[] = {
     {"defeated an enemy recently", QT_TRANSLATE_NOOP("ConfigPage", "Defeated an enemy recently"), G::Combat, K::Flag},
     {"used restoration skill recently", QT_TRANSLATE_NOOP("ConfigPage", "Used a Restoration Skill recently"), G::Combat, K::Flag},
     {"sentry skill cast recently", QT_TRANSLATE_NOOP("ConfigPage", "Cast a Sentry Skill recently"), G::Combat, K::Flag},
+    {"sentry skill used in the last second", QT_TRANSLATE_NOOP("ConfigPage", "Used a Sentry Skill in the last 1 s"), G::Combat, K::Flag},
     {"you are ignited", QT_TRANSLATE_NOOP("ConfigPage", "You are Ignited"), G::Combat, K::Flag},
     {"elixir skill active", QT_TRANSLATE_NOOP("ConfigPage", "An Elixir Skill is active"), G::Combat, K::Flag},
     {"elixir skills cast recently", QT_TRANSLATE_NOOP("ConfigPage", "Elixir Skills cast recently"), G::Combat, K::Count},
@@ -71,6 +72,7 @@ const Row kRows[] = {
     {"fortitude stacks", QT_TRANSLATE_NOOP("ConfigPage", "Fortitude stacks"), G::Combat, K::Count},
     {"fervor", QT_TRANSLATE_NOOP("ConfigPage", "Fervor"), G::Combat, K::Flag},
     {"fervor rating", QT_TRANSLATE_NOOP("ConfigPage", "Fervor Rating"), G::Combat, K::Count},
+    {"nether king: projection", QT_TRANSLATE_NOOP("ConfigPage", "Nether King: Projection stacks"), G::Combat, K::Count},
     {"blur rating", QT_TRANSLATE_NOOP("ConfigPage", "Blur Rating"), G::Combat, K::Count},
     {"hasten", QT_TRANSLATE_NOOP("ConfigPage", "Hasten"), G::Combat, K::Flag},
     {"barrier is active", QT_TRANSLATE_NOOP("ConfigPage", "Barrier active"), G::Combat, K::Flag},
@@ -131,7 +133,6 @@ const Row kRows[] = {
     {"enemy not at the center", QT_TRANSLATE_NOOP("ConfigPage", "Not at the center of the skill's area"), G::Enemy, K::Flag},
     {"a boss is nearby", QT_TRANSLATE_NOOP("ConfigPage", "A Boss is Nearby"), G::Enemy, K::Flag},
     {"common enemies nearby", QT_TRANSLATE_NOOP("ConfigPage", "Common enemies are Nearby"), G::Enemy, K::Flag},
-    {"distant", QT_TRANSLATE_NOOP("ConfigPage", "Enemy is Distant"), G::Enemy, K::Flag},
     {"enemy at low life", QT_TRANSLATE_NOOP("ConfigPage", "Enemy on Low Life"), G::Enemy, K::Flag},
     {"enemy at full life", QT_TRANSLATE_NOOP("ConfigPage", "Enemy on full Life"), G::Enemy, K::Flag},
     {"enemy low life uptime", QT_TRANSLATE_NOOP("ConfigPage", "Enemy on Low Life (% of the fight)"), G::Enemy, K::Percent},
@@ -272,6 +273,7 @@ const Row kRows[] = {
     {"max sentry quantity", QT_TRANSLATE_NOOP("ConfigPage", "Max Sentry Quantity"), G::Skills, K::Count, true},
     {"max sentry quantity bonus", QT_TRANSLATE_NOOP("ConfigPage", "Max Sentry Quantity bonus"), G::Skills, K::Count, true},
     {"sentries with follower", QT_TRANSLATE_NOOP("ConfigPage", "Sentries with your follower's"), G::Skills, K::Count, true},
+    {"projectile amplification", QT_TRANSLATE_NOOP("ConfigPage", "Projectile Amplification stacks"), G::Skills, K::Count},
     {"aura stack uses", QT_TRANSLATE_NOOP("ConfigPage", "Aura stack uses per second"), G::Skills, K::Number, true},
     {"overload up", QT_TRANSLATE_NOOP("ConfigPage", "Overload (0 down, 1 up, 2 a troop's first)"), G::Skills, K::Count, true},
     {"troop skill casts per second", QT_TRANSLATE_NOOP("ConfigPage", "Troop skill casts per second"), G::Skills, K::Number, true},
@@ -302,7 +304,6 @@ const Row kRows[] = {
     {"movement speed", QT_TRANSLATE_NOOP("ConfigPage", "Movement Speed (%)"), G::Values, K::Percent, true},
     {"channeled stack bonuses", QT_TRANSLATE_NOOP("ConfigPage", "Channeled stack bonuses"), G::Values, K::Count, true},
     {"projectile penetrations", QT_TRANSLATE_NOOP("ConfigPage", "Projectile Penetrations"), G::Values, K::Count, true},
-    {"projectile amplification", QT_TRANSLATE_NOOP("ConfigPage", "Projectile Amplification"), G::Values, K::Count, true},
     {"damage types dealt", QT_TRANSLATE_NOOP("ConfigPage", "Damage types dealt"), G::Values, K::Count, true},
     {"elemental ailment types", QT_TRANSLATE_NOOP("ConfigPage", "Elemental Ailment types"), G::Values, K::Count, true},
     {"types of resistance with identical values", QT_TRANSLATE_NOOP("ConfigPage", "Resistances with the same value"), G::Values, K::Count, true},
@@ -333,6 +334,7 @@ const std::set<std::string, std::less<>> kInternalVars = {
     "heat up stacks", "special ammo consumed", "rage", "night feather", "purgatory seconds", "ill omen stacks", "holy domain up",
     "frostfire rampage up", "frostfire radiance", "affliction on the enemy", "incisive uptime", "mechanical part recently uptime",
     "dark gate recently uptime", "ultimates used recently", "own ultimates in the last 6 s", "synthetic troops in map", "movement speed of base",
+    "closeness to the enemy",
 };
 
 const std::map<std::string, const Row*, std::less<>>& table() {

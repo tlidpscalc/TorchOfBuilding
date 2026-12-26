@@ -308,7 +308,8 @@ void CalcContext::multistrike() {
                                   (flagSet("SentryMultistrike") ? TagMask{0} : bit(SkillTag::Sentry));
     // A skill only a trigger casts cannot Multistrike (owner, 2026-11-26: Thunder Spike on Activation Medium: Rhythm).
     // ASSUMED: the same for the other triggers that alone cast a skill (Focus strikes).
-    const bool triggerOnly = build.config.var("triggered casts per second").has_value();
+    // A trigger only places a Sentry, which then attacks, and Multistrikes, on its own.
+    const bool triggerOnly = build.config.var("triggered casts per second").has_value() && !sentriesPlaced();
     msChance = (s.tags & noMultistrike) || triggerOnly || (!sentry && !cfg.flag("standing still while attacking"))
                    ? 0.0
                    : std::max(0.0, base("MultistrikeChance") / 100.0);
@@ -378,16 +379,19 @@ void CalcContext::multistrike() {
         // Ghost Blade Einherjar: "can only attack again 1 s after launching a Multistrike", the interval shortened by
         // Cast Frequency (its card): each Sentry's chain takes at least that long (ASSUMED: counted from the chain's
         // start).
+        double wait = 0.0;
         if (const double lockout = flagSet("SentryUnbroken") ? 0.0 : base("SentryMultistrikeLockout");
             sentry && lockout > 0.0 && r.castsPerSecond > 0.0) {
             const double perSentry = r.castsPerSecond / sentries;   // attacks a second outside Multistrike
-            const double wait = lockout / sentryFrequency(ctx, db.sum(ModType::Increased, {"AttackSpeed", "Speed"}, ctx),
-                                                          db.more({"AttackSpeed", "Speed"}, ctx));
+            wait = lockout / sentryFrequency(ctx, db.sum(ModType::Increased, {"AttackSpeed", "Speed"}, ctx), db.more({"AttackSpeed", "Speed"}, ctx));
             if (wait > msTime / perSentry) {
                 msTime = wait * perSentry;
                 r.breakdown.add("Multistrike", std::format("each Sentry waits {:.3f} s from one chain to the next", wait));
             }
         }
+        if (sentry) replacedSentryChains(attack, wait);
+    } else if (sentry) {
+        replacedSentryChains({}, 0.0);
     }
 
     // Added flat damage for attacks' ailments is the weapon's damage plus flat added damage (tlidb); the
@@ -862,14 +866,14 @@ void CalcContext::attackRate() {
     // Triggered casts of the main skill (owner, 2026-12-04: they reach attacks too): each a full attack beside your own.
     // ASSUMED: Multistrike repeats them as it does yours.
     // Not cast by hand (its slot's box): the triggered attacks alone.
-    if (s.neverByHand)
+    if (s.neverByHand && !sentriesPlaced())
         attacksPerSecond = r.multistrikeAttacks > 0.0 ? std::min(kMaxActionsPerSecond, triggeredMainCasts(false)) * msTime / r.multistrikeAttacks : 0.0;
     else if (const double own = attacksPerSecond * r.multistrikeAttacks / msTime; own > 0.0)
         if (const double triggered = triggeredMainCasts(false); triggered > 0.0)
             attacksPerSecond *= std::min(kMaxActionsPerSecond, own + triggered) / own;
     r.castsPerSecond = attacksPerSecond * r.multistrikeAttacks / msTime;
     // An attack only a trigger casts (a Focus strike, Build.cpp): the trigger's rate, whatever the Attack Speed.
-    if (const auto rate = build.config.var("triggered casts per second")) {
+    if (const auto rate = build.config.var("triggered casts per second"); rate && !sentriesPlacedBy(*rate)) {
         r.castsPerSecond = std::min(kMaxActionsPerSecond, *rate);
         // The damage below reads the attack rate: the trigger's (Rhythm, owner 2026-11-11: never attacked by hand).
         if (r.multistrikeAttacks > 0.0) attacksPerSecond = r.castsPerSecond * msTime / r.multistrikeAttacks;

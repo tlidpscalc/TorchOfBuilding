@@ -65,7 +65,7 @@ private:
 };
 
 // The Config tab's Position box (owner, 2026-12-09): the map, and beside it the distance, what it means (Nearby, in
-// Proximity), the zoom and a reset. Skills that read the distance use it (Config "metres from the dummy").
+// Proximity, Distant), the zoom and a reset. Skills that read the distance use it (Config "metres from the dummy").
 class PositionBox : public QFrame {
     Q_OBJECT
 

@@ -643,6 +643,10 @@ TEST_CASE("Defences: Pure Heart, Attack Aggression, Charging Armor and Defensive
     CHECK(run({pureHeart, "-8% additional damage taken when Pure Heart is active"}).physicalEhp.taken ==
           Approx(heart.physicalEhp.taken * 0.92));
     CHECK(run({"-8% additional damage taken when Pure Heart is active"}).physicalEhp.taken == Approx(run({}).physicalEhp.taken));
+    // Nether King: Projection: +5% additional damage taken from enemies in Proximity a stack, 5 stacks.
+    const char* projection = "Gains 1 stack of Nether King: Projection for 4s when casting a Projectile Skill. Stacks up to 5 time(s)";
+    CHECK(run({projection}).physicalEhp.taken == Approx(run({}).physicalEhp.taken * 1.25));
+    CHECK(run({projection}, {"not in proximity of the enemy"}).physicalEhp.taken == Approx(run({}).physicalEhp.taken));
     // Attack Aggression's "Increases Movement Speed by 10%" (tlidb hover): the sheet's Movement Speed Bonus.
     CHECK(run({}, {"attack aggression"}).movementSpeed == Approx(run({}).movementSpeed + 10.0));
 
@@ -1567,6 +1571,7 @@ TEST_CASE("Defence lines by the enemies near you: Boss, common, none, in Proximi
     const std::string matched = "-15% additional damage taken from enemies in proximity, and this damage reduces as the distance from the enemy grows(Max Active Divinity: 1)";
     CHECK(with({matched}).fireEhp.taken == Approx(0.85 * with({}).fireEhp.taken));
     CHECK(with({matched}, {"not in proximity of the enemy"}).fireEhp.taken == Approx(with({}).fireEhp.taken));
+    CHECK(with({matched}, nlohmann::json::array(), {{"metres from the dummy", 2.5}}).fireEhp.taken == Approx(0.925 * with({}).fireEhp.taken));
     // The Mirror: 20% less taken, and 8 stacks of the enemies' Agility Blessing at 2% more damage each.
     CHECK(with({"(-20–-10)% additional damage taken. Nearby enemies have 8 additional stack(s) of Agility Blessing"}).fireEhp.taken ==
           Approx(0.9 * 1.16 * with({}).fireEhp.taken));

@@ -179,6 +179,14 @@ void LoadContext::recentlyLines() {
         b.config.flags.try_emplace("standing on a terra", terra);
     }
     for (const auto& f : arr(cfg, "flags_off")) b.config.flags[f.get<std::string>()] = false;
+    // "If Sentry Skill is not used in the last 1 s" (owner, 2026-12-26): a trigger's casts are not uses, yours are.
+    b.config.flags.try_emplace("sentry skill used in the last second",
+                               (!b.config.flags.contains("sentry skill cast recently") || b.config.flag("sentry skill cast recently")) &&
+                                   std::ranges::any_of(arr(skills, "active"), [&](const nlohmann::json& s) {
+                                   if (!s.is_object() || !s.value("enabled", true) || !slotUsed(s)) return false;
+                                   const nlohmann::json* card = data.skill(s.value("name", ""));
+                                   return card && (cardTags(*card) & bit(SkillTag::Sentry));
+                               }));
     b.config.flags["moving while attacking"] = !b.config.flag("standing still while attacking");
     if (!aurasSet)
         for (const Mod& m : b.mods.mods())

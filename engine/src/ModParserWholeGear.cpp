@@ -696,6 +696,23 @@ TOB_NOINLINE void addSet3GearRules(std::vector<Rule>& r) {
 
 // Coverage Set 3, the Warlock and Demolisher slates (owner, 2026-12-04).
 TOB_NOINLINE void addSet3SlateRules(std::vector<Rule>& r) {
+    // Banishment, "Gains 1 stack of Nether King: Projection for 4s when casting a Projectile Skill. Stacks up to 5 time(s)": each
+    // stack is +10% additional Projectile Damage and +5% additional damage taken from enemies in Proximity (tlidb's hover; every
+    // cast counts, a trigger's too). The stacks add up (owner, 2026-12-26). ASSUMED: at the most unless the Config sets them.
+    r.push_back(Rule{re(R"(^gains \d+ stacks? of nether king: projection for [\d.]+ ?s when casting a projectile skill(?:\. stacks up to (\d+) times?(?:\(s\))?)?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const double most = m[1].matched ? std::stod(m[1].str()) : 5.0;
+                         const PerStat stacks{.var = "nether king: projection", .maxStacks = most, .maxSteps = most};
+                         Mod damage = make("Damage", ModType::Additional, 10.0);
+                         damage.requiredTags = bit(SkillTag::Projectile);
+                         damage.per = stacks;
+                         out.push_back(std::move(damage));
+                         Mod taken = make("IncomingDamage", ModType::Additional, 5.0);
+                         taken.conditions.push_back({kNotInProximity, true});
+                         taken.per = stacks;
+                         out.push_back(std::move(taken));
+                         return true;
+                     }});
     // Warlock: "For every +2% Ignite, Wilt, and Trauma Chance, +1% Ignite, Wilt, and Trauma Damage respectively".
     r.push_back(Rule{re(R"(^for every \+?([\d.]+)% ignite, wilt,? and trauma chance, \+?([\d.]+)% ignite, wilt,? and trauma damage respectively$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string& err) {

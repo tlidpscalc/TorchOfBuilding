@@ -191,7 +191,7 @@
 {"in":"+10% additional Max Life","mods":[{"stat":"MaxLife","type":"Additional","value":10.0}],"ok":true}
 {"in":"+10% additional Projectile Damage","mods":[{"requiredTags":16,"stat":"Damage","type":"Additional","value":10.0}],"ok":true}
 {"in":"+10% additional Regain Interval","mods":[{"stat":"RegainInterval","type":"Additional","value":10.0}],"ok":true}
-{"in":"+10% additional Sentry Damage if Sentry Skill is not used in the last 1 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"sentry skill cast recently","negate":true,"var":""}],"requiredTags":1024,"stat":"Damage","type":"Additional","value":10.0}],"ok":true}
+{"in":"+10% additional Sentry Damage if Sentry Skill is not used in the last 1 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"sentry skill used in the last second","negate":true,"var":""}],"requiredTags":1024,"stat":"Damage","type":"Additional","value":10.0}],"ok":true}
 {"in":"+10% additional Shadow Strike Damage","mods":[{"requiredTags":274877906944,"stat":"Damage","type":"Additional","value":10.0}],"ok":true}
 {"in":"+10% additional Skill Area for this skill for each time you inflict Ignite recently. Stacks up to 6 time(s)","mods":[{"per":{"exact":false,"maxSteps":6.0,"multiplies":false,"per":1.0,"var":"time you inflict ignite recently"},"stat":"SkillArea","type":"Additional","value":10.0}],"ok":true,"selfScoped":true}
 {"in":"+10% additional Spell Damage (multiplies)","mods":[{"requiredTags":2,"stat":"Damage","type":"Additional","value":10.0}],"multiplies":true,"ok":true}
@@ -2170,7 +2170,7 @@
 {"in":"-30% additional Damage taken while Life is not full","mods":[{"conditions":[{"atLeast":0.0,"flag":"life is not full","negate":false,"var":""}],"stat":"IncomingDamage","type":"Additional","value":-30.0}],"ok":true}
 {"in":"-30% additional Elixir Skill Effect Duration","mods":[{"stat":"ElixirDuration","type":"Additional","value":-30.0}],"ok":true}
 {"in":"-30% additional Seething Spirit Attack Speed","mods":[{"conditions":[{"atLeast":0.0,"flag":"seething spirit","negate":false,"var":""}],"stat":"AttackSpeed","type":"Additional","value":-30.0}],"ok":true}
-{"in":"-30% additional Sentry Start Time for the supported skill","inert":true,"ok":true,"supportScoped":true}
+{"in":"-30% additional Sentry Start Time for the supported skill","mods":[{"stat":"SentryStartTime","type":"Additional","value":-30.0}],"ok":true,"supportScoped":true}
 {"in":"-30% additional Spell Burst Charge Speed","mods":[{"stat":"SpellBurstChargeSpeed","type":"Additional","value":-30.0}],"ok":true}
 {"in":"-30% additional damage taken while Energy Shield is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"energy shield is active","negate":false,"var":""}],"stat":"IncomingDamage","type":"Additional","value":-30.0}],"ok":true}
 {"in":"-33% Wilt Damage taken","mods":[{"group":"wilt","stat":"AilmentDamageTaken","type":"Increased","value":-33.0}],"ok":true}
@@ -2453,7 +2453,7 @@
 {"in":"4.15% Life Regain and Shield Regain while Frost Shield is active","inert":true,"ok":true}
 {"in":"4.17% Life Regain and Shield Regain while Frost Shield is active","inert":true,"ok":true}
 {"in":"4.45% additional damage for the supported skill for each stack of Focus Blessing, stacking up to 8 time(s)","mods":[{"per":{"exact":false,"maxSteps":8.0,"multiplies":false,"per":1.0,"var":"focus blessing"},"stat":"Damage","type":"Additional","value":4.45}],"ok":true,"supportScoped":true}
-{"in":"4.5% Sentry Projectile Speed","inert":true,"ok":true}
+{"in":"4.5% Sentry Projectile Speed","mods":[{"requiredTags":1024,"stat":"ProjectileSpeed","type":"Increased","value":4.5}],"ok":true}
 {"in":"4.5% Spirit Magus Ultimate Cooldown Recovery Speed","mods":[{"requiredTags":36283883716608,"stat":"UltimateCooldownRecovery","type":"Base","value":4.5}],"ok":true}
 {"in":"4.5% additional damage for every bomb on the battlefield when the bombs detonate, up to +45% additional damage.","mods":[{"conditions":[{"atLeast":0.0,"flag":"throws bombs","negate":false,"var":""}],"per":{"exact":false,"limit":45.0,"multiplies":false,"per":1.0,"var":"bombs before detonating"},"stat":"Damage","type":"Additional","value":4.5}],"ok":true}
 {"in":"4.5% additional damage for the supported skill for each stack of Focus Blessing, stacking up to 8 time(s)","mods":[{"per":{"exact":false,"maxSteps":8.0,"multiplies":false,"per":1.0,"var":"focus blessing"},"stat":"Damage","type":"Additional","value":4.5}],"ok":true,"supportScoped":true}
@@ -2880,7 +2880,7 @@
 {"in":"Deals an additional hit of damage for every Combo Point consumed, up to 4 additional hit(s)","inert":true,"ok":true}
 {"in":"Deals damage once every 0.25s.","inert":true,"ok":true}
 {"in":"Deals damage once every 1s.","inert":true,"ok":true}
-{"in":"Deals up to +40% additional Attack Damage to enemies in proximity, and this damage reduces as the distance from the enemy grows","mods":[{"conditions":[{"atLeast":0.0,"flag":"not in proximity of the enemy","negate":true,"var":""}],"requiredTags":1,"stat":"Damage","type":"Additional","value":40.0}],"ok":true}
+{"in":"Deals up to +40% additional Attack Damage to enemies in proximity, and this damage reduces as the distance from the enemy grows","mods":[{"per":{"exact":true,"multiplies":false,"per":1.0,"var":"closeness to the enemy"},"requiredTags":1,"stat":"Damage","type":"Additional","value":40.0}],"ok":true}
 {"in":"Debuff: + 26% additional Fire Damage taken by the enemy for 3s. Cooldown: 5 s.","mods":[{"damageTypes":2,"stat":"DamageTaken","timedCooldown":5.0,"timedSeconds":3.0,"type":"Additional","value":26.0}],"ok":true}
 {"in":"Defeating enemies can increase the Charging Progress of this skill. At 15 Charging Progress, gains 1 Charge.","inert":true,"ok":true}
 {"in":"Defeating enemies can increase the Charging Progress of this skill. At 15 Charging Progress, gains 1 Charge. Defeating a Normal/Magic/Rare/Boss enemy grants 1/3/6/100 Charging Progress.","inert":true,"ok":true}
@@ -3406,7 +3406,7 @@
 {"in":"Prepares the supported skill every 6 s","mods":[{"stat":"PrepareInterval","type":"Base","value":6.0}],"ok":true,"supportScoped":true}
 {"in":"Prepares the supported skill every 7 s","mods":[{"stat":"PrepareInterval","type":"Base","value":7.0}],"ok":true,"supportScoped":true}
 {"in":"Prepares the supported skill every 8 s","mods":[{"stat":"PrepareInterval","type":"Base","value":8.0}],"ok":true,"supportScoped":true}
-{"in":"Projectile Damage increases with the distance traveled, dealing up to +48% damage to Distant enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"distant","negate":false,"var":""}],"requiredTags":16,"stat":"Damage","type":"Increased","value":48.0}],"ok":true}
+{"in":"Projectile Damage increases with the distance traveled, dealing up to +48% damage to Distant enemies","mods":[{"per":{"exact":true,"maxSteps":1.0,"multiplies":false,"per":6.0,"var":"metres from the dummy"},"requiredTags":16,"stat":"Damage","type":"Increased","value":48.0}],"ok":true}
 {"in":"Projectile Duration: 2s","inert":true,"ok":true}
 {"in":"Projectile Quantity +2","mods":[{"stat":"ProjectileQuantity","type":"Base","value":2.0}],"ok":true}
 {"in":"Projectile Quantity bonuses also apply to Target Quantity.","inert":true,"ok":true}

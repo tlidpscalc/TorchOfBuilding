@@ -2,7 +2,11 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "NoInline.h"
 #include "SkillUse.h"
+
+#include <array>
+#include <limits>
 
 namespace tob::calc {
 
@@ -71,6 +75,99 @@ void CalcContext::sentryCounts() {
     if (!cfg.var("sentries with follower")) cfg.vars["sentries with follower"] = sentries + 1.0;
 }
 
+// Something places the Sentries: you, or an Activation Medium or another trigger, which casts only the skill that places
+// them (owner, 2026-10-30: they are all up on the dummy and attack on their own).
+bool CalcContext::sentriesPlaced() const {
+    if (!sentry) return false;
+    if (const auto rate = build.config.var("triggered casts per second")) return *rate > 0.0;
+    return !s.neverByHand || !s.medium.empty();
+}
+
+// The same for a skill only a trigger casts, `rate` times a second: those casts are what places them.
+bool CalcContext::sentriesPlacedBy(double rate) {
+    if (!sentriesPlaced()) return false;
+    r.sentryPlacementsPerSecond = std::min(kMaxActionsPerSecond, rate);
+    r.breakdown.add("Speed", std::format("Its trigger places the Sentries {:.3g} times a second; they attack on their own", rate));
+    return true;
+}
+
+// A trigger that casts the skill every N s (Rhythm) places new Sentries whether or not the old ones are done, and at the Max
+// Sentry Quantity each new one replaces the oldest (owner, 2026-12-26), so a Sentry stands for quantity / placed a cast x N s, at
+// most its duration, the first part of it its Start Time and its first swing. Cast any other way they are kept up for their whole duration
+// (owner, the same day): none returned.
+std::optional<CalcContext::SentryTurn> CalcContext::sentryTurn() {
+    const auto rate = build.config.var("triggered casts per second");
+    if (!sentry || !rate || *rate <= 0.0) return std::nullopt;
+    const double placed = std::clamp(cfg.varOr("sentries per cast", 1.0), 1.0, sentries) * *rate;
+    SentryTurn turn;
+    turn.seconds = sentries / placed;
+    if (s.sentry.duration > 0.0)
+        turn.seconds = std::min(turn.seconds, s.sentry.duration * (1.0 + db.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) / 100.0) *
+                                                  db.more({"SkillEffectDuration"}, ctx));
+    const double start = constants::kSentryFirstAttackSeconds + constants::kSentryStartSeconds * std::max(0.0, db.more({"SentryStartTime"}, ctx));
+    turn.active = std::max(0.0, turn.seconds - start);
+    turn.perSecond = placed;
+    r.breakdown.add("Speed", std::format("Its trigger replaces each Sentry after {:.3g} s, {:.3g} s of it before its first attack", turn.seconds,
+                                         std::min(start, turn.seconds)));
+    return turn;
+}
+
+// The attacks of one Sentry in its time, `every` s apart.
+static double attacksWithin(double active, double every) {
+    return active > 0.0 && every > 0.0 ? std::floor(active / every - 1e-9) + 1.0 : 0.0;
+}
+
+// An Attack Sentry's chains when a trigger keeps replacing it: they start one after another once it has started, and the last
+// is cut short when it goes. What it gets done is turned into the average chain the later steps read (msDamage, msTime, ...).
+// `attack`: the damage multiplier at a Multistrike Count, given the chain's last count.
+TOB_NOINLINE void CalcContext::replacedSentryChains(const std::function<double(double, double)>& attack, double wait) {
+    const auto turn = sentryTurn();
+    if (!turn || r.castsPerSecond <= 0.0) return;
+    const double single = sentries / r.castsPerSecond;   // s, an attack outside Multistrike
+    double attacks = 0.0, damage = 0.0, atMax = 0.0, chains = 0.0;
+    if (msChance <= 0.0) {
+        attacks = chains = damage = atMax = attacksWithin(turn->active, single);
+    } else {
+        const double initial = std::max(0.0, std::floor(base("MultistrikeInitialCount")));
+        const std::array<std::pair<double, double>, 2> lengths{{{msFull + 1.0, 1.0 - msExtraChance}, {msFull + 2.0, msExtraChance}}};
+        std::array<double, 2> period{};
+        for (std::size_t i = 0; i < 2; ++i) period[i] = std::max(single * (1.0 + multistrikeChainTime(lengths[i].first)), wait);
+        // chance[a]: of having done `a` short chains among the `n` done so far.
+        std::vector<double> chance{1.0};
+        for (std::size_t n = 0; static_cast<double>(n) * std::min(period[0], period[1]) < turn->active; ++n) {
+            std::vector<double> next(n + 2, 0.0);
+            for (std::size_t a = 0; a <= n; ++a) {
+                const double at = static_cast<double>(a) * period[0] + static_cast<double>(n - a) * period[1];
+                if (chance[a] <= 0.0 || at >= turn->active - 1e-9) continue;
+                for (std::size_t i = 0; i < 2; ++i) {
+                    const double p = chance[a] * lengths[i].second;
+                    if (p <= 0.0) continue;
+                    const double last = chainLastCount(lengths[i].first);
+                    chains += p;
+                    for (double k = 0; k < lengths[i].first; ++k) {
+                        if (at + (k < 1 ? 0.0 : single * (1.0 + multistrikeChainTime(k))) >= turn->active - 1e-9) break;
+                        const double count = std::min(k + initial, last), worth = attack(count, last);
+                        attacks += p;
+                        damage += p * worth;
+                        if (count == last) atMax += p * worth;
+                    }
+                    next[a + (i == 0 ? 1 : 0)] += p;
+                }
+            }
+            chance = std::move(next);
+        }
+    }
+    r.breakdown.add("Multistrike", std::format("each Sentry attacks {:.2f} times before it is replaced", attacks));
+    if (chains <= 0.0) {   // replaced before it has started
+        msTime = std::numeric_limits<double>::infinity();
+        return;
+    }
+    msDamage = damage / chains;
+    msAtMax = atMax / chains;
+    r.multistrikeAttacks = attacks / chains;
+    msTime = r.castsPerSecond / (turn->perSecond * chains);
+}
+
 double CalcContext::sentryFrequency(const EvalContext& c, double speedInc, double speedMore) {
     const char* carry = (s.tags & bit(SkillTag::Attack)) ? "AttackSpeedToSentryFrequency" : "CastSpeedToSentryFrequency";
     const double share = db.sum(ModType::Base, {carry}, c) / 100.0;
@@ -108,7 +205,9 @@ void CalcContext::spellSentries() {
     if (sentry && !s.sentry.weaponSpeed) {
         const double frequency = sentryFrequency(ctx, castInc, castMore);
         r.sentryPlacementsPerSecond = r.castsPerSecond;   // your casts that place them, at your Cast Speed
-        r.castsPerSecond = sentries * std::min(kMaxActionsPerSecond, frequency / s.sentry.interval);
+        const double rate = std::min(kMaxActionsPerSecond, frequency / s.sentry.interval);
+        r.castsPerSecond = sentries * rate;
+        if (const auto turn = sentryTurn()) r.castsPerSecond = turn->perSecond * attacksWithin(turn->active, 1.0 / rate);
         r.breakdown.add("Speed", std::format("{:g} Sentries, each casting every {:g} s at x{:.3f} Cast Frequency: {:.3g} casts per "
                                              "second", sentries, s.sentry.interval, frequency, r.castsPerSecond));
     }

@@ -357,13 +357,6 @@ std::vector<std::pair<Re, std::string>> skillAndRulingRewrites() {
         {re(R"(^(.+) when consuming ammo$)"), "$1 while not blank firing"},
         // Feline Fury: the two worn weapons' types (Build.cpp).
         {re(R"(^(.+) when dual wielding (the same type|different types) of weapons$)"), "$1 while dual wielding $2 of weapons"},
-        // Distant enemies are a Config switch (22); Proximity is on against the dummy (23).
-        {re(R"(^projectile damage increases with the distance traveled, dealing up to \+?([\d.]+)% (additional )?damage to distant enemies$)"),
-         "+$1% $2projectile damage against distant enemies"},
-        {re(R"(^projectile damage increases with the distance traveled, increasing the critical strike rating by up to \+?([\d.]+)% against distant enemies$)"),
-         "+$1% projectile critical strike rating against distant enemies"},
-        {re(R"(^projectiles deal up to \+?([\d.]+)% additional damage to enemies in proximity, and this damage reduces with the distance traveled by the projectiles$)"),
-         "+$1% additional projectile damage against enemies in proximity"},
         // One aura's Sealed Mana Compensation (21), as "for Steadfast" (its Precise version too).
         {re(R"(^([+-]?[\d.]+)% (additional )?(spell amplification|steadfast|energy fortress|stand as one|selfless|selfishness|disciplined|concentrated|malleable|safety in numbers|fearless|weapon amplification|rejuvenation|electric conversion|frigid domain|nimbleness|magical source|precise projectiles|elemental resistance|swiftness|deep pain|erosion amplification|charged flames|radical order|cruelty|domain expansion|ailment amplification) sealed mana compensation$)"), "$1% $2sealed mana compensation for $3"},
         // "90% of the bonuses and additional bonuses for Max Damage is also applied to Damage Over Time" (16), "15% of the
@@ -519,10 +512,8 @@ std::vector<std::pair<Re, std::string>> skillAndRulingRewrites() {
          "tangle damage $1 per $2 synthetic troop max life up to $3"},
         // "+9% damage for Triggered Skills": a skill something triggers (owner, 2026-11-01: anything that mentions trigger).
         {re(R"(^(.+) for triggered skills$)"), "$1 when this skill is triggered"},
-        // The dummy stands at the center of an area and in Proximity (owner, 2026-11-01): the full bonus.
+        // The dummy stands at the center of an area (owner, 2026-11-01): the full bonus.
         {re(R"(^area skills deal up to ([+-]?[\d.]+)% additional damage to enemies at the center$)"), "$1% additional area damage"},
-        {re(R"(^deals up to ([+-]?[\d.]+)% additional (\w+) damage to enemies in proximity, and this damage reduces as the distance from the enemy grows$)"),
-         "$1% additional $2 damage against enemies in proximity"},
         // "+3% additional Ignite Damage, up to +150% , for every +1% Ignite Chance above 100%" (owner, 2026-11-01: all of
         // that ailment's chance above 100% counts).
         {re(R"(^([+-]?[\d.]+)% additional (ignite|wilt|trauma) damage, up to \+?([\d.]+)% ?, for every \+?([\d.]+)% \2 chance above 100%$)"),

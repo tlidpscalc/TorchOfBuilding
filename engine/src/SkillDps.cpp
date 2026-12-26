@@ -2,6 +2,7 @@
 #include "tob/SkillDps.h"
 #include "tob/GameData.h"
 #include "CalcContext.h"
+#include "SkillUse.h"
 #include "SheetRows.h"
 #include "CommandTimeline.h"
 #include "FullDps.h"
@@ -67,7 +68,7 @@ bool isModelledStat(std::string_view stat) {
         "SpellAggressionEffect", "NightFeatherEffect", "SelvesEffect", "ParalysisEffect", "CrowdControlEffect", "AttackBlock", "SpellBlock", "MaxTangle", "TangleAttach", "FixedFervorRating", "WarcryMinEnemies", "WarcryEffect", "SpellBurstChargeOnCast", "HalveMaxSpellBurst", "CanActivateSpellBurst", "FullBurstTriggersMain", "FinisherCanBurst", "BurstChainDamage", "EruptionHitsAdd", "FlyingHitDamage", "BladeIntervalAdd", "BladeIntervalCastSpeed", "BladeAgeDamage", "AtMaxExtraBlades", "AtMaxExtraBladeDamage", "FrozenVolleyCooldown", "StormAgeDamage", "SecondRingAtCharges", "BlazingExplosionDamage",
         "IllOmen", "IllOmenEfficiency", "IllOmenMinStacks", "IllOmenPerStack", "IllOmenExtraStackAt",
         "AreaBuffMaxStacks", "MaxSentryQuantity", "SentryLimit", "StalkerSource", "MaxStalkerStacks", "HuntingInstinct", "MultistrikeMaxCountAdd", "MultistrikeMaxCountDamage", "SpacetimeIllusion", "IllusionUnlimited", "CannotCastMainSkill", "IllusionCastFrequency", "IllusionFrequencyPerRecovery", "IllusionDamageFromCastSpeed", "IllusionDamagePerFrequency", "SpacetimeIllusionLimit", "SpacetimeIllusionDamage", "TwistedSpacetime", "TormentSource", "TurbulenceRecord", "TurbulenceRecordBonus", "Jumps", "LassoBolts", "SentryDemolisherInterval", "SentryUnbroken", "DetonationDamagePerChance", "MultistrikeInitialCount", "MultistrikeMaxCountChance", "MovementSpeedAttackDamageShare", "MovementSpeedMobilitySpeedShare", "MovementSpeedAttackSpeedShare", "MaxDamageToDot", "TriggeredSkillInterval", "MainSkillTriggerInterval", "ColdPulseInterval", "ColdPulseFrostbiteInterval", "ColdPulseFrostbite", "FrostbiteRatingCap", "FrostbiteRatingPerAffliction", "CondensedFrost", "BardSong", "TideEffect", "TideSource", "UnderseaBallad", "BardMinTwice", "ElectrifySource", "MaxElectrify", "FelineFigure", "FelineFigureNumbs", "FelineNumbedDuration", "FelineCharging", "FelineCanCrit", "NumbedOwnStacks", "ShadowNumbChance", "NumbedPerInterval", "HolyDomainSource", "ChargeCalling", "SelfDestructDamage", "FuelWarEvery", "IgnoreModuleCooldown", "MechanicalPartChance", "DesecrationOnBlessing", "SacrificialPawn", "MountainOfSins", "DepravityTrueDamage", "IncarnationLowLife", "EssentialSpeed", "DesperationStacks", "NoGuardSource", "NoGuardEffect", "NoGuardEffectSelf", "MurderousIntentRegen", "MurderousIntentRestoration", "NumbedFromAgility", "NumbedPerFocus", "ConsumesNumbed", "FelineCritNumbed", "CondensedFrostEffect", "InflictWeaken", "InflictSlow", "InflictBlind", "InflictTaunt", "DormantEntanglement", "TangleOnMinions", "LosesFervor", "MinionAilmentBase", "MinionAilmentChance", "EnemyArmor", "DeemEnemyLowLife", "NonFullLifeIsLow", "SpellTangle", "MainStatDamageRatio", "BarrageWaveDamage", "BarrageExtraWaves", "BarrageBaseWaves", "BarrageTotalWaves", "NoBarrageWaveBonus", "DropSpeedFromCastSpeed", "BarrageWavesTogether", "BarrageAllLastWave", "EruptionInterval", "EruptedFireBombs", "EruptionNoCastSpeed", "BlitzInterval", "BlitzDuration", "ShotgunWhileBlitz", "ProjectilesPerMultistrikeCount", "ProjectilesPerMultistrikeCountMax", "MultistrikeBuffDamage", "MultistrikeBuffAttackSpeed", "NoCastingAction", "DebuffsTakeEmpowerEffect", "SkillCooldownSet", "SkillCooldownAdd", "AttackSpeedFixed", "MaxAfflictionDotDamage", "MaxAfflictionResistanceCut", "FollowerReapSource", "ProjectileQuantityCap", "MagusDoubleCastChance", "MagusTripleCastChance", "MagusCastingCritDamage", "CritRetrigger", "CritDoublesProjectiles", "DoubleDamageDoublesProjectiles", "HaresAgilityStacks", "FinisherMaxMultistrike", "SweepingFuryRing", "MiraculousGain", "WarcryDurationPerEnemy", "LifeConsumedPerCast", "LifeConsumedPerSecond", "ManaConsumedPerCast", "TormentOnReap", "TormentEffect", "BlurRatingPerSecond", "FixedBlurRating", "DoubleMaxWarcryStacks", "ErosionToDeterioration", "FocusSpeedMovementSpeedShare", "MovementSpeed", "SkillBuffMaxStacksBonus", "BaseProjectileQuantity", "SentriesPerCast", "SentryCastFrequency", "CastSpeedToSentryFrequency",
-        "AttackSpeedToSentryFrequency", "SentrySpellBurst", "SentryMultistrike", "SentryMultistrikeLockout", "MultistrikeExtraDamage",
+        "AttackSpeedToSentryFrequency", "SentrySpellBurst", "SentryMultistrike", "SentryMultistrikeLockout", "SentryStartTime", "MultistrikeExtraDamage",
         "MaxFocusBlessing", "AddedDamageMin", "AddedDamageMax", "GrantSkill", "InflictFrostbite",
         "InflictColdInfiltration", "InflictDealtInfiltration", "OnlyDealDamage", "SpellHitResistanceCut", "EnemyResistanceIncrease", "IgnoreEnemyResistance", "IgnoreEnemyArmor", "OneMinionPerTroopSkill", "NonMainTroopEmptySlotDamage", "InflictFireInfiltration", "FireInfiltrationEffect", "InflictLightningInfiltration",
         "InflictLightningInfiltrationOnCrit", "LightningInfiltrationEffect", "CannotInflictIgnite",
@@ -1185,7 +1186,9 @@ SkillDpsResult mixResults(const std::vector<MixPart>& parts) {
 // attacks each count as a cast.
 //   Momentum (Shamed): one cast in each interval gets its additional Attack Damage.
 //   Storm (Heart of the Storm): up for the windfield's share of its cooldown, with Cooldown Recovery Speed and Skill Effect
-//     Duration; its Effect stacks count the skill's uses of the last 4 s. Its +125% at 10 m grows evenly with distance (owner's
+//     Duration; its Effect stacks count the skill's uses of the last 4 s, not a trigger's casts (SkillUse.h).
+//     Another Attack Horizontal Projectile Skill in use (ticked for Full DPS) keeps them at max (owner, 2026-12-26: Corrosive Throw
+//     on Activation Medium: Motionless beside a Rhythm skill). Its +125% at 10 m grows evenly with distance (owner's
 //     assumption); Config "metres from the dummy" sets it, 4 m unless set, the Proximity the player is assumed to stand in.
 //   Obliterate (Ruinous Star): one cast in each interval is converted to Erosion, the rest deal their usual damage.
 //   Ash (Hot Night's Embrace): every Nth Fire Skill cast, no crits and +30% additional Fire Damage, as a share of the time. Casts
@@ -1240,8 +1243,10 @@ SkillDpsResult calc::calculateWithCastShares(const BuildState& build) {
         const double up = cooldown > 0.0 ? std::min(1.0, lasts / cooldown) : 1.0;
         double effect = 1.0;
         for (const Mod& e : build.mods.mods())
-            if (e.stat == "StormEffectPerUse" && build.mods.applies(e, ctx))
-                effect += e.value / 100.0 * std::min(std::stod(e.group), casts * constants::kRecentlySeconds);
+            if (e.stat == "StormEffectPerUse" && build.mods.applies(e, ctx)) {
+                const double most = std::stod(e.group), own = skillUsed(build.main) ? casts * constants::kRecentlySeconds : 0.0;
+                effect += e.value / 100.0 * ((build.otherUsedTags & kStormTags) == kStormTags ? most : std::min(most, own));
+            }
         const double metres = std::clamp(build.config.varOr("metres from the dummy", kProximity), 0.0, kStormDistance);
         Mod damage;
         damage.stat = "Damage";

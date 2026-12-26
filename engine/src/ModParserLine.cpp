@@ -269,11 +269,11 @@ const std::vector<Re>& inertPatterns() {
            // hits), Blind's duration, and Warlord's Ignite chance against enemies not yet Ignited (ASSUMED: the dummy is
            // Ignited after the first hit, when the build ignites at all).
            R"(always attempts to trigger the supported skill.*|[+-]?[\d.]+% chance to be ignited when you are hit .*|)"
-           // Sentries on the dummy are all up all the time (owner, 2026-10-30), so their start time, duration and
-           // tracking do nothing; Sentry skills' Cast Speed only places them (ASSUMED: the manual has Cast Frequency,
+           // Sentries on the dummy are kept up (owner, 2026-10-30), so their duration and tracking do nothing (nor their
+           // start time, unless a trigger keeps replacing them: Sentries.cpp); Sentry skills' Cast Speed only places them (ASSUMED: the manual has Cast Frequency,
            // not Cast Speed, set how fast they cast). Card facts the loader reads.
-           R"([+-]?[\d.]+% (?:additional )?sentry start time.*|[+-]?[\d.]+% sentry duration|)"
-           R"([+-]?[\d.]+% tracking distance(?: for sentries)?|[+-]?[\d.]+% sentry projectile speed|)"
+           R"([+-]?[\d.]+% sentry duration|)"
+           R"([+-]?[\d.]+% tracking distance(?: for sentries)?|)"
            // Thunder Core: its repeat Jumps are a card fact the loader reads; Jump area does nothing on one dummy. The
            // follower's own Sentries' shockwaves (Origin Tartarus) are follower damage, not counted.
            R"(if the player is within \d+ ?m from the sentry, the skills cast by the sentry can jump at the same enemy repetitively\.?|)"
@@ -613,8 +613,7 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"([+-]?\d+ penetration for the small fireballs split off from this skill|)"
         R"([+-]?\d+ projectile penetrations?(?:\(s\))? for the skill when having fervor|)"
         R"(when nether king: projection reaches max stacks, horizontal projectiles always penetrate targets|)"
-        // Its stacks serve only that line; Ring of Blades' blade a round up to 5 (Channelling.cpp channelledSpell).
-        R"(gains \d+ stacks? of nether king: projection for [\d.]+ ?s when casting a projectile skill(?:\. stacks up to \d+ times?(?:\(s\))?)?|)"
+        // Ring of Blades' blade a round up to 5 (Channelling.cpp channelledSpell).
         R"(generates \d+ projectiles?(?:\(s\))? for each channeling(?:, up to \d+ projectiles?(?:\(s\))?)?|)"
         R"((?:while (?:stasis vault|this) is active, )?projectile skills supported by clockwork ?core always penetrate|)"
         // Recalled Projectiles hit the dummy again anyway (owner); Stasis Vault is taken as up while Config says so.

@@ -56,6 +56,12 @@ inline constexpr double kSpellBurstCastGap = 0.15;
 // Ill Omen (the game's Help): an Elite gains a stack per 5% of its Max Life in Damage Over Time taken; 10 stacks deal
 // True Damage equal to 20% of its Max Life.
 inline constexpr double kMaxSentries = 4.0;   // Sentries up at once in a map (tlidb Sentry manual)
+inline constexpr double kDistantMetres = 6.0;   // an enemy this far away or farther is Distant (tlidb: "6m away")
+// A new Sentry's first attack comes 0.64 s after it appears, 0.50 s with Artisan's Start Time nodes, -8% three times and -25%
+// (owner's clips of one Ghost Blade Sentry, 2026-12-26): so half of it is the Start Time and half does not shorten. ASSUMED:
+// every Sentry skill's is the same (docs/mechanics/needs-dummy-testing.md).
+inline constexpr double kSentryStartSeconds = 0.32;
+inline constexpr double kSentryFirstAttackSeconds = 0.32;
 // Stalker (tlidb keyword): "+13% additional damage during Multistrike for every stack of Stalker. Initial max stacks: 3".
 // Youga: the Spacetime Illusion casts the main skill once every 1.5 s; Torment (tlidb keyword) is +5% additional
 // Damage Over Time per stack, up to 3.

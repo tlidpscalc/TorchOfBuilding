@@ -25,6 +25,16 @@ static void followerSkillTypes(BuildState& b, const GameData& data, const nlohma
     }
 }
 
+// Whether one of its skills gives you Projectile Amplification.
+static bool grantsAmplification(const GameData& data, const nlohmann::json& f) {
+    auto grants = [&](const nlohmann::json& s) {
+        const nlohmann::json* card = s.is_object() ? data.skill(s.value("name", "")) : nullptr;
+        return card && card->dump().find("stack of Projectile Amplification") != std::string::npos;
+    };
+    const auto innate = f.find("innate");
+    return (innate != f.end() && grants(*innate)) || std::ranges::any_of(arr(f, "skills"), grants);
+}
+
 void LoadContext::followerLines() {
     if (build.contains("follower")) {
         const auto& f = build["follower"];
@@ -49,8 +59,12 @@ void LoadContext::followerLines() {
             }
             addLine(b, l.value("text", ""), "Follower: " + f.value("name", ""), {.multiplier = uptime});
         }
-        if (f.contains("projectile_amplification_stacks"))
-            b.config.vars["projectile amplification"] = f["projectile_amplification_stacks"].get<double>();
+        // Projectile Amplification: its stacks are the Config's (owner, 2026-12-26); older files saved them with the follower.
+        if (f.contains("projectile_amplification_stacks")) {
+            b.followerAmplification = true;
+            b.config.vars.try_emplace("projectile amplification", f["projectile_amplification_stacks"].get<double>());
+        }
+        b.followerAmplification = b.followerAmplification || grantsAmplification(data, f);
         // The follower's Steep Strikes and Sweep Slashes in the last 4 s (its editor, owner 2026-11-01); Config overrides.
         if (f.contains("steep_strikes_recently"))
             b.config.vars.try_emplace("follower steep strikes recently", f["steep_strikes_recently"].get<double>());

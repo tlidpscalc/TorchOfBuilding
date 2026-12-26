@@ -1051,6 +1051,47 @@ TEST_CASE("Empower: Burst of Anger's refresh on hitting an Elite keeps it up the
     CHECK(aggression.mods.at(0).stat == "GainAttackAggression");
 }
 
+TEST_CASE("Empower: Burst of Anger's 2% Life a second is Life lost") {
+    // Owner, 2026-12-26: "it does count as life loss". Not scaled by Empower Effect (ASSUMED), at the skill's share of the time.
+    const ParseResult loss = parseModLine("While this skill lasts, loses 2% Max Life and Max Energy Shield every second", "test");
+    REQUIRE(loss.mods.size() == 2);
+    CHECK(loss.mods[0].stat == "PoolLoss");
+    auto run = [](bool anger, std::vector<std::string> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Thunder Spike";
+        build["skills"]["active"] = nlohmann::json::array({{{"name", "Thunder Spike"}}});
+        if (anger) build["skills"]["active"].push_back({{"name", "Burst of Anger"}});
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", std::move(lines)}});
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const std::string lost = "+8% additional damage if you have lost Life recently", empower = "+50% Empower Effect";
+    CHECK(run(false, {lost}).dps == Approx(run(false, {}).dps));
+    CHECK(run(true, {lost}).dps == Approx(run(true, {}).dps * 1.08));
+    const SkillDpsResult plain = run(true, {}), scaled = run(true, {empower});
+    CHECK(plain.defences.lifeLoss(1.0) == Approx(0.02 * plain.defences.maxLife));
+    CHECK(scaled.defences.lifeLoss(1.0) == Approx(plain.defences.lifeLoss(1.0)));
+    CHECK(scaled.dps > plain.dps);
+}
+
+TEST_CASE("Projectile Amplification's stacks are the Config's, with a follower that gives it") {
+    // Owner, 2026-12-26: moved out of the Follower tab. +1.4% additional Projectile Damage a stack, multiplying.
+    auto run = [](nlohmann::json follower, double config) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Corrosive Throw";
+        build["skills"]["active"] = nlohmann::json::array({{{"name", "Corrosive Throw"}}});
+        build["follower"] = std::move(follower);
+        if (config >= 0.0) build["config"]["vars"]["projectile amplification"] = config;
+        return calculateMainSkillDps(loadBuild(gameData(), build)).hitDps;
+    };
+    const nlohmann::json gives = {{"skills", {{{"name", "Origin Tartarus: Ice Shot III"}}}}}, saved = {{"projectile_amplification_stacks", 40}};
+    const double plain = run(nlohmann::json::object(), -1.0);
+    CHECK(run(gives, -1.0) == Approx(plain));
+    CHECK(run(gives, 10.0) == Approx(plain * std::pow(1.014, 10.0)));
+    CHECK(run(nlohmann::json::object(), 10.0) == Approx(plain));   // no follower gives it
+    CHECK(run(saved, -1.0) == Approx(plain * std::pow(1.014, 40.0)));   // an older file
+    CHECK(run(saved, 10.0) == Approx(plain * std::pow(1.014, 10.0)));
+}
+
 TEST_CASE("Empower: Black Hole's Damage Over Time for every 10 Affliction, and its own Affliction (tlidb)") {
     // Lv. 20: "+3.5% additional Damage Over Time ... for every 10 Affliction they have"; it inflicts 100 Affliction a second.
     auto run = [](bool hole, std::vector<std::string> lines, nlohmann::json vars = nlohmann::json::object()) {

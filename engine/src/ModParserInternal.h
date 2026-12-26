@@ -36,6 +36,8 @@ inline const std::string kNotElite = "not fighting an elite";
 // that close to the dummy unless these Config switches say otherwise; out of Nearby is also out of Proximity.
 inline const std::string kNotNearby = "not nearby the enemy";
 inline const std::string kNotInProximity = "not in proximity of the enemy";
+// 1 within 1 m of the enemy, evenly down to 0 at 4 m: for lines that shrink as the enemy gets further (setReach, Defence.cpp).
+inline const std::string kCloseness = "closeness to the enemy";
 
 inline constexpr const char* kNum = R"(([+-]?\d+(?:\.\d+)?))";
 inline constexpr const char* kQual = R"(((?:[a-z]+ )*))";   // zero or more qualifier words, each followed by a space

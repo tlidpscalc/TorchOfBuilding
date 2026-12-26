@@ -27,7 +27,6 @@ class QLineEdit;
 class QListWidget;
 class QPlainTextEdit;
 class QPushButton;
-class QSpinBox;
 class QTabBar;
 class QVBoxLayout;
 
@@ -40,8 +39,9 @@ class QVBoxLayout;
 //
 // Build file: "follower" {name, letter {title, rarity, slots}, innate {name, supports, stacks}, skills [{name,
 // supports, tempered, stacks}], line_choices {"source|text": bool}, custom_lines, player_lines, ailments,
-// projectile_amplification_stacks}. Supports and tempered are pool mod names; stacks are those of a stacking buff
-// the skill grants. Ailments and Projectile Amplification stacks are worked out from the skills and their mods.
+// projectile_amplification_stacks}. Supports and tempered are pool mod names; stacks are an
+// older file's Projectile Amplification stacks (now the Config's, which wins; owner, 2026-12-26). Ailments are worked out
+// from the skills and their mods.
 // A player line is its text, or {text, uptime} when its skill's buff is not always up (see skillUptime), with its
 // skill, duration and cooldown (s) when that comes from the skill's cycle: the Dummy turns it on and off on that cycle.
 // The engine reads player_lines, the stacks and the ailments. Without a letter, custom_lines (or an older file's
@@ -197,8 +197,6 @@ private:
     QPushButton* remove_;
     QTabBar* modTabs_;
     QVBoxLayout* modRows_;
-    QSpinBox* stacks_;   // stacks of the stacking buff the open slot's skill grants (Projectile Amplification)
-    QLabel* stacksLabel_;
     QWidget* card_;   // the hover card (a frame)
     // Affixes that reach you, on their own.
     QDialog* reachDialog_;

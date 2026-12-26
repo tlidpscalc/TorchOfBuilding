@@ -1,5 +1,6 @@
 #include "PositionBox.h"
 
+#include "tob/Constants.h"
 #include "Theme.h"
 
 #include <QHBoxLayout>
@@ -27,6 +28,7 @@ constexpr int kRuler = 34;   // height under the map
 
 // The game's ring colours, dark enough to read on the theme's background.
 QColor proximityColour() { return theme::readable(QColor(120, 205, 70), theme::current().base); }
+QColor distantColour() { return theme::readable(QColor(90, 165, 235), theme::current().base); }
 QColor nearbyColour() { return theme::readable(QColor(225, 70, 55), theme::current().base); }
 
 double roundedMetres(double m) { return std::clamp(std::round(m * 10.0) / 10.0, 0.0, PositionMap::kMaxMetres); }
@@ -368,7 +370,10 @@ void PositionBox::describe(const PlayerPosition& p, bool set) {
             .arg(theme::css(colour), name).arg(reach).arg(in ? tr("yes") : tr("no"));
     };
     state_->setText(line(proximityColour(), tr("In Proximity"), kProximity, p.metres <= kProximity) + "<br>" +
-                    line(nearbyColour(), tr("Nearby"), kNearby, p.metres <= kNearby));
+                    line(nearbyColour(), tr("Nearby"), kNearby, p.metres <= kNearby) + "<br>" +
+                    tr("<span style='color:%1'>%2</span> (%3 m or more): <b>%4</b>")
+                        .arg(theme::css(distantColour()), tr("Distant")).arg(tob::constants::kDistantMetres)
+                        .arg(p.metres >= tob::constants::kDistantMetres - 1e-9 ? tr("yes") : tr("no")));
 }
 
 void PositionBox::show(const std::optional<PlayerPosition>& set, double assumedMetres, std::optional<bool> matters) {

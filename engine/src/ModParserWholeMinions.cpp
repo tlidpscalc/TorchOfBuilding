@@ -4,6 +4,7 @@
 // restrictions.
 
 #include "ModParserInternal.h"
+#include "tob/Constants.h"
 
 #include <algorithm>
 #include <cctype>
@@ -801,6 +802,32 @@ TOB_NOINLINE void addMagusAndFocusRules(std::vector<Rule>& r) {
                          Mod mod = make("FervorDistanceDamage", ModType::Additional, std::stod(m[2].str()));
                          mod.per = PerStat{"fervor rating", std::stod(m[1].str())};
                          mod.effectStat = "FervorEffect";
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // "Projectile Damage increases with the distance traveled, dealing up to +48% damage to Distant enemies", "..., increasing
+    // the Critical Strike Rating by up to +100% against distant enemies": evenly from 0 at 0 m to full where an enemy is
+    // Distant, by Config "metres from the dummy" (owner, 2026-12-26: growing lines scale evenly unless a test shows
+    // otherwise). ASSUMED: the projectile starts at the player, for a Sentry's too.
+    r.push_back(Rule{re(R"(^projectile damage increases with the distance traveled, (?:dealing|increasing the (critical strike rating) by) up to \+?([\d.]+)% )"
+                        R"((?:(additional )?damage to|against) distant enemies$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make(m[1].matched ? "CritRating" : "Damage", m[3].matched ? ModType::Additional : ModType::Increased,
+                                        std::stod(m[2].str()));
+                         mod.requiredTags = bit(SkillTag::Projectile);
+                         mod.per = PerStat{.var = "metres from the dummy", .per = constants::kDistantMetres, .maxSteps = 1.0, .exact = true};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Well Matched's "Deals up to +40% additional Attack Damage to enemies in proximity, and this damage reduces as the distance from
+    // the enemy grows", and the projectiles' line: whole within 1 m, evenly down to none at 4 m (owner, 2026-12-26; setReach).
+    r.push_back(Rule{re(R"(^(?:deals|(projectiles) deal) up to \+?([\d.]+)% additional (?:(attack|spell) )?damage to enemies in proximity, and this damage )"
+                        R"(reduces (?:as the distance from the enemy grows|with the distance traveled by the projectiles)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, std::stod(m[2].str()));
+                         if (m[1].matched) mod.requiredTags |= bit(SkillTag::Projectile);
+                         if (m[3].matched) mod.requiredTags |= bit(m[3].str() == "attack" ? SkillTag::Attack : SkillTag::Spell);
+                         mod.per = PerStat{.var = kCloseness, .exact = true};
                          out.push_back(std::move(mod));
                          return true;
                      }});
@@ -1969,7 +1996,7 @@ static void addMobilityAndDefeatRules(std::vector<Rule>& r) {
                          out.push_back(mobility("MaxCharges", ModType::Base, m[1].str()));
                          return true;
                      }});
-    // Dual Kismet: Star-Chasing Arrow. ASSUMED: while the enemy is Distant (Config), an Attack Horizontal Projectile hits it.
+    // Dual Kismet: Star-Chasing Arrow. ASSUMED: while the enemy is Distant, an Attack Horizontal Projectile hits it.
     r.push_back(Rule{re(R"(^([+-]?[\d.]+)% additional attack speed for mobility skills if attack horizontal projectiles have dealt damage to distant enemies recently$)"),
                      [mobility](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(mobility("AttackSpeed", ModType::Additional, m[1].str()));
@@ -2145,7 +2172,8 @@ static void addPassedOverRules(std::vector<Rule>& r) {
                          out.push_back(make("ScorchFireResistance", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
-    // Robin Hood Rampaging Rat (follower): a debuff on the enemy. ASSUMED: up all the time (its Projectile Skills crit once a second).
+    // Robin Hood Rampaging Rat (follower): a debuff on the enemy, at the uptime the Follower tab works out from
+    // its own Projectile Skills' crits (owner, 2026-12-26; FollowerEditor.cpp projectileCritUptime).
     r.push_back(Rule{re(R"(^\+?([\d.]+)% additional damage taken by enemies for [\d.]+ ?s when a projectile skill lands a critical strike$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("DamageTaken", ModType::Additional, std::stod(m[1].str())));

@@ -130,6 +130,19 @@ void checkPerSlateCount(const CraftData& data) {
     check(reads(editor.slateCard(3)), "Prairie's card: a copied per-slate Brand reads \"+1% ... (3)\", not +3%");
     check(reads(editor.slateCard(0)), "the Nether King's card: its per-slate Brand reads \"+1% ... (3)\"");
     check(reads(editor.slateCard(0, {5, 3})), "the Offspring's card: its per-slate Brand reads \"+1% ... (3)\"");
+
+    // A gain marked "(multiplies)" multiplies once per slate (a player's clip, 2026-12-26): 1.03^3, not +9%. A line
+    // saved by an older version is worked out again when the build is opened.
+    build["slates"][0]["branded"][2] = "When Banishment is active, for every 1 adjacent Divinity Slate, gains: | "
+                                       "+3% additional Max Energy Shield (multiplies)";
+    build["slates"][0]["lines"] = {"+9% additional Max Energy Shield (multiplies)"};
+    editor.setBuild(&build);
+    for (std::size_t k : {0, 3}) {
+        const auto now = build["slates"][k].value("lines", nlohmann::json::array());
+        check(std::find(now.begin(), now.end(), "+9.2727% additional Max Energy Shield (multiplies)") != now.end() &&
+                  std::find(now.begin(), now.end(), "+9% additional Max Energy Shield (multiplies)") == now.end(),
+              "a per-slate \"(multiplies)\" Brand multiplies once per slate (1.03^3)");
+    }
 }
 
 // Slate crafting's offered talents on a Nether King's Divinity, per Divinity: its Fixed nodes take the Nether King's

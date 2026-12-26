@@ -686,6 +686,21 @@ TEST_CASE("Sentries: every one up, each casting at Cast Frequency, at most 4") {
                                           "+10% additional Sentry Damage if Sentry Skill is not used in the last 1 s"}}};
         build["items"] = nlohmann::json::array({ring});
         CHECK(calculateMainSkillDps(loadBuild(gameData(), build)).hitDps == Approx(one.hitDps * 1.3));
+        // Owner, 2026-12-26: a trigger's casts are not uses, so both count on Rhythm; cast by hand they would not.
+        auto both = [&](const char* medium, bool plain) {
+            nlohmann::json b = build;
+            b["skills"]["active"][0]["supports"] = {{{"name", medium}}};
+            if (plain) b["items"][0]["lines"] = nlohmann::json::array();
+            return calculateMainSkillDps(loadBuild(gameData(), b)).hitDps;
+        };
+        CHECK(both("Activation Medium: Rhythm", false) == Approx(both("Activation Medium: Rhythm", true) * 1.3 * 1.1));
+        CHECK(both("Activation Medium: Motionless", false) == Approx(both("Activation Medium: Motionless", true) * 1.3));
+        // Another Sentry Skill you cast yourself is a use too.
+        build["skills"]["active"].push_back({{"name", "Ghost Blade Einherjar"}});
+        CHECK(both("Activation Medium: Rhythm", false) == Approx(both("Activation Medium: Rhythm", true) * 1.3));
+        build["config"]["flags_off"] = nlohmann::json::array({"sentry skill used in the last second"});
+        CHECK(calculateMainSkillDps(loadBuild(gameData(), build)).hitDps == Approx(one.hitDps * 1.3 * 1.1));
+        build["skills"]["active"].erase(1);
         build["config"]["flags_off"] = nlohmann::json::array({"sentry skill cast recently"});
         CHECK(calculateMainSkillDps(loadBuild(gameData(), build)).hitDps == Approx(one.hitDps * 1.1));
     }
@@ -728,6 +743,93 @@ TEST_CASE("Sentries: every one up, each casting at Cast Frequency, at most 4") {
                                         [](const auto& c) { return c.name == "explosion"; });
     REQUIRE(explosion != ghost.components.end());
     CHECK(explosion->dps == Approx(ghost.hitDps * 185.0 * 1.15 / chain(2.15, 1.15)));
+}
+
+TEST_CASE("Sentries a trigger keeps placing replace the oldest") {
+    // Owner, 2026-12-26: at the Max Sentry Quantity a new Sentry replaces the oldest, so on Activation Medium: Rhythm each stands
+    // quantity / placed a cast x the interval; cast any other way they are kept up.
+    auto with = [](const char* skill, bool attack, std::initializer_list<const char*> lines, double rate) {
+        nlohmann::json build = attack ? attackBuild(false, false) : nlohmann::json::object();
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = nlohmann::json::array({{{"name", skill}}});
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}};
+        for (const char* l : lines) ring["lines"].push_back(l);
+        if (!build.contains("items")) build["items"] = nlohmann::json::array();
+        build["items"].push_back(ring);
+        if (rate > 0.0) build["config"]["vars"]["triggered casts per second"] = rate;
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    CHECK(parseModLine("-30% additional Sentry Start Time for the supported skill", "test").mods.at(0).stat == "SentryStartTime");
+    constexpr const char *kThree = "Max Sentry Quantity +3", *kTwoACast = "+1 Sentries that can be deployed at a time",
+                         *kStart = "-50% additional Sentry Start Time";
+    // Frost Core, a hit every 1 s, the first 0.64 s after the Sentry appears (0.32 s of it Start Time). Four Sentries, one every
+    // 0.6 s: each stands 2.4 s: hits at 0.64 and 1.64.
+    CHECK(with("Frost Core", false, {kThree}, 1.0 / 0.6).castsPerSecond == Approx(2.0 / 0.6));
+    // Two a cast every 0.75 s: 1.5 s each, one hit, two Sentries a cast. With half the Start Time hits at 0.48 and 1.48.
+    CHECK(with("Frost Core", false, {kThree, kTwoACast}, 1.0 / 0.75).castsPerSecond == Approx(2.0 / 0.75));
+    CHECK(with("Frost Core", false, {kThree, kTwoACast, kStart}, 1.0 / 0.75).castsPerSecond == Approx(4.0 / 0.75));
+    // Placed every 0.3 s one Sentry goes before it starts.
+    CHECK(with("Frost Core", false, {}, 1.0 / 0.3).hitDps == 0.0);
+    // A slow trigger: they last the card's 8 s, 0.64 to 7.64 s eight hits, a Sentry every 20 s.
+    CHECK(with("Frost Core", false, {}, 0.05).castsPerSecond == Approx(8.0 * 0.05));
+    // "+9% Sentry Projectile Speed" (Artisan) is Projectile Speed, which Gale reads (a player's town sheet, 2026-12-26: x5.27 from
+    // his talents needs it).
+    const ParseResult speed = parseModLine("+9% Sentry Projectile Speed", "test");
+    REQUIRE(speed.mods.size() == 1);
+    CHECK(speed.mods[0].stat == "ProjectileSpeed");
+    CHECK(speed.mods[0].requiredTags == bit(SkillTag::Sentry));
+    // Cast by hand they are kept up: neither line matters.
+    CHECK(with("Frost Core", false, {kThree, kTwoACast, kStart}, 0.0).castsPerSecond == Approx(4.0));
+
+    // Ghost Blade Einherjar: 1.8 attacks a second, chains of 2 (0.556 s, then 0.463 s; 1.019 s a chain, past the card's 1 s wait).
+    // Four Sentries, one every 0.335 s: 1.34 s each, 0.7 s of it attacking: one chain, x(1 + 0.15 x 4) on its second attack.
+    constexpr double kOne = 1.0 / 0.335, kCut = 1.0 / 0.235;
+    const SkillDpsResult kept = with("Ghost Blade Einherjar", true, {kThree}, 0.0);
+    const SkillDpsResult one = with("Ghost Blade Einherjar", true, {kThree}, kOne);
+    CHECK(one.castsPerSecond == Approx(kOne * 2.0));
+    CHECK(one.multistrikeAttacks == Approx(2.0));
+    CHECK(one.hitDps == Approx(kept.hitDps * one.castsPerSecond / kept.castsPerSecond));
+    // One every 0.235 s: 0.94 s each, 0.3 s attacking: only the first attack, with no Explosion.
+    const SkillDpsResult cut = with("Ghost Blade Einherjar", true, {kThree}, kCut);
+    CHECK(cut.castsPerSecond == Approx(kCut));
+    CHECK(cut.hitDps == Approx(kept.hitDps * (kCut * 93.0) / (kept.castsPerSecond / 2.0 * (93.0 * 2.6 + 185.0 * 1.6))));
+    // Replaced before it starts: nothing.
+    CHECK(with("Ghost Blade Einherjar", true, {}, 2.5).hitDps == 0.0);
+    // Without Multistrike (Arrow Einherjar): 1.8 a second, 0.7 s: attacks at 0 and 0.556 s.
+    CHECK(with("Arrow Einherjar", true, {kThree}, kOne).castsPerSecond == Approx(kOne * 2.0));
+}
+
+TEST_CASE("Sentries placed by a trigger attack on their own") {
+    // Activation Medium: Rhythm casts the skill that places the Sentries (another player's Ghost Blade clips, 2026-12-26): the
+    // Sentries attack and Multistrike at their own Cast Frequency, not once a trigger, cast by hand or not.
+    // Three of them, one every 0.3 s: each stands 0.9 s and attacks for 0.26 s of it, once.
+    const nlohmann::json three = {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"Max Sentry Quantity +2"}}};
+    auto with = [&](const char* skill, bool attack, bool byHand, nlohmann::json supports, nlohmann::json vars = nlohmann::json::object()) {
+        nlohmann::json build = attack ? attackBuild(false, false) : nlohmann::json::object();
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = nlohmann::json::array({{{"name", skill}, {"hand_cast", byHand}, {"supports", std::move(supports)}}});
+        if (!build.contains("items")) build["items"] = nlohmann::json::array();
+        build["items"].push_back(three);
+        if (!vars.empty()) build["config"]["vars"] = std::move(vars);
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const nlohmann::json rhythm = nlohmann::json::array(
+        {{{"name", "Activation Medium: Rhythm"}, {"bonus", "cooldown"}, {"line_tiers", {"1", "2", "1"}}, {"values", {0.3, 15.0}}}});
+    for (const auto& [skill, attack] : {std::pair{"Ghost Blade Einherjar", true}, {"Frost Core", false}}) {
+        INFO(skill);
+        for (bool byHand : {true, false}) {
+            const SkillDpsResult r = with(skill, attack, byHand, rhythm);
+            CHECK(r.castsPerSecond == Approx(1.0 / 0.3));   // one attack each
+            CHECK(r.sentryPlacementsPerSecond == Approx(1.0 / 0.3));
+        }
+        // A trigger that never fires places none.
+        CHECK(with(skill, attack, false, rhythm, {{"triggered casts per second", 0.0}}).dps == 0.0);
+    }
+    // Nothing places them: not cast by hand and no Activation Medium.
+    CHECK(with("Ghost Blade Einherjar", true, false, nlohmann::json::array()).dps == 0.0);
+    // Another attack on Rhythm is still used once an interval, with no Multistrike.
+    const SkillDpsResult spike = with("Thunder Spike", true, false, rhythm);
+    CHECK(spike.castsPerSecond == Approx(1.0 / 0.3));
 }
 
 TEST_CASE("Sentry supports: Lone Vanguard, Ghost Blade's Heroes, Arrow Einherjar's Advancement and Arrowstorm") {

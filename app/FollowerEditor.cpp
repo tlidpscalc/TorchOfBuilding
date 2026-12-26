@@ -28,7 +28,6 @@
 #include <QRegularExpression>
 #include <QScreen>
 #include <QScrollArea>
-#include <QSpinBox>
 #include <QTabBar>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -306,6 +305,23 @@ static bool resonatesFully(const std::vector<FollowerEditor::Candidate>& lines, 
     return ignite && cold && lightning;
 }
 
+// Robin Hood Rampaging Rat's debuff "for 1s when a Projectile Skill lands a Critical Strike": the share of the time one of the
+// follower's own Projectile Skills landed one in the last N s. A follower's skill crits 5% of the time (owner's follower sheet,
+// 2026-12-26), or always with "guaranteed to land Critical Strikes". ASSUMED: one crit roll a use, whatever its Projectiles.
+static double projectileCritUptime(double seconds, const std::vector<std::pair<QString, QStringList>>& bySkill,
+                                   const std::map<QString, double>& rates, const nlohmann::json& skills) {
+    constexpr double kFollowerCritChance = 0.05;
+    double none = 1.0;
+    for (const auto& [skill, lines] : bySkill) {
+        const nlohmann::json* own = card(skills, skill.toStdString());
+        if (!own || !rates.contains(skill) || !hasTag(*own, "Projectile")) continue;
+        const bool always = std::any_of(lines.begin(), lines.end(), [](const QString& l) { return l.contains("guaranteed to land Critical Strikes"); });
+        const double uses = rates.at(skill) * seconds;
+        none *= always ? std::max(0.0, 1.0 - uses) : std::pow(1.0 - kFollowerCritChance, uses);
+    }
+    return 1.0 - none;
+}
+
 std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann::json& f, const nlohmann::json& followers,
                                                                   const nlohmann::json& skills) {
     std::vector<Candidate> out;
@@ -372,10 +388,16 @@ std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann
     // Fortify comes with each of the skill's Steep Strikes, and goes with every skill the follower casts (owner, 2026-12-26):
     // the engine needs the time between them.
     static const QRegularExpression fortifyLost(R"(^You lose (\d+) stack\(s\) of Fortify when a skill is cast$)", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression onProjectileCrit(R"(for (\d+(?:\.\d+)?) ?s when a Projectile Skill lands a Critical Strike$)",
+                                                     QRegularExpression::CaseInsensitiveOption);
     double followerCasts = 0.0;
     for (const auto& [skill, rate] : rates) followerCasts += rate;
     static const QRegularExpression fortify(R"(^(?:You gain|Gains) (\d+) stack\(s\) of Fortify .*Steep Strike)", QRegularExpression::CaseInsensitiveOption);
     for (Candidate& cand : out) {
+        if (const auto crit = onProjectileCrit.match(cand.text); crit.hasMatch()) {
+            cand.uptime = projectileCritUptime(crit.captured(1).toDouble(), bySkill, rates, skills);
+            continue;
+        }
         const auto m = onSteep.match(cand.text);
         const QString skill = cand.source.section(" / ", 0, 0);
         if (const auto lost = fortifyLost.match(cand.text); lost.hasMatch() && followerCasts > 0.0) {
@@ -485,7 +507,7 @@ FollowerEditor::Effects FollowerEditor::effects(const nlohmann::json& f, const n
             }
         }
     }
-    // Projectile Amplification: the stacks set on the skill that grants it.
+    // Projectile Amplification: its stacks are the Config's (owner, 2026-12-26); older files have them on the skill.
     nlohmann::json list = f.value("skills", nlohmann::json::array());
     list.insert(list.begin(), f.value("innate", nlohmann::json::object()));
     for (const auto& s : list) {
@@ -820,22 +842,6 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     modScroll->viewport()->setStyleSheet("background: transparent;");   // not the scrollbar
     modScroll->setMinimumHeight(220);
     panelLayout->addWidget(modScroll, 1);
-    auto* stackRow = new QHBoxLayout;
-    stacksLabel_ = styled(tr("Projectile Amplification stacks"), "color: #ddd;");
-    stacks_ = new QSpinBox;
-    stacks_->setRange(0, 200);
-    stackRow->addWidget(stacksLabel_);
-    stackRow->addWidget(stacks_);
-    stackRow->addStretch();
-    panelLayout->addLayout(stackRow);
-    connect(stacks_, &QSpinBox::valueChanged, this, [this](int v) {
-        if (updating_ || !build_ || slot_ < 0) return;
-        nlohmann::json e = skillAt(slot_);
-        if (v > 0) e["stacks"] = v;
-        else e.erase("stacks");
-        setSkillAt(slot_, e);
-        apply();
-    });
     panel->hide();
     columns->addWidget(panel);
 
@@ -1067,15 +1073,13 @@ void FollowerEditor::refresh() {
         const Effects e = effects(f, followers_, skills_);
         for (auto it = e.ailments.begin(); it != e.ailments.end(); ++it)
             shown << QString("<b>%1</b>: %2").arg(wordShown(it.key()), sourcesShown(it.value()));
-        if (e.amplificationStacks > 0)
-            shown << tr("<b>Projectile Amplification</b>: %1 stacks: %2")
-                         .arg(e.amplificationStacks)
-                         .arg(sourcesShown(e.amplificationSources));
+        if (!e.amplificationSources.isEmpty())
+            shown << tr("<b>Projectile Amplification</b>: %1 (set its stacks on the Config tab)").arg(sourcesShown(e.amplificationSources));
     } else {
         // An older build file's follower: what it was saved with.
         for (const auto& a : f.value("ailments", nlohmann::json::array())) shown << tr("<b>%1</b>: as saved").arg(wordShown(qs(a.get<std::string>())));
         if (f.contains("projectile_amplification_stacks"))
-            shown << tr("<b>Projectile Amplification</b>: %1 stacks, as saved").arg(f.value("projectile_amplification_stacks", 0));
+            shown << tr("<b>Projectile Amplification</b>: as saved");
     }
     effects_->setText("<b>" + tr("On enemies and allies") + "</b><br>" + (shown.isEmpty() ? tr("No ailments or Projectile Amplification.")
                                                                             : shown.join("<br>")));
@@ -1239,11 +1243,6 @@ void FollowerEditor::refreshPanel() {
                    [this, which, mod] { pickMod(which, qs(mod)); });
         }
     }
-    // A skill with a stacking buff carries the number of stacks to calculate with (owner).
-    const bool stacking = c && grantsAmplification(skillLines(*c));
-    stacks_->setVisible(stacking);
-    stacksLabel_->setVisible(stacking);
-    stacks_->setValue(entry.value("stacks", 0));
     updating_ = wasUpdating;
     if (modDps_) modDps_->refresh();
 }

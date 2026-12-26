@@ -401,7 +401,7 @@ void CalcContext::triggeredCasts() {
         r.breakdown.add("Speed", std::format("A Flame Core in reach: each cast pulses again, {:.3g} a second", r.castsPerSecond));
     }
     // A skill only a trigger casts (Gemma's Cold Pulse, Build.cpp): the trigger's rate, whatever the Cast Speed.
-    if (const auto rate = build.config.var("triggered casts per second")) {
+    if (const auto rate = build.config.var("triggered casts per second"); rate && !sentriesPlacedBy(*rate)) {
         r.castsPerSecond = std::min(kMaxActionsPerSecond, *rate);
         r.breakdown.add("Speed", std::format("Cast only by its trigger: {:.3g} a second", r.castsPerSecond));
     }

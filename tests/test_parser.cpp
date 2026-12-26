@@ -1669,7 +1669,7 @@ TEST_CASE("Owner's answers, 2026-11-01: Triggered Skills, area center, Proximity
         "Deals up to +40% additional Attack Damage to enemies in proximity, and this damage reduces as the distance from the enemy grows");
     REQUIRE(falloff.ok);
     CHECK(falloff.mods.at(0).value == 40.0);
-    CHECK(falloff.mods[0].conditions.at(0).negate);
+    CHECK(falloff.mods[0].per->var == "closeness to the enemy");   // whole within 1 m, none at 4 m (owner, 2026-12-26)
     const ParseResult ignite = parseModLine("+3% additional Ignite Damage, up to +150% , for every +1% Ignite Chance above 100%");
     REQUIRE(ignite.ok);
     CHECK(ignite.mods.at(0).stat == "IgniteDamage");

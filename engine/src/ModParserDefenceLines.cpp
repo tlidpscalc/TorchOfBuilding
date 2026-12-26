@@ -406,12 +406,12 @@ void addNearbyLines(std::vector<Rule>& r) {
                          out.push_back(nearby(make("AvoidDamage", ModType::Base, std::stod(m[1].str())), none ? kNotNearby : "common enemies nearby", false));
                          return true;
                      }});
-    // Well Matched. Its bonus shrinks as the enemy gets further (tlidb's Chinese page): the owner thinks whole within
-    // 1 m, then slowly down to none, and is fine with it counted whole (2026-12-25), here while the enemy is in Proximity, as its
-    // "+40% additional Attack Damage" line is read.
+    // Well Matched. Its bonus shrinks as the enemy gets further (tlidb's Chinese page), as its "+40% additional Attack Damage" line:
+    // whole within 1 m, evenly down to none at 4 m (owner, 2026-12-26).
     r.push_back(Rule{re(kStart + "-" + kValue + "% additional damage taken from enemies in proximity, and this damage reduces as the distance from the enemy grows" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         out.push_back(nearby(make("IncomingDamage", ModType::Additional, -std::stod(m[1].str())), kNotInProximity, true));
+                         out.push_back(make("IncomingDamage", ModType::Additional, -std::stod(m[1].str())));
+                         out.back().per = PerStat{.var = kCloseness, .exact = true};
                          return true;
                      }});
     r.push_back(Rule{re(kStart + R"(\+)" + kValue + "% armor effective rate for non-physical dmg for every nearby sentry within 10 ?m" + kEnd),

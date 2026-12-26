@@ -498,10 +498,6 @@
         <translation type="unfinished">周围有普通敌人</translation>
     </message>
     <message>
-        <source>Enemy is Distant</source>
-        <translation type="unfinished">敌人在远处</translation>
-    </message>
-    <message>
         <source>Enemy on Low Life</source>
         <translation type="unfinished">敌人生命濒危</translation>
     </message>
@@ -1112,10 +1108,6 @@
     <message>
         <source>Projectile Penetrations</source>
         <translation type="unfinished">投射物穿透次数</translation>
-    </message>
-    <message>
-        <source>Projectile Amplification</source>
-        <translation type="unfinished">投射物增效</translation>
     </message>
     <message>
         <source>Damage types dealt</source>
@@ -2342,6 +2334,10 @@
         <translation>敌人在火焰地面上被收割</translation>
     </message>
     <message>
+        <source>Nether King: Projection stacks</source>
+        <translation type="unfinished">冥王：投射层数</translation>
+    </message>
+    <message>
         <source>Fortify stacks</source>
         <translation type="unfinished">御敌层数</translation>
     </message>
@@ -2392,6 +2388,14 @@
     <message>
         <source>Up to %1</source>
         <translation type="unfinished">上限 %1</translation>
+    </message>
+    <message>
+        <source>Used a Sentry Skill in the last 1 s</source>
+        <translation type="unfinished">1 秒内使用过哨卫技能</translation>
+    </message>
+    <message>
+        <source>Projectile Amplification stacks</source>
+        <translation type="unfinished">投射物增效层数</translation>
     </message>
 </context>
 <context>
@@ -7329,6 +7333,18 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Your average Life, with what takes and restores it</source>
         <translation type="unfinished">你的平均生命值，已计入扣除与恢复</translation>
     </message>
+    <message>
+        <source>Its trigger places the Sentries %1 times a second; they attack on their own</source>
+        <translation type="unfinished">触发每秒放置哨卫 %1 次；哨卫自行攻击</translation>
+    </message>
+    <message>
+        <source>Its trigger replaces each Sentry after %1 s, %2 s of it before its first attack</source>
+        <translation type="unfinished">每个哨卫 %1 秒后被新哨卫替换，其中首次攻击前 %2 秒</translation>
+    </message>
+    <message>
+        <source>each Sentry attacks %1 times before it is replaced</source>
+        <translation type="unfinished">每个哨卫被替换前攻击 %1 次</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -7532,10 +7548,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">移除</translation>
     </message>
     <message>
-        <source>Projectile Amplification stacks</source>
-        <translation type="unfinished">投射物增效层数</translation>
-    </message>
-    <message>
         <source>Change Follower</source>
         <translation type="unfinished">更换追随者</translation>
     </message>
@@ -7588,16 +7600,8 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">，另有 %1 条</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 stacks: %2</source>
-        <translation type="unfinished">&lt;b&gt;投射物增效&lt;/b&gt;：%1 层：%2</translation>
-    </message>
-    <message>
         <source>&lt;b&gt;%1&lt;/b&gt;: as saved</source>
         <translation type="unfinished">&lt;b&gt;%1&lt;/b&gt;：按存档</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 stacks, as saved</source>
-        <translation type="unfinished">&lt;b&gt;投射物增效&lt;/b&gt;：%1 层，按存档</translation>
     </message>
     <message>
         <source>On enemies and allies</source>
@@ -7702,6 +7706,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Loses %1 stack(s) of Fortify every %2 s</source>
         <translation type="unfinished">每 %2 秒失去 %1 层御敌</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 (set its stacks on the Config tab)</source>
+        <translation type="unfinished">&lt;b&gt;投射物增效&lt;/b&gt;：%1（层数在“配置”标签页设置）</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: as saved</source>
+        <translation type="unfinished">&lt;b&gt;投射物增效&lt;/b&gt;：按存档</translation>
     </message>
 </context>
 <context>
@@ -11331,6 +11343,14 @@ Their Life itself is not known, so there are no seconds.</source>
     <message>
         <source>The distance does not change this build&apos;s DPS.</source>
         <translation type="unfinished">距离不影响该构筑的 DPS。</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;%2&lt;/span&gt; (%3 m or more): &lt;b&gt;%4&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;%2&lt;/span&gt;（%3 米及以上）：&lt;b&gt;%4&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Distant</source>
+        <translation type="unfinished">远处</translation>
     </message>
 </context>
 <context>

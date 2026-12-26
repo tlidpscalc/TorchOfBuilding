@@ -98,7 +98,7 @@ void addLossRules(std::vector<Rule>& r) {
                          return true;
                      }});
     // Burst of Anger; Druid's Dirge ("of current").
-    r.push_back(Rule{re("^loses " + kValue + "% (?:of )?(max|current) life and (?:max )?energy shield (?:every|per) second" + kEnd),
+    r.push_back(Rule{re("^(?:while this skill lasts, )?loses " + kValue + "% (?:of )?(max|current) life and (?:max )?energy shield (?:every|per) second" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          const char* of = m[2].str() == "max" ? "max" : "current";
                          for (const char* pool : {"life", "shield"}) out.push_back(poolLoss(pool, of, "Time", "1", m[1].str()));

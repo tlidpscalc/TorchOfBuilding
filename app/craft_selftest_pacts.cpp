@@ -748,12 +748,30 @@ void checkFollowerTab(const Selftest& self) {
     FollowerEditor::writeLines(rat, data.followers, game.skills);
     const auto& lines = rat["follower"]["player_lines"];
     auto has = [&](const std::string& t) { return std::find(lines.begin(), lines.end(), t) != lines.end(); };
-    check(has("+12% additional damage taken by enemies for 1s when a Projectile Skill lands a Critical Strike"),
-          "an enemy debuff on the letter reaches the player");
+    // Its own Projectile Skill's crits hold it (owner, 2026-12-26): 5% of Ice Shot's uses, or all of them.
+    const std::string onCrit = "+12% additional damage taken by enemies for 1s when a Projectile Skill lands a Critical Strike";
+    const auto critUptime = [&](nlohmann::json supports) {
+        nlohmann::json alone = {{"follower", {{"letter", rat["follower"]["letter"]},
+                                              {"innate", {{"name", "Origin Tartarus: Ice Shot III"}, {"supports", std::move(supports)}}}}}};
+        FollowerEditor::writeLines(alone, data.followers, game.skills);
+        for (const auto& l : alone["follower"]["player_lines"])
+            if (l.is_string() ? l == onCrit : l.value("text", "") == onCrit) return l.is_string() ? 1.0 : l.value("uptime", 1.0);
+        return -1.0;
+    };
+    check(std::abs(critUptime({"Silence"}) - (1.0 - std::pow(0.95, 5.0))) < 1e-9, "an enemy debuff on the letter is up as often as Ice Shot crits");
+    check(critUptime({"Critical Strike Rating Increase"}) == 1.0, "and all the time when Ice Shot always crits");
     check(!has("+2 Projectile Quantity"), "the follower's own Projectile Quantity does not");
     check(has("+6% damage for each stack of any Blessing you have"), "a tempered mod comes from the tempering pool");
     check(rat["follower"]["ailments"] == nlohmann::json{"Ignite"}, "Additional Ignite makes the follower apply Ignite");
-    check(rat["follower"].value("projectile_amplification_stacks", 0) == 40, "Projectile Amplification stacks come from the skill");
+    check(rat["follower"].value("projectile_amplification_stacks", 0) == 40, "an older file's Projectile Amplification stacks are kept");
+    {
+        nlohmann::json config = rat;   // the Config's stacks win; with a follower that gives none they do nothing
+        config["config"]["vars"]["projectile amplification"] = 25;
+        check(tob::loadBuild(game, config).config.varOr("projectile amplification", 0.0) == 25.0, "the Config sets the Projectile Amplification stacks");
+        check(tob::loadBuild(game, config).followerAmplification, "Ice Shot gives Projectile Amplification");
+        config["follower"] = {{"letter", rat["follower"]["letter"]}};
+        check(!tob::loadBuild(game, config).followerAmplification, "without the skill there is no Projectile Amplification");
+    }
     check(data.followers["mods"]["Origin Tartarus: Ice Shot III"]["drop"].dump().find("Synergy Blessing") == std::string::npos,
           "tempering mods do not drop");
     check(has("+ 40% Projectile Speed for this unit and allies for 4s when casting this skill"), "an allies buff reaches the player");

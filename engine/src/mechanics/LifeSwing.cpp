@@ -11,7 +11,7 @@
 namespace tob::calc {
 
 // Simulated in small steps, 10 s at a time, until one stretch's average Life matches the last one's; the averages are
-// that stretch's:
+// that stretch's (with Restoration Skills, a long run's: restorationSpan):
 // - Self-damage: a share of current Life every interval (Ritual of Offering's 1% every 0.2 s).
 // - Uses of the skill, evenly spaced: a flat Life cost and a share of current Life each ("Consumes X% of current Life
 //   on skill use"); "per second" shares of current Life all the time. These are Life consumed; self-damage is not
@@ -26,6 +26,8 @@ namespace tob::calc {
 // - The Seething Spirit's casts begin `spiritDelay` into the part (Fury's Onslaught's Spirit arrives 0.9 s into Berserk,
 //   owner 2026-12-04: its Life costs from then, as its Rage).
 // - Life Regeneration (the Defences), all the time.
+// - Restoration Skills (Defences::restorationSkills: Life Tonic, Resurrection Warcry), cast and charged as in HitSurvival.cpp:
+//   by hand at Low Life, a trigger on its own condition. ASSUMED: one on Energy Shield or a Severe Injury is never cast here.
 // Life never drops below 1 (a cost cannot kill).
 // Falling into Low Life opens a window of `load.lowWindow` s (The Brave's Dirge's damage; owner, 2026-12-25: by the Life cycle, as
 // here); falling into it again starts the window anew. Life that is always low (sealed) never falls into it.
@@ -36,6 +38,7 @@ namespace tob::calc {
 namespace {
 constexpr double kStep = 0.01, kChunk = 10.0, kMaxRun = 3000.0, kTick = 0.1, kSettled = 1e-4;
 constexpr double kLowShare = 0.35, kFullShare = 0.95;
+constexpr double kMaxSpan = 0.8 * kMaxRun;
 
 struct Totals {
     double missing = 0.0, life = 0.0, consumed = 0.0, selfTaken = 0.0;
@@ -56,6 +59,16 @@ LifeSwing averages(const Totals& tot) {
     return out;
 }
 
+// A Tonic that recharges slower than a stretch is cast in some stretches and not in others, and two that agree say nothing.
+// So with Restoration Skills the averages are over this many seconds: 20 of the longest recharge, at least `least` and at most
+// kMaxSpan. A quarter as long is run first, to leave the start at full Life behind: kMaxRun in all at most. 0: none are cast.
+double restorationSpan(const Defences& d, double least) {
+    if (d.restorationSkills.empty() || d.cannotRestoreLife) return 0.0;
+    double longest = 0.0;
+    for (const Defences::RestorationSkill& s : d.restorationSkills) longest = std::max({longest, s.every, s.cooldown});
+    return std::clamp(20.0 * longest, least, kMaxSpan);
+}
+
 // Life over time in steps of kStep, one load at a time.
 class LifeSim {
 public:
@@ -63,7 +76,9 @@ public:
         : d_(d), maxLife_(std::max(0.0, d.maxLife)), top_(std::max(0.0, d.unsealedLife)),
           regainEvery_(std::max(kStep, d.lifeRegainInterval)),
           ticks_(std::max(1, static_cast<int>(std::lround(d.regainRestorationSeconds / kTick)))), life_(top_),
-          nextRegain_(regainEvery_) {}
+          nextRegain_(regainEvery_) {
+        for (const Defences::RestorationSkill& s : d.restorationSkills) stock_.push_back({static_cast<int>(s.charges)});
+    }
     bool valid() const { return maxLife_ > 0.0 && top_ > 0.0; }
     double life() const { return life_; }
     double top() const { return top_; }
@@ -109,6 +124,36 @@ private:
                 life_ = std::min(top_, life_ + (r.of == Restore::Of::Flat ? r.amount : r.amount / 100.0 * (r.of == Restore::Of::Max ? maxLife_ : maxLife_ - life_)));
         }
     }
+    static long long toSteps(double seconds) { return std::max(1LL, std::llround(seconds / kStep)); }
+    // The Restoration Skills: charges coming back, the heals under way, and the next cast.
+    void drink() {
+        for (std::size_t i = 0; i < stock_.size(); ++i)
+            if (Stock& s = stock_[i]; s.next > 0 && step_ >= s.next) {
+                ++s.charges;
+                s.next = s.charges < static_cast<int>(d_.restorationSkills[i].charges) ? step_ + toSteps(d_.restorationSkills[i].every) : 0;
+            }
+        bool active = !healing_.empty();
+        for (const Healing& h : healing_) life_ = std::min(top_, life_ + h.each);
+        std::erase_if(healing_, [&](const Healing& h) { return step_ >= h.until || (life_ >= top_ && !h.skill->sticky); });
+        if (d_.cannotRestoreLife) return;
+        for (std::size_t i = 0; i < stock_.size(); ++i) {
+            const Defences::RestorationSkill& s = d_.restorationSkills[i];
+            const bool wanted = s.on == RestorationTrigger::On::Ready ||
+                                (s.on == RestorationTrigger::On::Life && !active && life_ < std::min(top_, s.below / 100.0 * maxLife_));
+            if (stock_[i].charges <= 0 || step_ < stock_[i].ready || !wanted) continue;
+            --stock_[i].charges;
+            stock_[i].ready = s.cooldown > 0.0 ? step_ + toSteps(s.cooldown) : 0;
+            if (stock_[i].next == 0 && s.every > 0.0) stock_[i].next = step_ + toSteps(s.every);
+            active = true;
+            const double amount = s.life * (life_ < kLowShare * maxLife_ ? s.atLowLife : 1.0);
+            if (s.seconds <= 0.0) {
+                life_ = std::min(top_, life_ + amount);
+                continue;
+            }
+            std::erase_if(healing_, [&](const Healing& h) { return h.skill == &s; });   // cast again: its heal starts anew
+            if (life_ < top_ || s.sticky) healing_.push_back({&s, amount / toSteps(s.seconds), step_ + toSteps(s.seconds)});
+        }
+    }
     void advance(const LifeLoad& load, Totals& tot) {
         const double t = ++step_ * kStep;
         take(load.perSecondShare / 100.0 * life_ * kStep, true, tot);
@@ -136,6 +181,7 @@ private:
             for (; r.left > 0 && r.next <= t; r.next += kTick, --r.left) life_ += r.perTick;
         std::erase_if(restoring_, [](const Restoration& r) { return r.left <= 0; });
         life_ = std::min(life_, top_);
+        drink();
         tot.missing += (maxLife_ - life_) / maxLife_ * 100.0;
         tot.life += life_;
         tot.low += life_ < kLowShare * maxLife_ ? 1 : 0;   // Low and Full Life as the Config's switches (load/Config.cpp)
@@ -152,6 +198,17 @@ private:
         int left;
         double next;
     };
+    struct Stock {
+        int charges;
+        long long next = 0, ready = 0;   // the step the next charge comes at (0: full, or never); castable from `ready`
+    };
+    struct Healing {
+        const Defences::RestorationSkill* skill;
+        double each;      // a step
+        long long until;
+    };
+    std::vector<Stock> stock_;   // one per Restoration Skill
+    std::vector<Healing> healing_;
     const Defences& d_;
     double maxLife_, top_, regainEvery_;
     int ticks_;
@@ -165,13 +222,21 @@ private:
 };
 } // namespace
 
-// One load for ever: 10 s stretches until one's average Life matches the last one's; the averages are that stretch's.
+// One load for ever: 10 s stretches until one's average Life matches the last one's; the averages are that stretch's. With
+// Restoration Skills, one long stretch instead (restorationSpan).
 LifeSwing lifeSwing(const Defences& d, const LifeLoad& load) {
     LifeSim sim(d);
     if (!sim.valid()) return {};
     sim.begin(load);
     constexpr int kChunkSteps = static_cast<int>(kChunk / kStep);
     Totals tot;
+    if (const double span = restorationSpan(d, 600.0); span > 0.0) {
+        const int steps = static_cast<int>(std::lround(span / kStep));
+        sim.run(load, steps / 4, tot);
+        tot = {};
+        sim.run(load, steps, tot);
+        return averages(tot);
+    }
     double last = -1.0;
     for (int chunk = 0; chunk * kChunk < kMaxRun; ++chunk) {
         tot = {};
@@ -191,16 +256,14 @@ LifeSwing lifeSwing(const Defences& d, const LifeLoad& load) {
 
 // The Berserk cycle: the build-up (`a`, `secondsA` long) then Berserk (`b`, `secondsB`), over and over, as one swing.
 // Stretches of whole cycles (at least 10 s) until one's average Life matches the last one's; each part's averages are
-// its own share of that stretch.
+// its own share of that stretch. With Restoration Skills, one long stretch of whole cycles instead (restorationSpan).
 std::pair<LifeSwing, LifeSwing> lifeCycle(const Defences& d, const LifeLoad& a, double secondsA, const LifeLoad& b, double secondsB) {
     LifeSim sim(d);
     if (!sim.valid()) return {};
     const int stepsA = std::max(1, static_cast<int>(std::lround(secondsA / kStep)));
     const int stepsB = std::max(1, static_cast<int>(std::lround(secondsB / kStep)));
-    const int cycles = std::max(1, static_cast<int>(std::ceil(kChunk / ((stepsA + stepsB) * kStep))));
     Totals ta, tb;
-    double last = -1.0, ran = 0.0;
-    for (int stretch = 0; ran < kMaxRun; ++stretch) {
+    const auto play = [&](int cycles) {
         ta = tb = {};
         for (int c = 0; c < cycles; ++c) {
             sim.begin(a);
@@ -208,7 +271,19 @@ std::pair<LifeSwing, LifeSwing> lifeCycle(const Defences& d, const LifeLoad& a, 
             sim.begin(b);
             sim.run(b, stepsB, tb);
         }
-        ran += cycles * (stepsA + stepsB) * kStep;
+    };
+    const double cycle = (stepsA + stepsB) * kStep;
+    const auto covering = [&](double seconds) { return std::max(1, static_cast<int>(std::ceil(seconds / cycle))); };
+    if (const double span = restorationSpan(d, kMaxSpan); span > 0.0) {   // a recharge near the cycle's length drifts for long
+        play(covering(span / 4.0));
+        play(covering(span));
+        return {averages(ta), averages(tb)};
+    }
+    const int cycles = covering(kChunk);
+    double last = -1.0, ran = 0.0;
+    for (int stretch = 0; ran < kMaxRun; ++stretch) {
+        play(cycles);
+        ran += cycles * cycle;
         const double average = (ta.life + tb.life) / (ta.steps + tb.steps);
         if (stretch > 0 && std::abs(average - last) <= kSettled * sim.top()) break;
         last = average;

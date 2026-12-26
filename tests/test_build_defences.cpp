@@ -2181,6 +2181,38 @@ TEST_CASE("The Brave's Dirge: damage after falling into Low Life, by the Life cy
     CHECK(calc::lifeSwing(d, load).enteredShare == 0.0);
 }
 
+TEST_CASE("The Life swing with Restoration Skills averages what a long Life timeline does") {
+    // 1 use a second takes 12% of current Life; Tonics of 686 of 1492 Life over 2 s, by hand at Low Life.
+    Defences d;
+    d.maxLife = d.unsealedLife = 1492.0;
+    calc::LifeLoad load;
+    load.casts = 1.0;
+    load.perCastShare = 12.0;
+    load.regains = false;
+    calc::LifeLoad faster = load;
+    faster.casts = 2.0;
+    // Missing Life of 3000 s of the timeline without its first fifth, part by part as the cycle has it.
+    const auto longRun = [&](const calc::LifeLoad& a, double secondsA, const calc::LifeLoad& b, double secondsB) {
+        const int fps = 100;
+        const auto life = calc::lifeTimeline(d, a, secondsA, b, secondsB, 3000.0, fps, secondsA);
+        double sum = 0.0;
+        for (std::size_t i = life.size() / 5; i < life.size(); ++i) sum += (d.maxLife - life[i]) / d.maxLife * 100.0;
+        return sum / (life.size() - life.size() / 5);
+    };
+    const std::vector<std::vector<double>> recharges{{5.0}, {12.0}, {17.65}, {20.0}, {33.3}, {100.0}, {12.0, 20.0}, {20.0, 33.3}};
+    for (const auto& set : recharges) {
+        d.restorationSkills.clear();
+        for (double every : set) d.restorationSkills.push_back({"Life Tonic", 686.0, 2.0, every, 1.0, 35.0});
+        CAPTURE(set);
+        CHECK(calc::lifeSwing(d, load).missingPercent == Approx(longRun(load, 1e9, {}, 0.0)).margin(1.0));
+        for (const auto& [secondsA, secondsB] : {std::pair{10.0, 8.0}, std::pair{4.3, 6.1}}) {
+            const auto [a, b] = calc::lifeCycle(d, load, secondsA, faster, secondsB);
+            CHECK((a.missingPercent * secondsA + b.missingPercent * secondsB) / (secondsA + secondsB)
+                  == Approx(longRun(load, secondsA, faster, secondsB)).margin(1.0));
+        }
+    }
+}
+
 TEST_CASE("Ice Pulse: part of the Mana Cost is Life") {
     const double all = spellWith({"Converts 100% of Mana Cost to Life Cost"}).lifeCostPerCast;
     REQUIRE(all > 0.0);

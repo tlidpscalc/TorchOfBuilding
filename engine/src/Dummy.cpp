@@ -665,6 +665,18 @@ std::vector<double> dummyLife(const SkillDpsResult& r, double seconds) {
     return calc::lifeTimeline(r.defences, *c->buildUpLife, a, *c->berserkLife, b, seconds, kDummyFramesPerSecond, first);
 }
 
+// Without a Berserk cycle, a build with Restoration Skills: your Life costs against their heals (LifeSwing.cpp).
+std::vector<double> dummyRestorationLife(const SkillDpsResult& r, double seconds) {
+    if (r.defences.restorationSkills.empty()) return {};
+    calc::LifeLoad load;
+    load.casts = r.castsPerSecond;
+    load.perCastFlat = r.lifeCostPerCast;
+    load.perCastShare = r.lifeConsumedPerCast;
+    load.perSecondShare = r.lifeConsumedPerSecond;
+    load.regains = r.hitsPerCast > 0.0;
+    return calc::lifeTimeline(r.defences, load, seconds, {}, 0.0, seconds, kDummyFramesPerSecond, seconds);
+}
+
 // Rosa's Mana cycle over the run (Rosa.cpp mercuryCycle), in step with the Mercury Pts row (owner, 2026-12-04: a Mana
 // cycle like the Life one). A cycle with no end (Realm never ends) runs once, then repeats its tail (Realm settled).
 std::vector<double> dummyMana(const SkillDpsResult& r, double seconds, bool coldStart, std::optional<std::size_t> into) {
@@ -787,6 +799,9 @@ DummyRun simulateDummyRun(const DummyPlan& plan, const DummySettings& settings, 
         if (out.mana.empty()) out.mana = dummyMana(r, seconds, plan.coldStart, chances.mercuryInto());
         if (out.tracks.empty()) out.tracks = cycleTracks(r, seconds);
     }
+    if (out.life.empty())
+        for (const SkillDpsResult& r : last)
+            if (out.life = dummyRestorationLife(r, seconds); !out.life.empty()) break;
     out.tracks.insert(out.tracks.end(), plan.tracks.begin(), plan.tracks.end());
     for (DummyTrack& track : chances.tracks()) out.tracks.push_back(std::move(track));
     return out;

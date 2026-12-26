@@ -199,9 +199,14 @@ TEST_CASE("Dummy: Life over the run follows the Berserk cycle's Life swing") {
     // A run carries it, and a build whose Life holds steady has none.
     DummySettings s;
     s.seconds = 10.0;
-    CHECK(simulateDummyRun({&r}, s, 0).life.size() == 10 * kDummyFramesPerSecond);
+    const auto berserk = simulateDummyRun({&r}, s, 0).life;
+    CHECK(berserk.size() == 10 * kDummyFramesPerSecond);
     const SkillDpsResult plain = withLines({});
     CHECK(simulateDummyRun({&plain}, s, 0).life.empty());
+    auto tonic = plain;
+    tonic.defences.restorationSkills.push_back({"Life Tonic", 0.6 * tonic.defences.maxLife, 2.0, 20.0, 1.0, 35.0});
+    const auto combined = simulateDummyRun({&tonic, &r}, s, 0).life;
+    CHECK(combined == berserk);
 }
 
 TEST_CASE("Dummy damage cap: 3T in each fixed block of 6 frames (owner, 2026-11-09; fixed blocks 2026-11-23)") {

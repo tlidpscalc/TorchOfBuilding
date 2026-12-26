@@ -1,5 +1,6 @@
 // Build tests: buffs, debuffs, curses, Blessings, Elixirs and the conditions they read (Recently, movement, enemy counts).
 #include "build_fixtures.h"
+#include "tob/Dummy.h"
 
 #include <fstream>
 #include <functional>
@@ -9,6 +10,81 @@
 using namespace tob;
 using namespace buildtest;
 using Catch::Approx;
+
+namespace {
+SkillDpsResult lifeTonic(int level, std::initializer_list<const char*> lines, bool licorice = false, int instantLevel = 0) {
+    nlohmann::json build = {
+        {"skills", {{"main", "Chain Lightning"}, {"active", {
+            {{"name", "Chain Lightning"}}, {{"name", "Life Tonic"}, {"level", level}}}}}},
+        {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}
+    };
+    if (instantLevel > 0)
+        build["skills"]["active"][1]["supports"] = {{{"name", "Instant restoration"}, {"level", instantLevel}}};
+    if (licorice)
+        build["traits"] = {{"tree", "Licorice_Note"}, {"nodes", {{{"name", "Licorice Note"}, {"level", 1}}}}};
+    return calculateMainSkillDps(loadBuild(gameData(), build));
+}
+
+std::vector<double> tonicLife(SkillDpsResult r, double spendEvery, double spendShare) {
+    // An isolated Life loss schedule for the dummy: no incoming enemy hits or passive recovery.
+    r.castsPerSecond = 1.0 / spendEvery;
+    r.lifeCostPerCast = spendShare * r.defences.maxLife;
+    r.defences.lifeRegenPerSecond = 0.0;
+    DummySettings settings;
+    settings.seconds = 10.0;
+    auto life = simulateDummyRun({&r}, settings, 0).life;
+    for (double& value : life) value /= r.defences.maxLife;
+    return life;
+}
+} // namespace
+
+TEST_CASE("Life Tonic heals the Dummy's Life line, cast by hand at Low Life", "[life-tonic]") {
+    const char* progress = "Elixir Skills gain 3 Charging Progress every second";
+    // 85% of Max Life goes every 4.5 s: the loss leaves 15%, under Low Life, so the Tonic is cast at once.
+    const auto base = tonicLife(lifeTonic(20, {progress}), 4.5, 0.85);
+    const auto longTonic = tonicLife(lifeTonic(20, {progress, "+100% Elixir Skill Effect Duration"}), 4.5, 0.85);
+    const auto strong = tonicLife(lifeTonic(20, {progress, "+25% Elixir Skill Effect"}), 4.5, 0.85);
+    CHECK(tonicLife(lifeTonic(20, {}), 4.5, 0.85).size() == 300);   // one charge at the start of the fight
+    REQUIRE(base.size() == 300);
+    REQUIRE(longTonic.size() == 300);
+    REQUIRE(strong.size() == 300);
+    CHECK(base[149] == Approx(0.30));        // 5 s: a quarter of the level 20 heal of 60%
+    CHECK(base[179] == Approx(0.60));
+    CHECK(base[239] == Approx(0.75));        // the heal has ended
+    CHECK(longTonic[179] == Approx(0.375));  // twice as long, same total
+    CHECK(longTonic[254] == Approx(0.75));
+    CHECK(strong[239] == Approx(0.90));
+}
+
+TEST_CASE("Instant restoration gives Life Tonic's whole heal at the cast", "[instant-tonic]") {
+    const char* progress = "Elixir Skills gain 15 Charging Progress every second";
+    const auto timed = tonicLife(lifeTonic(20, {progress}), 4.5, 0.85);
+    const auto instant = tonicLife(lifeTonic(20, {progress}, false, 20), 4.5, 0.85);
+    const auto firstRank = tonicLife(lifeTonic(20, {progress}, false, 1), 4.5, 0.85);
+    REQUIRE(timed.size() == 300);
+    REQUIRE(instant.size() == 300);
+    REQUIRE(firstRank.size() == 300);
+    // The loss at 4.5 s leaves 15%; the cast heals 60% less the support's 10.5% (level 20) or 20% (level 1).
+    CHECK(timed[137] == Approx(0.18));
+    CHECK(instant[137] == Approx(0.15 + 0.60 * 0.895));
+    CHECK(firstRank[137] == Approx(0.15 + 0.60 * 0.80));
+    CHECK(instant[182] == Approx(instant[137]));   // not cast again above Low Life
+}
+
+TEST_CASE("Licorice Note keeps a running Life Tonic after reaching full Life", "[licorice-tonic]") {
+    CHECK_FALSE(parseModLine("The Restoration Effect from Elixir Skills cannot be removed").inert);
+    // 40% goes every 2.3 s; the Tonic cast at 4.6 s restores 120% over 3 s, so Life is full at 6.6 s and it runs to 7.6 s.
+    const std::initializer_list<const char*> lines{"Elixir Skills gain 3 Charging Progress every second",
+                                                   "+100% Elixir Skill Effect", "+50% Elixir Skill Effect Duration"};
+    const auto normal = tonicLife(lifeTonic(20, lines), 2.3, 0.40);
+    const auto licorice = tonicLife(lifeTonic(20, lines, true), 2.3, 0.40);
+    REQUIRE(normal.size() == 300);
+    REQUIRE(licorice.size() == 300);
+    CHECK(normal[203] == Approx(1.0));
+    CHECK(licorice[203] == Approx(1.0));
+    CHECK(normal[227] == Approx(0.60));     // the loss at 6.9 s comes after the heal ended at full Life
+    CHECK(licorice[227] == Approx(0.88).margin(0.01));   // still healing until 7.6 s
+}
 
 TEST_CASE("A curse cast by Preparation is up for its duration out of each renewal") {
     // Owner's runs (2026-10-30): with less Skill Effect Duration, Biting Cold dropped off between Preparation's casts.
@@ -2596,4 +2672,24 @@ TEST_CASE("Witch of the Night grants Focus Blessing only at max Night Feather st
     REQUIRE(two.tangles == 2.0);
     REQUIRE(two.dps > 0.0);
     CHECK(run(true, {source, attach, grant}).dps == Approx(two.dps * 1.2));
+}
+
+TEST_CASE("Life Tonic heals in the Life swing the DPS reads, as in the Dummy's Life line", "[life-tonic]") {
+    // Rehan's Berserk with Seething Silhouette: the "per 1% Missing Life" lines read the swing's average.
+    std::ifstream file(std::string(TOB_DATA_DIR) + "/builds/Rehan2_FrostSpike.json");
+    nlohmann::json build = nlohmann::json::parse(file);
+    build["skills"]["active"][3] = {{"name", "Life Tonic"}, {"level", 20}, {"supports", {{{"name", "Preparation"}}}}};
+    build["items"][0]["lines"].push_back("Elixir Skills gain 15 Charging Progress every second");
+    const auto with = calculateMainSkillDps(loadBuild(gameData(), build));
+    build["skills"]["active"][3] = nullptr;
+    const auto without = calculateMainSkillDps(loadBuild(gameData(), build));
+    REQUIRE(with.defences.restorationSkills.size() == without.defences.restorationSkills.size() + 1);
+    REQUIRE(with.berserkParts);
+    REQUIRE(without.berserkParts);
+    REQUIRE(without.berserkParts->berserkMissing > 0.0);
+    CHECK(with.berserkParts->berserkMissing < without.berserkParts->berserkMissing);
+    CHECK(with.berserkParts->buildUpMissing < without.berserkParts->buildUpMissing);
+    // Life also feeds Berserk: it lasts longer, which outweighs the smaller Missing Life bonus.
+    CHECK(with.berserkParts->berserkSeconds > without.berserkParts->berserkSeconds);
+    CHECK(with.dps != Approx(without.dps));
 }

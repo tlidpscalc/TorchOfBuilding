@@ -1618,13 +1618,14 @@ SkillDpsResult calculateMainSkillDps(const BuildState& build) {
 }
 
 // Without a Berserk cycle: the Life swings under every loss and restore of Life the finished defences hold (your costs, your lines,
-// Regain, Regeneration), then the calculation runs again with the share of the time after a fall into Low Life. ASSUMED: one more
-// pass is enough (the damage does not change how often you lose Life); Tonics are not played.
+// Regain, Regeneration, Restoration Skills), then the calculation runs again with the share of the time after a fall into Low Life.
+// ASSUMED: one more pass is enough (the damage does not change how often you lose Life).
 static SkillDpsResult withLowLifeEntries(const BuildState& build) {
     SkillDpsResult r = mainSkillDpsOnce(build);
     const bool reads = std::ranges::any_of(build.mods.mods(), [](const Mod& m) { return m.per && m.per->var == kLowLifeEntries; });
     if (!reads || build.config.var(kLowLifeEntries)) return r;
     const EvalContext character{0, 0, &build.config, "", nullptr};
+    calc::restorationEvents(r, build);
     LifeLoad load;
     load.rates = &r.defences;
     load.regains = !(build.main.tags & bit(SkillTag::Minion)) || build.mods.flag("PassiveLifeRegain", character);
@@ -1770,6 +1771,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     const EvalContext lifeCtx{0, 0, &lifeCfg, "", nullptr};
     const double rageMult = (1.0 + db.sum(ModType::Increased, {"RageGained"}, lifeCtx) / 100.0) * db.more({"RageGained"}, lifeCtx);
     const bool swinging = swingsLife(db);
+    calc::restorationEvents(inBerserk, build);   // the swing casts them
     const Defences& defences = inBerserk.defences;
     LifeSwing buildingLife, berserkLife;
     double buildUpLifeRage = 0.0;

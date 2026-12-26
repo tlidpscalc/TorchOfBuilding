@@ -40,6 +40,7 @@ constexpr const char* kLearnedDanger = "netherrealm/dangers";
 // (the game starts its log afresh each time it starts). Kept here only, never sent.
 constexpr const char* kSeen = "netherrealm/seen";
 constexpr const char* kFollow = "netherrealm/follow";
+constexpr const char* kLogins = "netherrealm/logins";   // "2026.12.26-15.14.52|10626 30004 ..." each
 constexpr int kDefaultTimemark = 9;   // TM8
 constexpr int kKeyRole = Qt::UserRole + 1;   // a map's English name, which the settings keep
 constexpr double kNoticeable = 0.005;  // a smaller change is left out of the short list
@@ -431,6 +432,26 @@ void NetherrealmPage::mapEntered(const gamelog::MapEntry& map, bool still) {
     showStatus();
 }
 
+// Each login names a part of the Void Chart: the last ones are kept, the newest first, since the game soon drops its older logs.
+void NetherrealmPage::loginsRead(const std::vector<gamelog::ChartLogin>& logins) {
+    constexpr qsizetype kKept = 40;
+    QSettings settings;
+    const QStringList before = settings.value(kLogins).toStringList();
+    QStringList kept = before;
+    for (const gamelog::ChartLogin& l : logins) {
+        QStringList ids;
+        for (int id : l.nodes) ids << QString::number(id);
+        if (!ids.isEmpty()) kept << QString::fromStdString(l.time) + '|' + ids.join(' ');
+    }
+    kept.sort();   // by time
+    kept.removeDuplicates();
+    std::ranges::reverse(kept);
+    kept = kept.mid(0, kKept);
+    if (kept == before) return;
+    settings.setValue(kLogins, kept);
+    if (follow_->isChecked() && game_) takeGameMap();
+}
+
 // Base affixes the list lacks are kept for picking later.
 void NetherrealmPage::learn(const gamelog::MapEntry& map) {
     QSettings settings;
@@ -807,9 +828,14 @@ void NetherrealmPage::readChart(std::vector<gamelog::MapEntry::Modifier>& others
     for (const auto& m : game_->modifiers)
         for (const Activity& a : activities_)
             if (m.text == a.present && !logActivities_->contains(QString::fromStdString(a.key))) *logActivities_ << QString::fromStdString(a.key);
-    const tob::VoidChart::Read read = chart_->fromLines(lines);
+    std::vector<std::vector<int>> logins;
+    for (const QString& l : QSettings().value(kLogins).toStringList()) {
+        std::vector<int>& nodes = logins.emplace_back();
+        for (const QString& id : l.section('|', 1).split(' ')) nodes.push_back(id.toInt());
+    }
+    const tob::VoidChart::Read read = chart_->fromLines(lines, logins);
     active_ = read.nodes;
-    if (chartWindow_) chartWindow_->setActive(active_);
+    if (chartWindow_) chartWindow_->setActive(active_, true);
     std::vector<gamelog::MapEntry::Modifier> left;
     for (std::size_t i = 0; i < others.size(); ++i)
         if (std::ranges::any_of(read.left, [&](std::size_t l) { return of[l] == i; })) left.push_back(others[i]);
@@ -828,7 +854,7 @@ VoidChartWindow* NetherrealmPage::openChart() {
         chartWindow_ = new VoidChartWindow(*chart_, this);
         connect(chartWindow_, &VoidChartWindow::changed, this, [this] { setChart(chartWindow_->active()); });
     }
-    chartWindow_->setActive(active_);
+    chartWindow_->setActive(active_, logActivities_.has_value());
     chartWindow_->show();
     chartWindow_->raise();
     chartWindow_->activateWindow();

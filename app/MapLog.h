@@ -56,6 +56,37 @@ private:
     bool hasId_ = false, hasText_ = false;
 };
 
+// The Void Chart's active nodes in what the game writes at each login (the owner's logs, 2026-12-26; 23 logins on one chart add up
+// to exactly its 92 Star Talents and 4 Prime ones):
+//
+//   |       +TalentTree+1+key [10626]
+//   |       |          | +value [1]
+//   |       |          +2+key [30004] ...
+//   |       |          +31+...
+//
+// tlidb's node ids, Initial Nodes too, but only 30 of them, others each time: several logins are needed for a whole chart.
+struct ChartLogin {
+    std::string time;         // "2026.12.26-15.14.52", UTC
+    std::vector<int> nodes;
+    bool operator==(const ChartLogin&) const = default;
+};
+
+class ChartReader {
+public:
+    static constexpr std::string_view kList = "+TalentTree+1+";
+    // The login's nodes, once the line after the last one is read.
+    std::optional<ChartLogin> feed(std::string_view line);
+    void reset() { *this = {}; }
+
+private:
+    ChartLogin login_;
+    std::size_t column_ = 0;   // where the list's own "+" stands
+    bool reading_ = false;
+};
+
+// Every login in a whole log, oldest first.
+std::vector<ChartLogin> chartLogins(std::string_view log);
+
 std::string withoutMarkup(std::string_view text);   // "<p>-30</p>% additional" -> "-30% additional"
 
 }  // namespace gamelog

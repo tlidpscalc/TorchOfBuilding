@@ -168,3 +168,33 @@ TEST_CASE("Void Chart: the log leaves out God of Machines' echelon lines, and th
     CHECK(read.left.empty());
     CHECK(read.nodes == active);
 }
+
+TEST_CASE("Void Chart: the nodes the log names at logins fill in those without a map line (owner, 2026-12-26)") {
+    // The owner's map: Hunting's and Vorax's "chance to appear" nodes have no line, so the lines alone miss them.
+    const auto& hunting = *std::ranges::find(chart().constellations(), std::string("Hunting"), &VoidChart::Constellation::name);
+    VoidChart::Nodes active;
+    for (int id : hunting.nodes)
+        if (chart().node(id)->lines.empty() && id != hunting.start) active = reach(active, id);
+    active = reach(active, nodeWith("In Netherrealm stages, monsters take -20% additional damage"));
+    const std::vector<std::string> lines = linesOf(active);
+    const VoidChart::Read alone = chart().fromLines(lines);
+    REQUIRE(alone.nodes.size() < active.size());
+    // Two logins that name it all between them, with an Initial Node as the game does.
+    std::vector<std::vector<int>> logins(2, {hunting.start});
+    int at = 0;
+    for (int id : active) logins[at++ % 2].push_back(id);
+    const VoidChart::Read whole = chart().fromLines(lines, logins);
+    CHECK(whole.nodes == active);
+    CHECK(whole.left.empty());
+    // One of them: what links its nodes is filled in, and never more than was there to find.
+    const VoidChart::Read half = chart().fromLines(lines, {logins[0]});
+    CHECK(half.left.empty());
+    CHECK(half.nodes.size() >= logins[0].size() - 1);
+    CHECK(half.nodes.size() <= active.size());
+    CHECK(chart().without(half.nodes, 0) == half.nodes);
+    // From before the chart was changed: a node the map has no line for ends it, and older ones are not asked.
+    std::vector<int> changed = logins[1];
+    changed.push_back(nodeWith("In Netherrealm stages, -20% additional damage taken by Vorax-infected monsters"));
+    CHECK(chart().fromLines(lines, {logins[0], changed, logins[1]}).nodes == half.nodes);
+    CHECK(chart().fromLines(lines, {changed, logins[0]}).nodes == alone.nodes);
+}

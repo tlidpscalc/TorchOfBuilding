@@ -1,0 +1,328 @@
+[2026.12.26-15.45.08:425][ 45]TLShipping: Display: [Game] LevelMgr@ LevelUid, LevelType, LevelId = 1121005 3 5305
+[2026.12.26-15.45.08:477][ 45]TLLua: Display: [Game] AttrUtils:SetSceneLv = 89
+|             |         +2+KeyType [SpAreaId]
+|             |         | +value [1000]
+|             |         +3+KeyType [SpAreaLevel]
+|             |         | +value [12]
+[2026.12.26-15.45.08:948][ 66]TLLua: Display: [Game] AffixInfos
++DangerNumbers
++Description [<p>-6</p>% Max Elemental Resistance for you]
++Id [5111003]
+[2026.12.26-15.45.08:948][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [Upon receiving <e id=704>Paralysis</e>, you deal <p>-46</p>% additional damage]
++Id [5212009]
+[2026.12.26-15.45.08:948][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [Upon entering the Low Energy Shield status for the first time, the player <p>-35</p>% additional Max Energy Shield]
++Id [5311003]
+[2026.12.26-15.45.08:948][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers+1 [4301]
++Description [Upon receiving Projectile Damage, Rare monsters gain a protective dome with a radius of 5m. (Enemies outside the protective dome cannot deal damage to targets in the dome.)]
++Id [5422031]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers+1 [4302]
++Description [Rare monsters will be forced to Blink near you when they are within 8m of you; <p>+50</p>% chance for Magic and Rare monsters to inflict <e id=702>Blind</e> and <e id=704>Paralysis</e> for <p>4</p> s on hit]
++Id [5521035]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [affix_class|description|1001200000]
++Id [200008]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [affix_class|description|1001200001]
++Id [200035]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [<p>+100</p>% additional <e id=507>Drop Quantity</e>]
++Id [105]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [affix_class|description|1001200004]
++Id [201001]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [affix_class|description|1001200007]
++Id [201004]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [affix_class|description|1001200008]
++Id [201005]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [<p>+30</p>% additional Fuel <e id=507>Drop Quantity</e>]
++Id [71030210]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [<p>+100</p>% additional <e id=507>Drop Quantity</e>]
++Id [7000001]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>14</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030001]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers+1 [4026]
++Description [In Netherrealm stages, monsters take <p>-20</p>% additional damage]
++Id [1030031]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1</p>% additional <e id=507>Drop Quantity</e> for <e id=15001001>Safari bosses'</e> Hunting Rewards]
++Id [2030140]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1</p>% additional <e id=507>Drop Quantity</e> for Stage Final Boss's Hunting Rewards]
++Id [2030231]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+40</p>% chance for 1 group of Vorax-infected monsters to appear]
++Id [2160011]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers+1 [4026]
++Description [In Netherrealm stages, <p>-20</p>% additional damage taken by Vorax-infected monsters]
++Id [2160040]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1</p>% additional <e id=507>Drop Quantity</e> for <e id=15001001>Safari bosses'</e> Hunting Rewards]
++Id [2030140]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1</p>% additional <e id=507>Drop Quantity</e> for Stage Final Boss's Hunting Rewards]
++Id [2030231]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [+<p>20</p>% chance to generate 1 additional Tarot Trial when defeating a Stage Final Boss]
++Id [3400000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, Stage Final Bosses affected by Trial: Goddess of Hunting have a <p>8</p>% chance to be assisted by the Traveler and will spawn 1 <e id=10000029>Traveler Chest</e> on defeat]
++Id [2030100]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers+1 [4026]
++Description [In Netherrealm stages, <p>-45</p>% additional damage taken by Stage Final Bosses affected by Trial: Goddess of Hunting]
++Id [2030110]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>14</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030001]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, after Trial: Goddess of Hunting starts, the player gains a <p>10</p>s buff: <p>50</p>% chance for drops from Plane Watcher and Traveler Chest to be replicated once]
++Id [2030080]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+2</p>% <e id=507>Drop Quantity</e>]
++Id [1030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1</p>% additional <e id=507>Drop Quantity</e> for <e id=15001001>Safari bosses'</e> Hunting Rewards]
++Id [2030140]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1</p>% additional <e id=507>Drop Quantity</e> for Stage Final Boss's Hunting Rewards]
++Id [2030231]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, Stage Final Bosses affected by Trial: Goddess of Hunting have a <p>12</p>% chance to be assisted by the Plane Watcher and will spawn 1 <e id=10000028>Plane Watcher Chest</e> on defeat]
++Id [2030090]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers+1 [4026]
++Description [In Netherrealm stages, <p>-45</p>% additional damage taken by Stage Final Bosses affected by Trial: Goddess of Hunting]
++Id [2030110]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+2</p>% <e id=507>Drop Quantity</e>]
++Id [1030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:949][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, there is a <p>7</p>% chance for a Ghost to spawn after defeating a Stage Final Boss affected by Trial: Goddess of Hunting]
++Id [2030020]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>3</p>% chance to <e id=40205>replicate Stage Final Bosses</e> after starting Trial: Goddess of Hunting]
++Id [2030000]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>100</p>% higher chance to encounter a Scavenger among Vorax-infected monsters]
++Id [2160030]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers+1 [4026]
++Description [In Netherrealm stages, <p>-20</p>% additional damage taken by Vorax-infected monsters]
++Id [2160041]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+1.4</p>% additional <e id=507>Drop Quantity</e> from Vorax-infected monsters]
++Id [2160000]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, <p>+20</p>% chance for 1 group of Vorax-infected monsters to appear]
++Id [2160010]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [In Netherrealm stages, the buff selection stage during Trial: Goddess of Hunting will be skipped, and buffs will be selected randomly]
++Id [2030040]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [The stage has Trial: Goddess of Hunting]
++Id [296031]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [There are Tartarus Fugitive Inmates in this stage]
++Id [2320008]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [affix_class|description|1026569414]
++Id [2291005]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
++DangerNumbers
++Description [map_modifier|description|2340018]
++Id [2340018]
+[2026.12.26-15.45.08:950][ 66]TLLTLLua: Display: [Game] -
+[2026.12.26-15.45.08:950][ 66]TLLua: Display: [Game] NetGameMgr:OnEnterAreaEnd()

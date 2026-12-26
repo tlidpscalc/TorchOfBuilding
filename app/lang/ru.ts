@@ -14993,5 +14993,9 @@ The set without it: %2</source>
         <source>More than a character can have</source>
         <translation type="unfinished">Больше, чем может быть у персонажа</translation>
     </message>
+    <message>
+        <source>The game&apos;s log does not name every node of a map, only 30 at random each time you log in. If some are missing here, log in again or click them.</source>
+        <translation type="unfinished">Журнал игры называет не все узлы карты, а лишь 30 случайных при каждом входе в игру. Если каких-то здесь не хватает, войдите в игру ещё раз или щёлкните их.</translation>
+    </message>
 </context>
 </TS>

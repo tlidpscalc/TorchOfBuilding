@@ -353,6 +353,39 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     const QStringList seen = QSettings().value("netherrealm/seen").toStringList();
     check(seen.size() == 23 && seen.filter(QRegularExpression("^3500302\\|2\\|12\\|When Magic and Rare")).size() == 1,
           "Netherrealm: every base affix of the four maps is remembered once, with its id and colour (" + QString::number(seen.size()) + ")");
+    // The owner's map with their whole Void Chart (netherrealm_chart.log), then the logins of the two days before it: the map's
+    // lines alone tell 57 of its 92 Star Talents (owner, 2026-12-26).
+    const QDir fixtures = QFileInfo(fixture).dir();
+    QFile fifth(fixtures.filePath("netherrealm_chart.log")), logins(fixtures.filePath("void_chart_logins.log"));
+    check(fifth.open(QIODevice::ReadOnly) && logins.open(QIODevice::ReadOnly), "Void Chart: the whole chart's fixtures are found");
+    write(fifth.readAll());
+    VoidChartWindow* window = tab.page->openChart();
+    const QString lineOnly = window->spent();
+    check(lineOnly == "57/92 3/4" && window->findChild<QLabel*>("voidChartHint")->text().contains("log in again"),
+          "Void Chart: the map's lines alone leave nodes out, and the window says why (" + lineOnly + ")");
+    const QByteArray all = logins.readAll();
+    write(all.left(all.size() / 2 + 11));
+    const QString some = window->spent();
+    write(all.mid(all.size() / 2 + 11));
+    check(window->spent() == "92/92 4/4" && chart.without(tab.page->chartNodes(), 0) == tab.page->chartNodes(),
+          "Void Chart: with the nodes named at each login all of it is there (" + some + ", then " + window->spent() + ")");
+    window->close();
+    // The same from the logs of earlier runs, when the app opens after the logins.
+    settings.remove("netherrealm/logins");
+    settingsDir.mkpath("maplog2");
+    QFile saved(settingsDir.filePath("maplog2/UE_game-backup-2026.12.26-11.34.52.log")), now(settingsDir.filePath("maplog2/UE_game.log"));
+    fifth.seek(0);
+    check(saved.open(QIODevice::WriteOnly) && saved.write(all) == all.size() && now.open(QIODevice::WriteOnly) && now.write(fifth.readAll()) > 0, "Void Chart: the saved log is written");
+    saved.close();
+    now.close();
+    settings.setValue("gameLogDir", settingsDir.filePath("maplog2"));
+    w.gameLogWatcher()->poll();
+    for (int i = 0; i < 100 && window->spent() != "92/92 4/4"; ++i) {
+        windowcheck::wait(50);
+        w.gameLogWatcher()->poll();
+    }
+    check(window->spent() == "92/92 4/4", "Void Chart: logins in the logs the game saved are found too (" + window->spent() + ")");
+    settings.remove("netherrealm/logins");
     tab.timemark->setCurrentText("TM7");
     log.close();
     settings.setValue("gameLogDir", folderBefore);

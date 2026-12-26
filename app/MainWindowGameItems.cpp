@@ -30,6 +30,7 @@ void MainWindow::setUpGameItems() {
         if (gameLog_->map()) netherrealm_->mapEntered(*gameLog_->map(), gameLog_->onMap());
     };
     connect(gameLog_, &GameLogWatcher::areaEntered, this, showMap);
+    connect(gameLog_, &GameLogWatcher::loginsRead, this, [this] { netherrealm_->loginsRead(gameLog_->logins()); });
     netherrealm_->logState = [this]() -> QString {
         if (!prefs::watchGameLog()) return tr("Reading the game's log is off (Settings, General)");
         return gameLogPath(false).isEmpty() ? tr("Game folder not set (Settings, General)") : QString();

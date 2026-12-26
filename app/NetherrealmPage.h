@@ -43,6 +43,7 @@ public:
     NetherrealmPage(const tob::GameData& data, const QString& dataDir, QWidget* parent = nullptr);
     void setBuild(const nlohmann::json& build);
     void mapEntered(const gamelog::MapEntry& map, bool still);   // from the game's log; `still`: not back in town yet
+    void loginsRead(const std::vector<gamelog::ChartLogin>& logins);
     std::function<QString()> logState;   // why the log is not read; empty when it is
 
     void addAffix(const QString& text);

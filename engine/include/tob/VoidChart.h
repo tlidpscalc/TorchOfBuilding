@@ -53,11 +53,13 @@ public:
     // The chart behind a map's lines, as the log gives them: one for each active node, but no word on which, so among nodes with
     // the same text the ones that link up with the fewest steps are taken. A node without a map line is only seen when another
     // needs it. `left`: the lines no node took.
+    // `logins`: node ids the log named at logins, the newest first, each only a part of the chart. They are taken as long as they
+    // agree with the lines and the talents a character has; the first that does not is from before the chart was changed.
     struct Read {
         Nodes nodes;
         std::vector<std::size_t> left;
     };
-    Read fromLines(const std::vector<std::string>& lines) const;
+    Read fromLines(const std::vector<std::string>& lines, const std::vector<std::vector<int>>& logins = {}) const;
 
 private:
     bool linksFree(const Nodes& active, const Constellation& chart) const;

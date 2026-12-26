@@ -1,8 +1,17 @@
 #include "GameLogWatcher.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QThreadPool>
 
 #include <algorithm>
+#include <atomic>
+
+struct GameLogWatcher::Search {
+    std::vector<gamelog::ChartLogin> found;
+    std::atomic<bool> done = false;   // set last: `found` is the watcher's from then on
+};
 
 GameLogWatcher::GameLogWatcher(std::function<QString()> path, bool watching, QObject* parent)
     : QObject(parent), path_(std::move(path)), watching_(false) {
@@ -33,13 +42,49 @@ bool GameLogWatcher::readMaps(const QByteArray& added) {
             onMap_ = !area->town;
             if (onMap_) map_ = std::move(area);
         }
+        if (auto login = charts_.feed(line)) logins_.push_back(std::move(*login));
     }
     mapLine_.remove(0, from);
     return entered;
 }
 
+// The logins before now: a chart needs several, and the game starts a new log each time it is run.
+void GameLogWatcher::searchLogins() {
+    constexpr int kSaved = 3;   // logs of earlier runs ("UE_game-backup-2026.12.26-11.34.52.log"), each up to a few hundred MB
+    const QFileInfo log(file_);
+    QStringList files{file_};
+    for (const QString& name : log.dir().entryList({log.completeBaseName() + "-backup-*.log"}, QDir::Files, QDir::Name | QDir::Reversed).mid(0, kSaved))
+        files << log.dir().filePath(name);
+    search_ = std::make_shared<Search>();
+    QThreadPool::globalInstance()->start([files, search = search_] {
+        for (const QString& path : files) {
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly) || file.size() == 0) continue;
+            const qint64 size = file.size();
+            constexpr qint64 kPart = 32LL << 20, kOverlap = 1LL << 20;   // read in parts: a mapped log could not be swapped by the game
+            for (qint64 from = 0; from < size; from += kPart) {
+                file.seek(from);
+                const QByteArray part = file.read(kPart + kOverlap);
+                for (auto& login : gamelog::chartLogins({part.constData(), static_cast<std::size_t>(part.size())})) search->found.push_back(std::move(login));
+            }
+        }
+        search->done = true;
+    });
+}
+
+void GameLogWatcher::takeLogins() {
+    if (search_ && search_->done) {
+        logins_.insert(logins_.end(), search_->found.begin(), search_->found.end());
+        search_.reset();
+    }
+    if (logins_.empty()) return;
+    emit loginsRead();
+    logins_.clear();
+}
+
 void GameLogWatcher::poll() {
     if (!watching_) return;
+    takeLogins();
     const QString path = path_ ? path_() : QString();
     if (path != file_) {   // a game folder set or changed: start at that log's end
         file_ = path;
@@ -55,6 +100,8 @@ void GameLogWatcher::poll() {
         constexpr qint64 kLookBack = 8LL << 20;
         maps_.reset();
         mapLine_.clear();
+        charts_.reset();
+        searchLogins();
         if (file.seek(std::max<qint64>(0, size - kLookBack)) && readMaps(file.read(kLookBack))) emit areaEntered();
         return;
     }
@@ -63,6 +110,7 @@ void GameLogWatcher::poll() {
         pending_.clear();
         maps_.reset();
         mapLine_.clear();
+        charts_.reset();
     }
     if (size == offset_ || !file.seek(offset_)) return;
     // A burst of logging (a map loading) can be megabytes; a price check is a few kB, so only the last 4 MB of a big
@@ -74,10 +122,12 @@ void GameLogWatcher::poll() {
         pending_.clear();
         maps_.reset();
         mapLine_.clear();
+        charts_.reset();
     }
     const QByteArray added = file.read(size - from);
     offset_ = from + added.size();
     const bool entered = readMaps(added);
+    takeLogins();
     pending_.append(added.constData(), static_cast<std::size_t>(added.size()));
 
     // Complete searches are read; one still being written stays pending, with what follows it.

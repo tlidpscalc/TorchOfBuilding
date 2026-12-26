@@ -259,7 +259,8 @@ VoidChartWindow::VoidChartWindow(const tob::VoidChart& chart, QWidget* parent) :
     board_ = new VoidChartBoard(chart_);
     right->addWidget(board_, 1);
     auto* foot = new QHBoxLayout;
-    hint_ = new QLabel(tr("Click a node to activate it with the ones leading to it, click it again to take it off"));
+    hint_ = new QLabel;
+    hint_->setObjectName("voidChartHint");
     hint_->setWordWrap(true);
     foot->addWidget(hint_, 1);
     clearOne_ = new QPushButton(tr("Clear constellation"));
@@ -298,8 +299,9 @@ void VoidChartWindow::restyle() {
     refresh();
 }
 
-void VoidChartWindow::setActive(const tob::VoidChart::Nodes& active) {
+void VoidChartWindow::setActive(const tob::VoidChart::Nodes& active, bool fromLog) {
     active_ = active;
+    fromLog_ = fromLog;
     // Opened on a constellation with something in it.
     if (!isVisible() && list_->currentRow() <= 0)
         for (std::size_t c = 0; c < chart_.constellations().size(); ++c)
@@ -345,5 +347,8 @@ void VoidChartWindow::refresh() {
     const int row = std::max(0, list_->currentRow());
     clearOne_->setEnabled(std::ranges::any_of(chart_.constellations()[row].nodes, [&](int id) { return active_.contains(id); }));
     clearAll_->setEnabled(!active_.empty());
+    hint_->setText(fromLog_ && cost.star < chart_.starTalents()
+                       ? tr("The game's log does not name every node of a map, only 30 at random each time you log in. If some are missing here, log in again or click them.")
+                       : tr("Click a node to activate it with the ones leading to it, click it again to take it off"));
     board_->show(row, active_);
 }

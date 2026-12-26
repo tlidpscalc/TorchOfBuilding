@@ -1,6 +1,8 @@
 #include "MapLog.h"
 
+#include <algorithm>
 #include <charconv>
+#include <functional>
 #include <utility>
 
 namespace gamelog {
@@ -99,6 +101,49 @@ std::optional<MapEntry> MapReader::feed(std::string_view line) {
         }
     }
     return std::nullopt;
+}
+
+std::optional<ChartLogin> ChartReader::feed(std::string_view line) {
+    constexpr std::size_t kTime = 19;   // "2026.12.26-15.14.52"
+    if (!reading_) {
+        if (line.starts_with("[20") && line.size() > kTime) {
+            login_.time = std::string(line.substr(1, kTime));
+            return std::nullopt;
+        }
+        column_ = line.find(kList);
+        if (column_ == std::string_view::npos) return std::nullopt;
+        reading_ = true;
+        login_.nodes.clear();
+    } else if (line.size() <= column_ || line.starts_with('[') || line[column_] == '+' ||
+               (line.find("+key [") == std::string_view::npos && line.find("+value [") == std::string_view::npos)) {
+        reading_ = false;
+        return std::exchange(login_, {});
+    }
+    if (const auto id = field(line, "+key [")) login_.nodes.push_back(number(*id, 0));
+    return std::nullopt;
+}
+
+std::vector<ChartLogin> chartLogins(std::string_view log) {
+    std::vector<ChartLogin> out;
+    const std::boyer_moore_horspool_searcher list(ChartReader::kList.begin(), ChartReader::kList.end());
+    for (auto at = log.begin(); (at = std::search(at, log.end(), list)) != log.end();) {
+        // From the last line with a time before it.
+        const std::size_t timed = log.rfind("\n[20", static_cast<std::size_t>(at - log.begin()));
+        std::size_t from = timed == std::string_view::npos ? 0 : timed + 1;
+        ChartReader reader;
+        std::optional<ChartLogin> login;
+        while (!login && from < log.size()) {
+            const std::size_t end = std::min(log.find('\n', from), log.size());
+            std::string_view line = log.substr(from, end - from);
+            if (line.ends_with('\r')) line.remove_suffix(1);
+            login = reader.feed(line);
+            from = end + 1;
+        }
+        if (!login) break;   // still being written
+        if (!login->time.empty()) out.push_back(std::move(*login));   // else cut off at its start
+        at = std::max(at + 1, log.begin() + static_cast<std::ptrdiff_t>(std::min(from, log.size())));
+    }
+    return out;
 }
 
 }  // namespace gamelog

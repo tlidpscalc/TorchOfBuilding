@@ -14993,5 +14993,9 @@ The set without it: %2</source>
         <source>More than a character can have</source>
         <translation type="unfinished">超过角色可拥有的数量</translation>
     </message>
+    <message>
+        <source>The game&apos;s log does not name every node of a map, only 30 at random each time you log in. If some are missing here, log in again or click them.</source>
+        <translation type="unfinished">游戏日志不会列出地图的所有节点，只会在每次登录时随机列出 30 个。如有缺少，请重新登录或手动点击补上。</translation>
+    </message>
 </context>
 </TS>

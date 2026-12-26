@@ -169,7 +169,8 @@ struct Filling {
     struct Way {
         int steps = std::numeric_limits<int>::max(), before = 0;
     };
-    std::map<int, Way> ways() const {
+    // `whole`: from the Initial Node alone, active nodes free to cross (what is active may not be linked yet).
+    std::map<int, Way> ways(bool whole = false) const {
         constexpr int kUnseen = 4;
         std::map<int, Way> found;
         std::set<std::pair<int, int>> edge;
@@ -182,12 +183,15 @@ struct Filling {
         };
         reach(of.start, 0, 0);
         for (int id : of.nodes)
-            if (taken.contains(id)) reach(id, 0, 0);
+            if (!whole && taken.contains(id)) reach(id, 0, 0);
         while (!edge.empty()) {
             const auto [steps, at] = *edge.begin();
             edge.erase(edge.begin());
             for (int to : chart.node(at)->links) {
-                if (taken.contains(to)) continue;
+                if (taken.contains(to)) {
+                    if (whole) reach(to, steps, at);
+                    continue;
+                }
                 if (wanted(to)) reach(to, steps + 1, at);
                 else if (chart.node(to)->lines.empty() || partly(to)) reach(to, steps + kUnseen, at);
             }
@@ -204,6 +208,23 @@ struct Filling {
                 if (const auto it = need.find(l); it != need.end() && ++used[l] > it->second) return {};
         }
         return out;
+    }
+    // The nodes that link what the logins named to the Initial Node, the shortest way first.
+    void join(int star, int prime) {
+        for (;;) {
+            const std::map<int, Way> found = ways(true);
+            int next = 0;
+            for (int id : of.nodes)
+                if (const auto w = found.find(id); taken.contains(id) && w != found.end() && w->second.steps > 0 && (!next || w->second.steps < found.at(next).steps)) next = id;
+            if (!next) return;
+            VoidChart::Nodes with = taken;
+            std::vector<int> path;
+            for (int at = next; at && at != of.start; at = found.at(at).before)
+                if (with.insert(at).second) path.push_back(at);
+            const VoidChart::Cost cost = chart.cost(with);
+            if (cost.star > star || cost.prime > prime) return;
+            for (int id : path) take(id);
+        }
     }
     // The next wanted node with the way to it, false when none is left: sure ones first, then those with the rarest text, so
     // the common ones are still there to link them; the nearest among alike.
@@ -249,17 +270,45 @@ struct Filling {
     }
 };
 
+// Whether the map has a line for each of the nodes, which are then taken off `need`. The log leaves out a few lines (`partly`), and
+// may those for higher Timemarks than the map's.
+bool agrees(const VoidChart& chart, const VoidChart::Nodes& nodes, std::map<std::string, int>& need) {
+    for (int id : nodes) {
+        bool told = false, open = false;
+        for (const std::string& l : chart.node(id)->lines) {
+            const auto it = need.find(l);
+            if (it != need.end() && it->second-- <= 0) return false;
+            told |= it != need.end();
+            open |= l.find("(Timemark") != std::string::npos;
+        }
+        if (!told && !open && !chart.node(id)->lines.empty()) return false;
+    }
+    return true;
+}
+
 } // namespace
 
-VoidChart::Read VoidChart::fromLines(const std::vector<std::string>& lines) const {
+VoidChart::Read VoidChart::fromLines(const std::vector<std::string>& lines, const std::vector<std::vector<int>>& logins) const {
     Read read;
     std::map<std::string, int> need;
     std::set<std::string> known;
     for (const auto& [id, n] : nodes_) known.insert(n.lines.begin(), n.lines.end());
     for (const std::string& l : lines)
         if (known.contains(l)) ++need[l];
+    for (const std::vector<int>& login : logins) {
+        Nodes added;
+        for (int id : login)
+            if (const Node* n = node(id); n && constellations_[n->chart].start != id && !read.nodes.contains(id)) added.insert(id);
+        std::map<std::string, int> rest = need;
+        Nodes all = read.nodes;
+        all.insert(added.begin(), added.end());
+        if (const Cost c = cost(all); c.star > star_ || c.prime > prime_ || !agrees(*this, added, rest)) break;
+        need = std::move(rest);
+        read.nodes = std::move(all);
+    }
     for (const Constellation& chart : constellations_) {
         Filling filling{*this, chart, need, read.nodes};
+        if (!logins.empty() && !linksFree(read.nodes, chart)) filling.join(star_, prime_);
         while (filling.step()) {
         }
     }

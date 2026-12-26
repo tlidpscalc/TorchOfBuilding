@@ -65,7 +65,7 @@ class VoidChartWindow : public QDialog {
 
 public:
     explicit VoidChartWindow(const tob::VoidChart& chart, QWidget* parent = nullptr);
-    void setActive(const tob::VoidChart::Nodes& active);
+    void setActive(const tob::VoidChart::Nodes& active, bool fromLog = false);   // `fromLog`: read, so maybe not all of it
     const tob::VoidChart::Nodes& active() const { return active_; }
     void click(int id);
     void showConstellation(int index);
@@ -81,6 +81,7 @@ private:
 
     const tob::VoidChart& chart_;
     tob::VoidChart::Nodes active_;
+    bool fromLog_ = false;
     QListWidget* list_;
     VoidChartBoard* board_;
     QLabel* spent_;

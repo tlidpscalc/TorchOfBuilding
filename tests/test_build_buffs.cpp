@@ -1107,11 +1107,20 @@ TEST_CASE("Lines once passed over: longer Empower Skills, Blessings and Attack A
     const double plain = skillWith("Test Strike", {}).castsPerSecond;
     CHECK(skillWith("Test Strike", {aggression}).castsPerSecond == Approx(plain));
     CHECK(skillWith("Test Strike", {aggression}, {{"enemies defeated per second", 0.5}}).castsPerSecond == Approx(plain * 1.025));
-    // Recklessness: its use costs Life, which its damage counts.
+    // Recklessness: each use costs Life, and its damage reads what that leaves (SkillDps.cpp withLifeSwing; owner, 2026-12-26).
     const char* costs = "3% of current Life will be consumed when the supported skill is cast";
     const char* lost = "+0.5% additional damage for the supported skill for every 1% Life lost, up to +26%";
     CHECK(skillWith("Test Strike", {costs}).lifeConsumedPerCast == Approx(3.0));
-    CHECK(skillWith("Test Strike", {costs, lost}).hitDps > 1.05 * skillWith("Test Strike", {lost}).hitDps);
+    const double none = skillWith("Test Strike", {lost}).hitDps;
+    const double swung = skillWith("Test Strike", {costs, lost}).hitDps;
+    CHECK(swung > 1.02 * none);
+    CHECK(swung <= Approx(1.26 * none));
+    CHECK(skillWith("Test Strike", {costs, lost, "Regenerates 30% Life per second"}).hitDps < swung);   // regeneration gives it back
+    // Full Life is lost too, and Life lost recently on; Config wins.
+    const char* full = "+50% additional damage at Full Life";
+    CHECK(skillWith("Test Strike", {costs, full}).hitDps == Approx(none));
+    CHECK(skillWith("Test Strike", {full}).hitDps == Approx(1.5 * none));
+    CHECK(skillWith("Test Strike", {costs, lost}, {{"life lost", 20.0}}).hitDps == Approx(1.1 * skillWith("Test Strike", {costs}).hitDps));
 }
 
 TEST_CASE("Empower: Aim's Euphoria buffs Projectile skills, scaled by Empower Effect, for its uptime") {

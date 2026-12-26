@@ -7325,6 +7325,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>%1 Blessing lasts %2 s, gained %3 times a second: %4 held on average</source>
         <translation type="unfinished">%1持续 %2 秒，每秒获得 %3 次：平均保有 %4 层</translation>
     </message>
+    <message>
+        <source>Your average Life, with what takes and restores it</source>
+        <translation type="unfinished">你的平均生命值，已计入扣除与恢复</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

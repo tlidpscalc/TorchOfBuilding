@@ -152,7 +152,7 @@
 {"in":"+10% Empower Skill Duration","mods":[{"requiredTags":16777216,"stat":"SkillEffectDuration","type":"Increased","value":10.0}],"ok":true}
 {"in":"+10% Erosion Resistance","mods":[{"stat":"ErosionResistance","type":"Base","value":10.0}],"ok":true}
 {"in":"+10% Fire Resistance","mods":[{"stat":"FireResistance","type":"Base","value":10.0}],"ok":true}
-{"in":"+10% Focus Blessing Duration","inert":true,"ok":true}
+{"in":"+10% Focus Blessing Duration","mods":[{"group":"Focus","stat":"BlessingDuration","type":"Increased","value":10.0}],"ok":true}
 {"in":"+10% Lightning Resistance","mods":[{"stat":"LightningResistance","type":"Base","value":10.0}],"ok":true}
 {"in":"+10% Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Increased","value":10.0}],"ok":true}
 {"in":"+10% Max Life","mods":[{"stat":"MaxLife","type":"Increased","value":10.0}],"ok":true}
@@ -775,7 +775,7 @@
 {"in":"+20% Attack and Cast Speed","mods":[{"stat":"AttackSpeed","type":"Increased","value":20.0},{"stat":"CastSpeed","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Attack and Spell Block Chance","mods":[{"stat":"AttackBlock","type":"Base","value":20.0},{"stat":"SpellBlock","type":"Base","value":20.0}],"ok":true}
 {"in":"+20% Attack, Cast, and Movement Speed for Minions summoned by this skill","mods":[{"requiredTags":35184372088832,"stat":"AttackSpeed","type":"Increased","value":20.0},{"requiredTags":35184372088832,"stat":"CastSpeed","type":"Increased","value":20.0}],"ok":true}
-{"in":"+20% Blessing Duration","inert":true,"ok":true}
+{"in":"+20% Blessing Duration","mods":[{"stat":"BlessingDuration","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Block Ratio","mods":[{"stat":"BlockRatio","type":"Base","value":20.0}],"ok":true}
 {"in":"+20% Bond Gaining Speed","inert":true,"ok":true}
 {"in":"+20% Cold Resistance","mods":[{"stat":"ColdResistance","type":"Base","value":20.0}],"ok":true}
@@ -1068,7 +1068,7 @@
 {"in":"+265 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":265.0}],"ok":true}
 {"in":"+27% Affliction Effect","mods":[{"stat":"AfflictionEffect","type":"Increased","value":27.0}],"ok":true}
 {"in":"+27% Attack Speed","mods":[{"stat":"AttackSpeed","type":"Increased","value":27.0}],"ok":true}
-{"in":"+27% Blessing Duration","inert":true,"ok":true}
+{"in":"+27% Blessing Duration","mods":[{"stat":"BlessingDuration","type":"Increased","value":27.0}],"ok":true}
 {"in":"+27% Cold Resistance","mods":[{"stat":"ColdResistance","type":"Base","value":27.0}],"ok":true}
 {"in":"+27% Elemental and Erosion Resistance Penetration","mods":[{"damageTypes":30,"stat":"Penetration","type":"Base","value":27.0}],"ok":true}
 {"in":"+27% Erosion Resistance","mods":[{"stat":"ErosionResistance","type":"Base","value":27.0}],"ok":true}
@@ -1296,7 +1296,7 @@
 {"in":"+32% chance to Multistrike","mods":[{"stat":"MultistrikeChance","type":"Base","value":32.0}],"ok":true}
 {"in":"+323 gear Energy Shield","mods":[{"stat":"GearEnergyShield","type":"Base","value":323.0}],"ok":true}
 {"in":"+327 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":327.0}],"ok":true}
-{"in":"+33% Blessing Duration","inert":true,"ok":true}
+{"in":"+33% Blessing Duration","mods":[{"stat":"BlessingDuration","type":"Increased","value":33.0}],"ok":true}
 {"in":"+33% Cast Speed","mods":[{"stat":"CastSpeed","type":"Increased","value":33.0}],"ok":true}
 {"in":"+33% Cooldown Recovery Speed for the supported skill","mods":[{"stat":"CooldownRecoverySpeed","type":"Increased","value":33.0}],"ok":true,"supportScoped":true}
 {"in":"+33% Laceration Effect for each stack of Trauma","mods":[{"stat":"LacerationEffectPerTrauma","type":"Base","value":33.0}],"ok":true}
@@ -2401,8 +2401,8 @@
 {"in":"24.5% Elemental Damage while Selves of All Realms is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"selves of all realms active","negate":false,"var":""}],"damageTypes":14,"stat":"Damage","type":"Increased","value":24.5}],"ok":true}
 {"in":"24.5% additional Attack and Cast Speed for the supported skill","mods":[{"stat":"AttackSpeed","type":"Additional","value":24.5},{"stat":"CastSpeed","type":"Additional","value":24.5}],"ok":true,"supportScoped":true}
 {"in":"24.5% additional damage for the supported skill","mods":[{"stat":"Damage","type":"Additional","value":24.5}],"ok":true,"supportScoped":true}
-{"in":"25% chance to gain Attack Aggression on defeat","inert":true,"ok":true}
-{"in":"25% chance to gain Attack Aggression on defeat(Max Active Divinity: 1)","inert":true,"ok":true}
+{"in":"25% chance to gain Attack Aggression on defeat","mods":[{"stat":"AttackAggressionOnDefeat","type":"Base","value":25.0}],"ok":true}
+{"in":"25% chance to gain Attack Aggression on defeat(Max Active Divinity: 1)","mods":[{"stat":"AttackAggressionOnDefeat","type":"Base","value":25.0}],"ok":true}
 {"in":"25% of bonuses to Projectile Speed for this skill (up to 200% ) also apply to this skill's additional damage","mods":[{"group":"200","stat":"ProjectileSpeedDamageShare","type":"Base","value":25.0}],"ok":true,"selfScoped":true}
 {"in":"25% of the increase/decrease on Critical Strike Rating is also applied to Terra Skill Duration","mods":[{"stat":"TerraDurationFromCritRating","type":"Base","value":25.0}],"ok":true}
 {"in":"25% of the increase/decrease on Skill Area is also applied to Area Damage, up to +125%","mods":[{"conditions":[{"atLeast":0.0,"flag":"ailment damage","negate":true,"var":""}],"per":{"exact":true,"limit":125.0,"multiplies":false,"per":100.0,"var":"skill area"},"requiredTags":32,"stat":"Damage","type":"Increased","value":25.0}],"ok":true}
@@ -3070,7 +3070,7 @@
 {"in":"Gains 1 stack of Pure Heart when using an Attack Mobility Skill","mods":[{"stat":"PureHeartSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Renown every 1 s while inside the Arena. Renown lasts for 10 s","mods":[{"stat":"RenownSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Stalker for every 1 m of movement","mods":[{"stat":"StalkerSource","type":"Flag","value":1.0}],"ok":true}
-{"in":"Gains 1 stack of Wilt with 30 Base Damage every 0.1s when there is an Elite in Proximity","inert":true,"ok":true}
+{"in":"Gains 1 stack of Wilt with 30 Base Damage every 0.1s when there is an Elite in Proximity","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""}],"group":"0.1","stat":"OwnWilt","type":"Base","value":30.0}],"ok":true}
 {"in":"Gains 1 stack of buff when this skill hits. Lasts 4 s. Stacks up to 5 times","mods":[{"group":"hit","stat":"SkillBuffMaxStacks","type":"Override","value":5.0}],"ok":true}
 {"in":"Gains 1 stack of random Blessing upon dealing damage. Interval: 1 s","interval":1.0,"mods":[{"group":"hit|1|0.333333","stat":"FocusBlessingSource","type":"Flag","value":1.0},{"group":"hit|1|0.333333","stat":"AgilityBlessingSource","type":"Flag","value":1.0},{"group":"hit|1|0.333333","stat":"TenacityBlessingSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack(s) of Cage when inflicting Frostbite. Interval: 1 s","interval":1.0,"mods":[{"conditions":[{"atLeast":0.0,"flag":"frostbitten","negate":false,"var":""}],"damageTypes":4,"stat":"Damage","type":"Additional","value":68.89601599999995}],"ok":true}
@@ -3286,7 +3286,7 @@
 {"in":"Inflicts Paralysis on enemies within 10m of this unit when casting the supported skill","mods":[{"stat":"InflictParalysis","type":"Flag","value":100.0}],"ok":true,"supportScoped":true}
 {"in":"Inflicts Paralysis, Blind, Weaken, Slow, Taunt, and Frostbite on hit","mods":[{"stat":"InflictParalysis","type":"Flag","value":1.0},{"stat":"InflictBlind","type":"Flag","value":1.0},{"stat":"InflictWeaken","type":"Flag","value":1.0},{"stat":"InflictSlow","type":"Flag","value":1.0},{"stat":"InflictTaunt","type":"Flag","value":1.0},{"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Scorch instead of Ignite","mods":[{"stat":"ScorchIgnite","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Trauma that deals 100 Damage on yourself on Critical Strike","inert":true,"ok":true}
+{"in":"Inflicts Trauma that deals 100 Damage on yourself on Critical Strike","mods":[{"stat":"OwnTrauma","type":"Base","value":100.0}],"ok":true}
 {"in":"Ingenuity Overload has a 45% chance to not consume Ingenuity Essence","mods":[{"stat":"IngenuityKeepChance","type":"Base","value":45.0}],"ok":true}
 {"in":"Inside Realm of Mercury, selects the enemy with the highest rarity that took damage from you recently and records 20% of the non-Channeled Attack Elemental Hit Damage dealt to this enemy. Every 0.5 s, it casts Mercury Baptism on all enemies within it and gains 5 Mercury Pts","mods":[{"stat":"BaptismRecord","type":"Base","value":20.0},{"stat":"BaptismPts","type":"Base","value":5.0}],"ok":true}
 {"in":"Instantly restores 5 Whimsy Essence when activating Spell Burst, and restores 6 additional Whimsy Essence for every 2 stacks of Spell Burst Charge consumed. Interval: 1s","mods":[{"group":"1","stat":"WhimsyOnBurst","type":"Base","value":5.0},{"group":"2|1","stat":"WhimsyPerBurstCharges","type":"Base","value":6.0}],"ok":true}
@@ -4039,7 +4039,7 @@
 {"in":"[Play Safe] 100% of the bonuses and additional bonuses to Cast Speed is also applied to Spell Burst Charge Speed","mods":[{"stat":"CastSpeedToBurstCharge","type":"Base","value":100.0}],"ok":true}
 {"in":"[Quick Wits] +25% additional Spell Damage when the Energy Shield is not low","mods":[{"conditions":[{"atLeast":0.0,"flag":"low energy shield","negate":true,"var":""}],"requiredTags":2,"stat":"Damage","type":"Additional","value":25.0}],"ok":true}
 {"in":"[Resistance] +1% chance to avoidElemental Ailments for every 1% effective Erosion Resistance","mods":[{"stat":"AvoidElementalAilmentsPerErosion","type":"Base","value":1.0}],"ok":true}
-{"in":"[Rotted Taboo] Takes 100 True Damage when casting a skill. Interval: 0.1s","inert":true,"interval":0.1,"ok":true}
+{"in":"[Rotted Taboo] Takes 100 True Damage when casting a skill. Interval: 0.1s","mods":[{"group":"damage|flat|Cast|0.1","stat":"PoolLoss","type":"Base","value":100.0}],"ok":true}
 {"in":"[Sacrifice] Changes the base effect of Tenacity Blessing to: +8% additional damage","mods":[{"stat":"TenacityBase","type":"Override","value":8.0}],"ok":true}
 {"in":"[Sentry] Max Sentry Quantity +1","mods":[{"stat":"MaxSentryQuantity","type":"Base","value":1.0}],"ok":true}
 {"in":"[Soft Storm] While in Vigilant, for every 2 use(s) of Enhanced Skills by Spirit Magi, triggers the Ultimate","mods":[{"requiredTags":36283883716608,"stat":"SoftStormEvery","type":"Base","value":2.0}],"ok":true}

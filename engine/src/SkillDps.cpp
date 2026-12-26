@@ -1726,29 +1726,57 @@ SkillDpsResult calculateMainSkillDps(const BuildState& build) {
     return r;
 }
 
-// Without a Berserk cycle: the Life swings under every loss and restore of Life the finished defences hold (your costs, your lines,
-// Regain, Regeneration), then the calculation runs again with the share of the time after a fall into Low Life. ASSUMED: one more
-// pass is enough (the damage does not change how often you lose Life); Tonics are not played.
-static SkillDpsResult withLowLifeEntries(const BuildState& build) {
+// Whether a line reads your Life: how much is lost, or Low or Full Life.
+static bool readsLifeState(const ModDB& db) {
+    auto var = [](const std::string& v) { return v == "missing life" || v == "life lost" || v == kLowLifeEntries; };
+    auto flag = [](const std::string& f) { return f == "low life" || f == "full life" || f == "lost life recently"; };
+    return std::ranges::any_of(db.mods(), [&](const Mod& m) {
+        return (m.per && var(m.per->var)) || std::ranges::any_of(m.conditions, [&](const Condition& c) { return var(c.var) || flag(c.flag); });
+    });
+}
+
+// Without a Berserk cycle (every build, owner 2026-12-26: Recklessness' cost feeds its own damage for Life lost): the Life swings under
+// every loss and restore of Life the finished defences hold (your costs, your lines, Regain, Regeneration), then the calculation runs
+// again with what that leaves, until the average Life settles (it can change how often you lose Life). "Life consumed recently" stays the costs' own
+// (Context.cpp skillCosts; owner, 2026-11-01). ASSUMED: Tonics are not played;
+// a skill ticked for Full DPS swings under its own costs alone. `swung`: the build as last run.
+static SkillDpsResult withLifeSwing(const BuildState& build, BuildState& swung) {
     SkillDpsResult r = mainSkillDpsOnce(build);
-    const bool reads = std::ranges::any_of(build.mods.mods(), [](const Mod& m) { return m.per && m.per->var == kLowLifeEntries; });
-    if (!reads || build.config.var(kLowLifeEntries)) return r;
+    if (!readsLifeState(build.mods)) return r;
     const EvalContext character{0, 0, &build.config, "", nullptr};
-    LifeLoad load;
-    load.rates = &r.defences;
-    load.regains = !(build.main.tags & bit(SkillTag::Minion)) || build.mods.flag("PassiveLifeRegain", character);
-    lowLifeWindow(load, build.mods, character);
-    const double share = lifeSwing(r.defences, load).enteredShare;
-    if (share <= 0.0) return r;
-    BuildState on = build;
-    on.config.vars[kLowLifeEntries] = share;
-    r = mainSkillDpsOnce(on);
-    r.breakdown.add("Buffs", std::format("Entering Low Life: within its {:g} s {:.0f}% of the time", load.lowWindow, share * 100.0));
+    constexpr int kRounds = 4;
+    double last = -1.0;
+    for (int round = 0; round < kRounds; ++round) {
+        LifeLoad load;
+        load.rates = &r.defences;
+        load.regains = !(build.main.tags & bit(SkillTag::Minion)) || build.mods.flag("PassiveLifeRegain", character);
+        lowLifeWindow(load, build.mods, character);
+        const LifeSwing life = lifeSwing(r.defences, load);
+        // By what is missing: Life that nothing restores ends at the bottom, with nothing left to take.
+        const bool loses = life.consumedPerSecond + life.selfDamagePerSecond > 0.0 || life.missingPercent > r.defences.sealedLifePercent + 0.01;
+        if (round == 0 && !loses) return r;
+        if (std::abs(life.missingPercent - last) < 0.5) break;
+        last = life.missingPercent;
+        swung = build;
+        for (const char* var : {"missing life", "life lost"})
+            if (!build.config.var(var)) swung.config.vars[var] = life.missingPercent;
+        swung.config.vars[kLowLifeEntries] = build.config.varOr(kLowLifeEntries, life.enteredShare);
+        swung.config.flags[calc::kSwingLosesLife] = loses;
+        if (!build.config.flags.contains("lost life recently")) swung.config.flags["lost life recently"] = loses;
+        lifeStates(swung.config, build, life);
+        r = mainSkillDpsOnce(swung);
+        if (load.lowWindow > 0.0 && life.enteredShare > 0.0)
+            r.breakdown.add("Buffs", std::format("Entering Low Life: within its {:g} s {:.0f}% of the time", load.lowWindow, life.enteredShare * 100.0));
+    }
     return r;
 }
 
 static SkillDpsResult mainSkillDpsCycled(const BuildState& build) {
-    if (!build.berserkCycle) return commandTimeline(build, withLowLifeEntries(build));
+    if (!build.berserkCycle) {
+        BuildState swung = build;
+        const SkillDpsResult r = withLifeSwing(build, swung);
+        return commandTimeline(swung, r);
+    }
     CycleLife life;
     SkillDpsResult r = berserkCycle(build, life);
     if (!life.known) return r;   // no line reads the Life swing

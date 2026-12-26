@@ -4434,9 +4434,9 @@ TEST_CASE("Perched River: a Focus Blessing lost on each Spell Burst (owner, 2026
     auto dps = [&](const char* source, bool line) {
         return line ? quickSupport("Fire Burst", nullptr, 0, {}, {burst, source, loses}).dps : quickSupport("Fire Burst", nullptr, 0, {}, {burst, source}).dps;
     };
-    // A gain on every hit keeps up with the bursts; one on 5% of them does not, and no stack is left.
+    // A gain on every hit keeps up with the bursts; one on 15% of them (within a Blessing's 10 s) does not, and no stack is left.
     const char* fast = "+100% chance to gain 1 stack of Focus Blessing on hit";
-    const char* slow = "+5% chance to gain 1 stack of Focus Blessing on hit";
+    const char* slow = "+15% chance to gain 1 stack of Focus Blessing on hit";
     CHECK(dps(fast, true) == Approx(dps(fast, false)));
     CHECK(dps(slow, true) / dps(slow, false) == Approx(1.0 / 1.2));   // 4 stacks of +5%
 }

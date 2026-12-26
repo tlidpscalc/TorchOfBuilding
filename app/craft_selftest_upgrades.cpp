@@ -404,6 +404,34 @@ void checkRoyalCycle(const Selftest& self) {
     check(opened.item()["lines"].size() == item["lines"].size(), "one saved with the doubled lines opens with each once");
 }
 
+// An empty support socket the board would open is offered, within the build's Energy.
+void checkEmptySockets(const Selftest& self) {
+    Tabs tabs(self, "Mia_Sage_2.json");
+    const auto offered = [&](nlohmann::json build) {
+        tabs.skills.setBuild(&build);   // the editor says what each socket takes
+        const UpgradeOptions options(self.data, self.game, build, tabs.supports(), kGearOnly);
+        std::pair<std::size_t, std::size_t> n{0, 0};   // offered for an empty socket, and of those the ones that can go in
+        for (std::size_t i = 0; i < options.changes().size(); ++i)
+            if (const UpgradeChange& c = options.changes()[i]; c.kind == UpgradeChange::Kind::Support && c.from.isEmpty()) {
+                ++n.first;
+                n.second += options.with({static_cast<int>(i)}).has_value();
+            }
+        tabs.skills.setBuild(&tabs.build);
+        return n;
+    };
+    check(offered(tabs.build).second > 0, "an empty support socket is offered supports (Mia_Sage_2.json)");
+    // One support in the main skill's first socket: the second costs 10 Energy. A fifth socket on another skill spends it all.
+    nlohmann::json one = tabs.build;
+    for (auto& skill : one["skills"]["active"])
+        if (skill.is_object() && skill.value("name", "") == one["skills"].value("main", "")) skill["supports"] = {{{"name", "Haunt"}}};
+    nlohmann::json spent = one;
+    const nlohmann::json full = {{"name", "Precise: Cruelty"}, {"supports", {nullptr, nullptr, nullptr, nullptr, {{"name", "Haunt"}}}}};
+    spent["skills"]["passive"] = {full, full, full, full};
+    const auto free = offered(one), none = offered(spent);
+    std::printf("    sockets: %zu of %zu can go in; with the Energy spent %zu of %zu\n", free.second, free.first, none.second, none.first);
+    check(none.second < free.second, "a socket the Energy cannot open is left alone");
+}
+
 } // namespace
 
 // Areas of their own, side by side in tools\check.ps1 -Full: upgrades searches (every core), the two
@@ -421,6 +449,7 @@ void selftestUpgrades(const Selftest& self) {
     checkCosts();
     checkRoyalCycle(self);
     checkAlternatives(self);
+    checkEmptySockets(self);
     Search mia(self, "Mia_Sage_2.json");
     checkFind(self, "Mia_Sage_2.json", mia);
     // TOB_UPGRADES_PART (tools\check.ps1 -Full, when the upgrade code did not change; owner, 2026-12-26): one build's searches.
@@ -437,7 +466,7 @@ void selftestUpgrades(const Selftest& self) {
 
 void selftestUpgradeItems(const Selftest& self) {
     std::cout << "upgradeitems\n";
-    checkItems(self, "Mia_Sage_2.json", false, -1);   // True Flame Immolation without supports
+    checkItems(self, "Mia_Sage_2.json", true, -1);   // True Flame Immolation without supports: its empty sockets take some
     checkItems(self, "youga_myth_test.json", true, 0);
 }
 

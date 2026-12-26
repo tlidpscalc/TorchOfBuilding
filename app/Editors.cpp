@@ -3682,8 +3682,14 @@ std::vector<nlohmann::json> SkillsEditor::supportOptions(const std::string& kind
     if (index < 0 || index >= static_cast<int>(list.size()) || !list[index].is_object()) return out;
     const nlohmann::json& skill = list[index];
     const nlohmann::json supports = skill.value("supports", nlohmann::json::array());
-    if (slot < 0 || slot >= static_cast<int>(supports.size()) || !supports[slot].is_object() || givenByOther(supports[slot])) return out;
-    const nlohmann::json* there = cardFor(skillData_, supports[slot].value("name", ""));
+    if (slot < 0 || slot >= kSupportSlots) return out;
+    const auto filled = [&](int k) { return k >= 0 && k < static_cast<int>(supports.size()) && supports[k].is_object(); };
+    if (filled(slot) && givenByOther(supports[slot])) return out;
+    // An empty slot opens as on the board: it is the first, the one before it is used, or a later one is.
+    bool open = filled(slot) || slot == 0 || filled(slot - 1);
+    for (int k = slot + 1; k < kSupportSlots; ++k) open = open || filled(k);
+    if (!open) return out;
+    const nlohmann::json* there = filled(slot) ? cardFor(skillData_, supports[slot].value("name", "")) : nullptr;
     if (there && isMedium(*there)) return out;
     std::set<std::string> onSkill;
     for (const auto& s : supports)
@@ -3694,7 +3700,7 @@ std::vector<nlohmann::json> SkillsEditor::supportOptions(const std::string& kind
         if (!card || isMedium(*card) || onSkill.contains(tob::skillFamily(skillData_, n.toStdString()))) continue;
         nlohmann::json entry = {{"name", n.toStdString()}};
         initSupport(entry);
-        setPickedLevel(entry, supports[slot].value("level", kDefaultGemLevel));
+        setPickedLevel(entry, filled(slot) ? supports[slot].value("level", kDefaultGemLevel) : kDefaultGemLevel);
         out.push_back(std::move(entry));
     }
     return out;

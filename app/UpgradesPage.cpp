@@ -814,7 +814,7 @@ void UpgradesPage::showChangeCard(std::size_t i, int k, const QRect& anchor) {
         const std::string name = c.entry.value("name", "");
         const SkillCard::Roll roll = supportRollOf(data_.skills, c.entry);
         const bool rolled = roll.stars > 0 || !roll.rolled.empty();
-        SkillCard::showFor(data_.skill(name), c.title, rolled ? 0 : c.entry.value("level", 20), line(t.loss, tr("Replaces"), lang::skill(c.from)), anchor,
+        SkillCard::showFor(data_.skill(name), c.title, rolled ? 0 : c.entry.value("level", 20), c.from.isEmpty() ? QString() : line(t.loss, tr("Replaces"), lang::skill(c.from)), anchor,
                            rolled ? &roll : nullptr, screen(), true);
         return;
     }

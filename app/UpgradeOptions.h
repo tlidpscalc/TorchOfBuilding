@@ -152,6 +152,7 @@ private:
     std::set<int> keptPages_;
     bool pages_ = false;
     bool keepResistances_ = false;
+    double energyLeft_ = 0.0;   // for the support sockets a change opens
     mutable std::mutex fitsLock_;
     mutable std::map<std::string, bool> fits_;
 };

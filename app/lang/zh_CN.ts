@@ -7708,6 +7708,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">每 %2 秒失去 %1 层御敌</translation>
     </message>
     <message>
+        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 (%2 stacks at its use rate; the Config tab can set them)</source>
+        <translation type="unfinished">&lt;b&gt;投射物增效&lt;/b&gt;：%1（按其使用频率为 %2 层，可在“配置”标签页设置）</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 (set its stacks on the Config tab)</source>
         <translation type="unfinished">&lt;b&gt;投射物增效&lt;/b&gt;：%1（层数在“配置”标签页设置）</translation>
     </message>

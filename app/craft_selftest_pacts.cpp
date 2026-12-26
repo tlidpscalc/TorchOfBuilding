@@ -769,6 +769,20 @@ void checkFollowerTab(const Selftest& self) {
         config["config"]["vars"]["projectile amplification"] = 25;
         check(tob::loadBuild(game, config).config.varOr("projectile amplification", 0.0) == 25.0, "the Config sets the Projectile Amplification stacks");
         check(tob::loadBuild(game, config).followerAmplification, "Ice Shot gives Projectile Amplification");
+        // Worked out when neither says (owner, 2026-12-26): Ice Shot's 1 + 2 Projectiles in turn with Swift Shadow Raid, 2.5 uses a second for 4 s.
+        config["config"]["vars"].erase("projectile amplification");
+        config["follower"]["skills"][0].erase("stacks");
+        const auto held = [&](nlohmann::json supports, const char* innate = "Tartarus: Swift Shadow Raid III") {
+            config["follower"]["innate"]["name"] = innate;
+            config["follower"]["skills"][0]["supports"] = std::move(supports);
+            FollowerEditor::writeLines(config, data.followers, game.skills);
+            return tob::loadBuild(game, config).config.varOr("projectile amplification", 0.0);
+        };
+        check(held({"Jump"}) == 30.0, "without set stacks they come from the follower's use rate and Projectiles");
+        check(held({"Multiple Projectiles"}) == 40.0, "at most 40");
+        check(held({"Jump"}, "Tartarus: Blink III") == 40.0, "Blink takes little of its time");
+        config["config"]["vars"]["projectile amplification"] = 25;
+        check(held({"Jump"}) == 25.0, "the Config's stacks win over the follower's own");
         config["follower"] = {{"letter", rat["follower"]["letter"]}};
         check(!tob::loadBuild(game, config).followerAmplification, "without the skill there is no Projectile Amplification");
     }

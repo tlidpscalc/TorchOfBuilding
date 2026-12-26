@@ -65,6 +65,8 @@ void LoadContext::followerLines() {
             b.config.vars.try_emplace("projectile amplification", f["projectile_amplification_stacks"].get<double>());
         }
         b.followerAmplification = b.followerAmplification || grantsAmplification(data, f);
+        // Without either, the ones its Ice Shot holds up (its editor, owner 2026-12-26).
+        if (f.contains("amplification_held")) b.config.vars.try_emplace("projectile amplification", f["amplification_held"].get<double>());
         // The follower's Steep Strikes and Sweep Slashes in the last 4 s (its editor, owner 2026-11-01); Config overrides.
         if (f.contains("steep_strikes_recently"))
             b.config.vars.try_emplace("follower steep strikes recently", f["steep_strikes_recently"].get<double>());

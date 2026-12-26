@@ -488,6 +488,36 @@ double FollowerEditor::wiltStacks(const nlohmann::json& f, const nlohmann::json&
     return std::min(kMostWilt, perSecond * kWiltSeconds * (1.0 + increased / 100.0) * more);
 }
 
+// The Projectile Amplification stacks its Ice Shot holds up (owner, 2026-12-26): a stack for each Projectile fired in the last 4 s,
+// 40 at most and more with "+10 Max Projectile Amplification Stacks". The Projectiles of a use are the card's, the letter's "+2
+// Projectile Quantity" and the skill's own "+4 to Projectile Quantity for this skill" (a clip: 1 + 2, the count in steps of 3).
+// ASSUMED: only the granting skill's own Projectiles count, at its use rate (useRates).
+double FollowerEditor::amplificationStacks(const nlohmann::json& f, const nlohmann::json& followers, const nlohmann::json& skills) {
+    static const QRegularExpression base(R"(^Fires (\d+) Projectiles? in its base state$)", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression more(R"(\+(\d+) (?:to )?Projectile Quantity(?: for this skill)?$)", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression cap(R"(\+(\d+) Max Projectile Amplification Stacks$)", QRegularExpression::CaseInsensitiveOption);
+    const nlohmann::json* letter = letterOf(f, followers);
+    if (!letter) return 0.0;
+    double shared = 0.0;
+    for (const auto& l : (*letter)["lines"])
+        if (const auto m = more.match(qs(l.get<std::string>())); m.hasMatch()) shared += m.captured(1).toDouble();
+    const auto bySkill = linesBySkill(candidates(f, followers, skills));
+    const auto rates = useRates(bySkill, skills);
+    constexpr double kLasts = 4.0;
+    double stacks = 0.0, most = 40.0;
+    for (const auto& [skill, lines] : bySkill) {
+        if (!rates.contains(skill) || !grantsAmplification(lines)) continue;
+        double projectiles = 1.0, own = 0.0;
+        for (const QString& l : lines) {
+            if (const auto m = base.match(l); m.hasMatch()) projectiles = m.captured(1).toDouble();
+            if (const auto m = more.match(l); m.hasMatch()) own += m.captured(1).toDouble();
+            if (const auto m = cap.match(l); m.hasMatch()) most += m.captured(1).toDouble();
+        }
+        stacks += rates.at(skill) * kLasts * (projectiles + shared + own);
+    }
+    return std::round(std::min(stacks, most));
+}
+
 // What the follower's letter, skills, supports and tempering make it do to enemies and allies (owner): an
 // ailment it applies ("+100% Ignite Chance for this skill", "Inflicts Numbed when ...") and Projectile
 // Amplification stacks. Each with the sources that give it.
@@ -530,6 +560,8 @@ void FollowerEditor::writeLines(nlohmann::json& build, const nlohmann::json& fol
         f["ailments"] = ailments;
         if (e.amplificationStacks > 0) f["projectile_amplification_stacks"] = e.amplificationStacks;
         else f.erase("projectile_amplification_stacks");
+        if (const double held = amplificationStacks(f, followers, skills); held > 0.0) f["amplification_held"] = held;
+        else f.erase("amplification_held");
         // The follower's own Max Spell Burst (its letter, skills, supports and tempering: "+2 Max Spell Burst"), for the
         // Mystic Spread stacks its Arcane Circle grants. ASSUMED: every source counts for the follower as a whole.
         static const QRegularExpression maxBurst(R"(^\+(\d+) Max Spell Burst$)", QRegularExpression::CaseInsensitiveOption);
@@ -1073,7 +1105,11 @@ void FollowerEditor::refresh() {
         const Effects e = effects(f, followers_, skills_);
         for (auto it = e.ailments.begin(); it != e.ailments.end(); ++it)
             shown << QString("<b>%1</b>: %2").arg(wordShown(it.key()), sourcesShown(it.value()));
-        if (!e.amplificationSources.isEmpty())
+        if (!e.amplificationSources.isEmpty() && e.amplificationStacks == 0)
+            shown << tr("<b>Projectile Amplification</b>: %1 (%2 stacks at its use rate; the Config tab can set them)")
+                         .arg(sourcesShown(e.amplificationSources))
+                         .arg(amplificationStacks(f, followers_, skills_));
+        else if (!e.amplificationSources.isEmpty())
             shown << tr("<b>Projectile Amplification</b>: %1 (set its stacks on the Config tab)").arg(sourcesShown(e.amplificationSources));
     } else {
         // An older build file's follower: what it was saved with.

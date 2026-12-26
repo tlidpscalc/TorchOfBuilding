@@ -40,7 +40,8 @@ class QVBoxLayout;
 // Build file: "follower" {name, letter {title, rarity, slots}, innate {name, supports, stacks}, skills [{name,
 // supports, tempered, stacks}], line_choices {"source|text": bool}, custom_lines, player_lines, ailments,
 // projectile_amplification_stacks}. Supports and tempered are pool mod names; stacks are an
-// older file's Projectile Amplification stacks (now the Config's, which wins; owner, 2026-12-26). Ailments are worked out
+// older file's Projectile Amplification stacks (the Config's win, then these, then amplification_held, worked out from the
+// follower's use rate and Projectiles; owner, 2026-12-26). Ailments are worked out
 // from the skills and their mods.
 // A player line is its text, or {text, uptime} when its skill's buff is not always up (see skillUptime), with its
 // skill, duration and cooldown (s) when that comes from the skill's cycle: the Dummy turns it on and off on that cycle.
@@ -87,6 +88,7 @@ public:
         double sweepsRecently = 0.0;   // Sweep Slashes of the skills whose lines count their own
     };
     static double wiltStacks(const nlohmann::json& follower, const nlohmann::json& followers, const nlohmann::json& skills);
+    static double amplificationStacks(const nlohmann::json& follower, const nlohmann::json& followers, const nlohmann::json& skills);
     static SlashCounts slashCounts(const nlohmann::json& follower, const nlohmann::json& followers, const nlohmann::json& skills);
     // followers: {"letters": followers.json, "mods": follower_mods.json {skill: {drop, temper}}}.
     // Every line the follower's letter, skills, supports and tempering bring, in order.

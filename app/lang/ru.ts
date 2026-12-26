@@ -7708,6 +7708,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Каждые %2 сек. теряет слоев отпора: %1</translation>
     </message>
     <message>
+        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 (%2 stacks at its use rate; the Config tab can set them)</source>
+        <translation type="unfinished">&lt;b&gt;Бафф снаряда&lt;/b&gt;: %1 (слоёв при его частоте применения: %2; их можно задать на вкладке «Конфигурация»)</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 (set its stacks on the Config tab)</source>
         <translation type="unfinished">&lt;b&gt;Бафф снаряда&lt;/b&gt;: %1 (слои задаются на вкладке «Конфигурация»)</translation>
     </message>

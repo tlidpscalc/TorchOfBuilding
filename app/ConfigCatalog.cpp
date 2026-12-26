@@ -313,6 +313,7 @@ const Row kRows[] = {
 
 // Situational state the engine works out itself (each pass, each hit, a cycle's parts): editing it would do nothing.
 const std::set<std::string, std::less<>> kInternalFlags = {
+    "distant",   // from the Position box (setReach, Defence.cpp)
     "dazzling bloom cast",
     "frostbitten", "frozen", "focus blessing active", "tenacity blessing active", "night feather", "blur", "spell aggression",
     "affected by ailments", "cast by spell burst", "consuming demolisher charge", "agility blessing active", "focus blessing at max",

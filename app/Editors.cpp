@@ -3633,18 +3633,27 @@ std::unique_ptr<SkillPicker> SkillsEditor::supportPicker(int slot) {
         if (k == slot) opened = qs(onList[k].value("name", ""));
         else onSkill.insert(tob::skillFamily(skillData_, onList[k].value("name", "")));
     }
+    const auto fits = [this, skill = skillName.toStdString()](const QString& name, const std::vector<std::string>& alongside) {
+        return tob::supportFits(skillData_, skill, name.toStdString(), nullptr, alongside) != tob::SupportFit::DoesNotFit;
+    };
+    // The picker gets every support that can fit as picks come and go, and shows those that do (setup.fits): with what is
+    // on the skill now, with none of it, or with one of the skill's own that change its tags (Rumbling Thunder; owner,
+    // 2026-12-26: its Mobility supports came in only once it was equipped).
+    std::vector<std::vector<std::string>> mixes = {supportsAlongside(skill, slot), supportsAlongside(skill, -1), {}};
+    for (const QString& name : supportNames_)
+        if (isCanvas(name.toStdString()) && canvasFor(skillData_, name.toStdString(), skillName.toStdString()))
+            if (const tob::TagChange c = tob::supportTagChange(skillData_[name.toStdString()]); c.add || c.remove) mixes.push_back({name.toStdString()});
     std::vector<SkillPicker::Option> options;
     for (const QString& name : supportNames_) {
         if (name == opened || onSkill.contains(tob::skillFamily(skillData_, name.toStdString()))) continue;
         if (isCanvas(name.toStdString()) && !canvasFor(skillData_, name.toStdString(), skillName.toStdString())) continue;
-        if (tob::supportFits(skillData_, skillName.toStdString(), name.toStdString(), nullptr, supportsAlongside(skill, slot)) ==
-            tob::SupportFit::DoesNotFit)
-            continue;
+        if (std::none_of(mixes.begin(), mixes.end(), [&](const auto& mix) { return fits(name, mix); })) continue;
         options.push_back({name});   // by name at first: the picker opens at once and ranks them itself (setRanker)
     }
     auto picker = std::make_unique<SkillPicker>(skillData_, tr("Supports for %1").arg(lang::skill(skillName)), std::move(options), this);
     SkillPicker::SupportSetup setup;
     setup.skill = skillName;
+    setup.fits = fits;
     const nlohmann::json& list = arrayAt(*skill, "supports");
     const double* cost = selKind_ == "passive" ? tob::kPassiveSupportSlotEnergy : tob::kActiveSupportSlotEnergy;
     for (int k = 0; k < kSupportSlots; ++k) {

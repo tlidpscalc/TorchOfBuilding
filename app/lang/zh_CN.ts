@@ -12109,6 +12109,10 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <source>Remove %1</source>
         <translation type="unfinished">移除 %1</translation>
     </message>
+    <message>
+        <source>%1 was taken out: it no longer fits %2.</source>
+        <translation type="unfinished">%1 已移除：它不再适用于 %2。</translation>
+    </message>
 </context>
 <context>
     <name>SkillsEditor</name>

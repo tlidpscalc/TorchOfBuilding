@@ -192,9 +192,33 @@ TEST_CASE("Void Chart: the nodes the log names at logins fill in those without a
     CHECK(half.nodes.size() >= logins[0].size() - 1);
     CHECK(half.nodes.size() <= active.size());
     CHECK(chart().without(half.nodes, 0) == half.nodes);
-    // From before the chart was changed: a node the map has no line for ends it, and older ones are not asked.
+    // Another plan's: a node the map has no line for rules that login out, and older ones of this plan still count.
     std::vector<int> changed = logins[1];
     changed.push_back(nodeWith("In Netherrealm stages, -20% additional damage taken by Vorax-infected monsters"));
-    CHECK(chart().fromLines(lines, {logins[0], changed, logins[1]}).nodes == half.nodes);
-    CHECK(chart().fromLines(lines, {changed, logins[0]}).nodes == alone.nodes);
+    CHECK(chart().fromLines(lines, {logins[0], changed, logins[1]}).nodes == active);
+    CHECK(chart().fromLines(lines, {changed, logins[0]}).nodes == half.nodes);
+    CHECK(chart().fromLines(lines, {changed}).nodes == alone.nodes);
+}
+
+TEST_CASE("Void Chart: the four damage nodes without a map line count for their monsters") {
+    int found = 0;
+    for (const auto& c : chart().constellations())
+        for (int id : c.nodes) {
+            const VoidChart::Node& n = *chart().node(id);
+            const auto counted = VoidChart::countedOwn(n, 6);
+            if (counted.empty()) continue;
+            ++found;
+            REQUIRE(counted.size() == 1);
+            const auto mobs = readMapLine(counted[0]).mobs;
+            REQUIRE(mobs);
+            if (c.name == "Overrealm") {
+                CHECK(mobs->activity == "Overrealm");
+                CHECK(VoidChart::countedOwn(n, 0) == counted);
+            } else {
+                CHECK(c.name == "Commodities");
+                CHECK(mobs->damageFactor == Approx(0.5));
+                CHECK(VoidChart::countedOwn(n, 5).empty());   // "if the Base Affix Quantity is 6 or above"
+            }
+        }
+    CHECK(found == 4);
 }

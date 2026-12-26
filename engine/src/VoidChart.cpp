@@ -1,6 +1,8 @@
 // The Netherrealm's Void Chart (tob/VoidChart.h): its nodes, what one costs to reach, and the chart a game log's lines tell of.
 #include "tob/VoidChart.h"
 
+#include "tob/Netherrealm.h"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -47,6 +49,16 @@ VoidChart::VoidChart(const nlohmann::json& data) {
         }
         constellations_.push_back(std::move(chart));
     }
+}
+
+std::vector<std::string> VoidChart::countedOwn(const Node& node, int baseAffixes) {
+    static const std::regex kIf(R"(^If the Base Affix Quantity is (\d+) or above\b)");
+    std::vector<std::string> out;
+    for (const std::string& line : node.own) {
+        if (std::smatch m; std::regex_search(line, m, kIf) && baseAffixes < std::stoi(m[1])) return {};
+        if (readMapLine(line).mobs) out.push_back(line);
+    }
+    return out;
 }
 
 const VoidChart::Node* VoidChart::node(int id) const {
@@ -302,7 +314,7 @@ VoidChart::Read VoidChart::fromLines(const std::vector<std::string>& lines, cons
         std::map<std::string, int> rest = need;
         Nodes all = read.nodes;
         all.insert(added.begin(), added.end());
-        if (const Cost c = cost(all); c.star > star_ || c.prime > prime_ || !agrees(*this, added, rest)) break;
+        if (const Cost c = cost(all); c.star > star_ || c.prime > prime_ || !agrees(*this, added, rest)) continue;
         need = std::move(rest);
         read.nodes = std::move(all);
     }

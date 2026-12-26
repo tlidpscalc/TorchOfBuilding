@@ -257,6 +257,23 @@ void chartByHand(const Tab& tab, const windowcheck::Check& check, QStringList& l
     show(vorax);
     page.calculate();
     check(page.activityKeys() == QStringList{"Vorax"} && page.chartNodes().size() == way + 1, "Void Chart: a second click takes the node off, and the cross its activity");
+    // Damage nodes the log has no line for: Overrealm's (-10%, the way to -30%), and Commodities' for maps with six base affixes.
+    window->findChild<QPushButton*>("voidChartClear")->click();
+    show(12134);
+    show(10389);
+    page.calculate();
+    auto share = [&](int activity, int rank) {
+        const auto& table = page.report().mobs;
+        return activity < static_cast<int>(table.size()) ? table[activity].uncapped[rank] / table[0].uncapped[2] : 0.0;
+    };
+    // Bosses: -50% from a node on the way, that one with a map line.
+    check(page.activityKeys() == QStringList{"Overrealm"} && std::abs(share(1, 2) - 0.9) < 1e-6 && std::abs(share(0, 3) - 0.5) < 1e-6,
+          "Void Chart: Overrealm's damage nodes count on its monsters, and the boss node waits for six base affixes");
+    for (int i = 0; i < 6; ++i) page.addAffix(page.knownAffixes()[i]);
+    page.calculate();
+    check(page.affixes().size() == 6 && std::abs(share(0, 3) - 0.25) < 1e-6 && std::abs(share(1, 3) / share(0, 3) - 0.9) < 1e-6,
+          "Void Chart: with six base affixes the boss node halves the damage to bosses (" + QString::number(share(0, 3)) + ")");
+    tab.clear->click();
     window->findChild<QPushButton*>("voidChartClear")->click();
     page.calculate();
     check(page.chartNodes().empty() && page.activityKeys().isEmpty() && !tab.follow->isChecked(), "Void Chart: Clear chart empties it");
@@ -369,6 +386,13 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     write(all.mid(all.size() / 2 + 11));
     check(window->spent() == "92/92 4/4" && chart.without(tab.page->chartNodes(), 0) == tab.page->chartNodes(),
           "Void Chart: with the nodes named at each login all of it is there (" + some + ", then " + window->spent() + ")");
+    // On another plan and back (owner, 2026-12-26): its map takes none of these logins, and the first one here again takes them all.
+    third.seek(0);
+    write(third.readAll());
+    const QString other = window->spent();
+    fifth.seek(0);
+    write(fifth.readAll());
+    check(other != "92/92 4/4" && window->spent() == "92/92 4/4", "Void Chart: back on a plan its map fills in whole at once (" + other + ", then " + window->spent() + ")");
     window->close();
     // The same from the logs of earlier runs, when the app opens after the logins.
     settings.remove("netherrealm/logins");

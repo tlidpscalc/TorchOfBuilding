@@ -809,9 +809,14 @@ void NetherrealmPage::pickActivity() {
 
 std::vector<std::string> NetherrealmPage::chartLines() const {
     std::vector<std::string> out;
-    for (int id : active_)
+    // Following the game its own count: affixes_ then has a few lines more.
+    const auto base = follow_->isChecked() && game_ ? std::ranges::count_if(game_->modifiers, &gamelog::MapEntry::Modifier::base) : static_cast<std::ptrdiff_t>(affixes_.size());
+    for (int id : active_) {
         for (const std::string& l : chart_->node(id)->lines)
             if (tob::readMapLine(l).kind != Kind::NoEffect) out.push_back(l);
+        for (std::string& l : tob::VoidChart::countedOwn(*chart_->node(id), static_cast<int>(base)))
+            if (std::ranges::none_of(affixes_, [&](const Affix& a) { return a.text.toStdString() == l; })) out.push_back(std::move(l));   // else the log had it after all
+    }
     return out;
 }
 

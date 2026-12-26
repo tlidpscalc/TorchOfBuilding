@@ -219,7 +219,10 @@ void VoidChartBoard::showCard(int id, const QPoint& global) {
         else if (read.kind == tob::MapLine::Kind::Counted) add(tr("Counts on every map"), panelGain(), false, true);
         else if (read.kind == tob::MapLine::Kind::NotCounted) add(tr("Not counted: %1").arg(enginewords::shown(QString::fromStdString(read.note))), t.cardMuted, false, true);
     }
-    for (const std::string& line : n.own) add(wording::capital(lang::line(QString::fromStdString(line))), t.cardText, false, false);
+    for (const std::string& line : n.own) {
+        add(wording::capital(lang::line(QString::fromStdString(line))), t.cardText, false, false);
+        if (tob::readMapLine(line).mobs) add(tr("Counts in the table by monster"), panelGain(), false, true);
+    }
     const int steps = static_cast<int>(way_.size());
     if (steps > 1) add(active_.contains(id) ? tr("A click takes off %1 nodes").arg(steps) : tr("A click activates %1 nodes").arg(steps), t.cardMuted, false, true);
     card_->adjustSize();

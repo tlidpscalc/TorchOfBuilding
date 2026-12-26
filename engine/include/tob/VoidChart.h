@@ -21,10 +21,13 @@ public:
         std::string image;
         int x = 0, y = 0, size = 0;       // its centre and width, as tlidb draws the tree
         std::vector<std::string> lines;   // what the map gets: the game's log lists them on entering one
-        std::vector<std::string> own;     // the rest, which the log does not list
+        std::vector<std::string> own;     // the rest, which the log does not list; four of these nodes are about damage (countedOwn)
         std::vector<int> links;
         int extra = 0;                    // "Activating of this node costs 25 additional Star Talent(s)"
     };
+    // A node's lines that count without a map line, on a map with that many base affixes: Overrealm's -10/-20/-30% damage, and
+    // Commodities' -50% against bosses "if the Base Affix Quantity is 6 or above".
+    static std::vector<std::string> countedOwn(const Node& node, int baseAffixes);
     struct Constellation {
         std::string name;                 // "Vorax"
         std::string activity;             // as a Compass's in netherrealm.json; empty: about drops, no activity
@@ -54,7 +57,8 @@ public:
     // the same text the ones that link up with the fewest steps are taken. A node without a map line is only seen when another
     // needs it. `left`: the lines no node took.
     // `logins`: node ids the log named at logins, the newest first, each only a part of the chart. They are taken as long as they
-    // agree with the lines and the talents a character has; the first that does not is from before the chart was changed.
+    // agree with the lines and the talents a character has; one that does not is from another of the game's
+    // chart plans, or from before this one was changed, and is passed over: back on a plan, its logins count again (owner, 2026-12-26).
     struct Read {
         Nodes nodes;
         std::vector<std::size_t> left;

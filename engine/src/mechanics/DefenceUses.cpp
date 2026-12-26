@@ -70,7 +70,7 @@ void CalcContext::redShoes() {
     Mod loss = builtin("PoolLoss", ModType::Base, taken, "Red Shoes of Cruelty");
     loss.group = "damage|pools|Time|1";
     db.add(loss);
-    shieldCharge();   // DefenceStates.cpp: the losses again
+    shieldCharge();   // DefenceStates.cpp: the losses again (and "taken damage recently": Legendaries.cpp)
 }
 
 // Deflection gained on Reaping and by moving, and the hits that do not use it up (Defence.cpp Deflection), a second. Only with

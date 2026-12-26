@@ -6002,10 +6002,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">每 %1 秒吞噬战意：%2 点战意值，平均保有 %3</translation>
     </message>
     <message>
-        <source>%1 Blessing lasts %2 s on this map, gained %3 times a second: %4 held on average</source>
-        <translation type="unfinished">%1在此地图中持续 %2 秒，每秒获得 %3 次：平均保有 %4 层</translation>
-    </message>
-    <message>
         <source>%1 Blessing: %2 stacks lost every %3 s on this map, %4/s gained, %5 held on average</source>
         <translation type="unfinished">%1：在此地图中每 %3 秒失去 %2 层，每秒获得 %4 层，平均保有 %5 层</translation>
     </message>
@@ -7324,6 +7320,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Isomorphic Arms: the Main-Hand Weapon adds %1 Base Damage</source>
         <translation type="unfinished">同构武装：主手武器增加 %1 基础伤害</translation>
+    </message>
+    <message>
+        <source>%1 Blessing lasts %2 s, gained %3 times a second: %4 held on average</source>
+        <translation type="unfinished">%1持续 %2 秒，每秒获得 %3 次：平均保有 %4 层</translation>
     </message>
 </context>
 <context>

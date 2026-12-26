@@ -2490,12 +2490,60 @@ static void addMinionGapRules(std::vector<Rule>& r) {
          ModType::Base, 0, {}, bit(DamageType::Erosion));
 }
 
+// Lines once passed over as "no effect" (coverage, thirteenth set, 2026-12-26): what you take from your own gear, how long Blessings
+// and Empower and Defensive Skills last, and Attack Aggression from defeats.
+static void addOwnDamageAndDurationRules(std::vector<Rule>& r) {
+    const auto grouped = [&r](const char* pattern, const char* stat, ModType type, std::string group, Condition when = {}) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             Mod mod = make(stat, type, std::stod(m[1].str()));
+                             mod.group = group + (m.size() > 2 ? m[2].str() : std::string());
+                             if (!when.flag.empty()) mod.conditions.push_back(when);
+                             out.push_back(std::move(mod));
+                             return true;
+                         }});
+    };
+    // Recklessness: with its "for every 1% Life lost", the Life swing (SkillDps.cpp).
+    grouped(R"(^([\d.]+)% of current life will be consumed when the supported skill is cast$)", "LifeConsumedPerCast", ModType::Base, "");
+    // Damage to yourself (Defence.cpp setLosses, addOwnDamage; the True Damage ones: ModParserRecovery.cpp). Incorrect Arbitration; Shadow Dance and Illusory
+    // Chimera (group: s between two stacks); Dual Kismet: Spirit Orb, 5 orbs of 50-100 Physical Damage every 0.5 s (tlidb hover).
+    grouped(R"(^inflicts trauma that deals ([\d.]+) damage on yourself on critical strike$)", "OwnTrauma", ModType::Base, "");
+    grouped(R"(^gains 1 stack of wilt with ([\d.]+) base damage every ([\d.]+) ?s when there is an elite in proximity$)", "OwnWilt", ModType::Base, "",
+            {"not fighting an elite", true});
+    r.push_back(Rule{re(R"(^gains void orbs every [\d.]+ ?s while standing still\. stacks up to (\d+) times?(?:\(s\))?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         constexpr double kOrbDamage = 75.0, kOrbSeconds = 0.5;
+                         out.push_back(make("OwnVoidOrbs", ModType::Base, std::stod(m[1].str()) * kOrbDamage / kOrbSeconds));
+                         out.back().conditions.push_back({"standing still while attacking"});
+                         return true;
+                     }});
+    // StackLoss.cpp, Blessings.cpp generation. group: the Blessing, or empty for all.
+    r.push_back(Rule{re(R"(^([+-]?[\d.]+)% (additional )?(?:(focus|agility|tenacity) )?blessing duration$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("BlessingDuration", m[2].matched ? ModType::Additional : ModType::Increased, std::stod(m[1].str()));
+                         if (m[3].matched) mod.group = capitalised(m[3].str());
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% chance to get the max stacks of (focus|agility|tenacity) blessing when (?:focus|agility|tenacity) blessing is gained$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("BlessingGainMaxChance", ModType::Base, std::stod(m[1].str()));
+                         mod.group = capitalised(m[2].str());
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Multi-Coupling Equation (load/Skills.cpp empowerUptime).
+    grouped(R"(^\+?([\d.]+)% empower and defensive skill effect duration$)", "EmpowerDefensiveDuration", ModType::Increased, "");
+    grouped(R"(^\+?([\d.]+)% chance to gain attack aggression on defeat$)", "AttackAggressionOnDefeat", ModType::Base, "");   // Buffs.cpp
+    grouped(R"(^\+?([\d.]+)% cooldown recovery speed for restoration skills$)", "RestorationCooldownRecovery", ModType::Increased, "");   // Elixirs.cpp
+}
+
 void addMinionLineRules(std::vector<Rule>& r) {
     addMinionGapRules(r);
     addFortifyAndMinionBlessingRules(r);
     addPassedOverRules(r);
     addMobilityAndDefeatRules(r);
     addMovementRules(r);
+    addOwnDamageAndDurationRules(r);
     addFollowerDebuffRules(r);
     addCoverageRules12(r);
     addCoverageRules11(r);

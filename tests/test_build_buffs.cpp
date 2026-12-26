@@ -1078,6 +1078,42 @@ TEST_CASE("Empower: Black Hole's Damage Over Time for every 10 Affliction, and i
     CHECK(run(true, {"+100% Empower Effect"}) == Approx(run(false, {affliction, "+70% additional Damage Over Time"})));
 }
 
+TEST_CASE("Lines once passed over: longer Empower Skills, Blessings and Attack Aggression (coverage, thirteenth set)") {
+    // Multi-Coupling Equation: Aim's 6 s of 10 s become 9 s.
+    {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Shot";
+        build["skills"]["active"] = {{{"name", "Test Shot"}}, {{"name", "Test Aim"}}};
+        const auto uptime = [&](const char* line) {
+            nlohmann::json with = build;
+            with["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {line}}});
+            const auto up = loadBuild(attackData(), with).buffUptimes;
+            REQUIRE(up.size() == 1);
+            return up[0].uptime;
+        };
+        CHECK(uptime("+1% Fire Damage") == Approx(0.6));
+        CHECK(uptime("+50% Empower and Defensive Skill Effect Duration") == Approx(0.9));
+    }
+    auto held = [](double focus) { return Approx(skillWith("Test Bolt", {}, {{"focus blessing", focus}}).hitDps); };
+    // A stack every 20 s, for 10 s: half of one; +100% Duration keeps all four.
+    const char* every20 = "Gains a stack of Focus Blessing per 20 s while standing still";
+    CHECK(skillWith("Test Bolt", {every20}).hitDps == held(0.5));
+    CHECK(skillWith("Test Bolt", {every20, "+20% additional Blessing Duration"}).hitDps == held(0.6));
+    CHECK(skillWith("Test Bolt", {every20, "+100% Focus Blessing Duration"}).hitDps == held(4.0));
+    // Half the gains fill it: 2.5 stacks a gain.
+    CHECK(skillWith("Test Bolt", {every20, "50% chance to get the max stacks of Focus Blessing when Focus Blessing is gained"}).hitDps == held(1.25));
+    // Attack Aggression from defeats: 25% x 0.5 a second x 4 s is half the time.
+    const char* aggression = "25% chance to gain Attack Aggression on defeat(Max Active Divinity: 1)";
+    const double plain = skillWith("Test Strike", {}).castsPerSecond;
+    CHECK(skillWith("Test Strike", {aggression}).castsPerSecond == Approx(plain));
+    CHECK(skillWith("Test Strike", {aggression}, {{"enemies defeated per second", 0.5}}).castsPerSecond == Approx(plain * 1.025));
+    // Recklessness: its use costs Life, which its damage counts.
+    const char* costs = "3% of current Life will be consumed when the supported skill is cast";
+    const char* lost = "+0.5% additional damage for the supported skill for every 1% Life lost, up to +26%";
+    CHECK(skillWith("Test Strike", {costs}).lifeConsumedPerCast == Approx(3.0));
+    CHECK(skillWith("Test Strike", {costs, lost}).hitDps > 1.05 * skillWith("Test Strike", {lost}).hitDps);
+}
+
 TEST_CASE("Empower: Aim's Euphoria buffs Projectile skills, scaled by Empower Effect, for its uptime") {
     // Mass Effect +20% per +1 Charge (its own +1 Max Charges) and Well-Fought Battle 3 x 10%: +50% Empower Effect,
     // so +35% x 1.5 = +52.5% additional damage. The -16% Attack Speed is not scaled by Empower Effect.
@@ -1504,7 +1540,9 @@ TEST_CASE("What a Netherrealm map takes from Blessings, Fervor and Blur (owner, 
     CHECK(skillWith("Test Bolt", {every2, shorter}).hitDps == held(4.0));
     CHECK(skillWith("Test Bolt", {every5, shorter}).hitDps == held(0.84));
     CHECK(skillWith("Test Bolt", {every5, "-60% Tenacity Blessing Duration for you"}).hitDps == held(4.0));
-    CHECK(parseModLine("+20% Blessing Duration").inert);   // an item's
+    // The items' own makes up for it: 10 s x (1 - 58% + 38%) = 8 s.
+    CHECK(skillWith("Test Bolt", {every5, shorter, "+38% Blessing Duration"}).hitDps == held(4.0));
+    CHECK(skillWith("Test Bolt", {every5, shorter, "+38% Tenacity Blessing Duration"}).hitDps == held(0.84));
     const SkillDpsResult plain = skillWith("Test Bolt", {"Have Fervor"});
     // No Fervor for 1.5 s after it is consumed: here devoured every 4 s.
     const char* wait = "Unable to gain Fervor for 1.5 s after losing it";

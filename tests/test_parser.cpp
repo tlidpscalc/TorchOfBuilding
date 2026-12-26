@@ -1742,8 +1742,6 @@ TEST_CASE("Skill Area for a kind of skill: Raging Warcry's Attack Skill Area for
 TEST_CASE("Lines the dummy rules settle have no DPS effect") {
     for (const char* line : {
           "+100% additional damage for the explosions generated when the supported skill defeats an enemy",
-          "25% chance to gain Attack Aggression on defeat",
-          "25% chance to gain Attack Aggression on defeat(Max Active Divinity: 1)",
           "+100% chance to gain Blur on defeat",
           "+100% chance to refresh Duration on defeat while the skill lasts",
           "-10% current Cooldown for this skill upon defeating an enemy. Interval: 0.2s",
@@ -1759,7 +1757,6 @@ TEST_CASE("Lines the dummy rules settle have no DPS effect") {
           "+10% chance to be Traumatized when hit by a Cursed enemy",
           "+10% chance to Wilt when you are hit by a Cursed enemy",
           "Gains 1 stack(s) of buff for every 20% of Max Life lost to damage",
-          "Inflicts Trauma that deals 100 Damage on yourself on Critical Strike",
           "+180% Warcry Area",
           "-25% additional Explosion Area for the supported skill",
           "+10% base radius for each explosion",

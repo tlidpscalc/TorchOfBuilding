@@ -216,6 +216,11 @@ void chargeStartRates(SkillDpsResult& r, const BuildState& build) {
         if (need == "Wilt") return std::ranges::find(r.enemyAilments, "Wilt") != r.enemyAilments.end() ? hits : 0.0;
         if (need == "Spell") return tags & bit(SkillTag::Spell) ? r.castsPerSecond : 0.0;
         if (need == "Crit") return tags & bit(SkillTag::Attack) ? hits * r.critChance : 0.0;
+        if (need == "OwnTrauma") {   // Defence.cpp addOwnDamage: a tick every 0.1 s while up, 4 s from each Critical Strike
+            constexpr double kTick = 0.1, kTraumaSeconds = 4.0;
+            const double up = std::min(1.0, kTraumaSeconds * hits * r.critChance);
+            return up >= 1.0 ? std::numeric_limits<double>::infinity() : up <= 0.0 ? 0.0 : 1.0 / (kTick / up - kTick);
+        }
         if (need == "SentryCrit") return tags & bit(SkillTag::Sentry) ? hits * r.critChance : 0.0;
         if (need == "Bomb") return r.bombThrowsPerSecond;
         if (need == "Torment") {   // Spacetime Cutting's comes with every tick of Damage Over Time (as its stacks, Buffs.cpp)

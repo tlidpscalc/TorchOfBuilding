@@ -131,6 +131,11 @@ void addLossRules(std::vector<Rule>& r) {
                          out.push_back(poolLoss("damage", "flat", "Block", "0", m[1].str()));
                          return true;
                      }});
+    r.push_back(Rule{re("^(?:\\[[^\\]]+\\] ?)?takes " + kValue + " true damage when casting a skill\\. interval: ?([\\d.]+) ?s" + kEnd),   // Rotted Taboo
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(poolLoss("damage", "flat", "Cast", m[2].str(), m[1].str()));
+                         return true;
+                     }});
     r.push_back(Rule{re("^takes " + kValue + " true damage every ([\\d.]+) ?s" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Chest Armors
                          out.push_back(poolLoss("damage", "flat", "Time", m[2].str(), m[1].str()));
                          return true;

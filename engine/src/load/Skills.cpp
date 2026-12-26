@@ -2098,7 +2098,8 @@ void LoadContext::empowerUptime() {
                      "Empower: " + buff.name, {.scope = buff.name});
         }
         double duration = (buff.duration + buff.durationAtMax) *
-                          (1.0 + b.mods.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) / 100.0) *
+                          (1.0 + (b.mods.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) +
+                                  (buff.warcry ? 0.0 : b.mods.sum(ModType::Increased, {"EmpowerDefensiveDuration"}, ctx))) / 100.0) *
                           b.mods.more({"SkillEffectDuration"}, ctx);
         // "+1% additional duration for the current Warcry for each enemy affected by Warcry" (owner, 2026-11-01): the
         // enemies it affects as SkillDps counts them (an Elite dummy is 5, plus the minimum), or the Config's.

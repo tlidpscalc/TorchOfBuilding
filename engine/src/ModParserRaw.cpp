@@ -610,9 +610,6 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         mod.group = nm[2].str();
         return single(std::move(mod));
     }
-    // Shadow Dance: the Wilt is on you and hurts you (owner, 2026-11-06).
-    static const Re kWiltOnYou = re(R"(^gains 1 stack of wilt with \d+ base damage every [\d.]+ ?s when there is an elite in proximity$)");
-    if (rxMatch(whole, nm, kWiltOnYou)) return passOver();
     // Wind Chasers: the skill Aim's duration (owner, 2026-11-06).
     static const Re kAimDuration = re(R"(^\+?([\d.]+)% aiming skill duration\.?$)");
     if (rxMatch(whole, nm, kAimDuration)) {

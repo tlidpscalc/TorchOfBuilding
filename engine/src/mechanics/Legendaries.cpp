@@ -98,6 +98,11 @@ void CalcContext::sagesInsight() {
             defenceFlag("taken damage recently");
         }
     }
+    // So is every other damage your own lines deal you.
+    if (damagesYou(db, ctx)) {
+        cfg.flags.try_emplace("taken damage recently", true);
+        defenceFlag("taken damage recently");
+    }
 }
 
 } // namespace tob::calc

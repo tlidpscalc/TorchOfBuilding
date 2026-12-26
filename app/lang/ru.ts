@@ -6002,10 +6002,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Рвение поглощается каждые %1 с: показатель %2, в среднем остается %3</translation>
     </message>
     <message>
-        <source>%1 Blessing lasts %2 s on this map, gained %3 times a second: %4 held on average</source>
-        <translation type="unfinished">%1 на этой карте длится %2 с, получается %3 раз в секунду: в среднем остается %4</translation>
-    </message>
-    <message>
         <source>%1 Blessing: %2 stacks lost every %3 s on this map, %4/s gained, %5 held on average</source>
         <translation type="unfinished">%1: на этой карте каждые %3 с теряется слоев %2, получено %4 в секунду, в среднем остается %5</translation>
     </message>
@@ -7324,6 +7320,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Isomorphic Arms: the Main-Hand Weapon adds %1 Base Damage</source>
         <translation type="unfinished">Изоморфное оружие: основное оружие добавляет базовый урон: %1</translation>
+    </message>
+    <message>
+        <source>%1 Blessing lasts %2 s, gained %3 times a second: %4 held on average</source>
+        <translation type="unfinished">%1 длится %2 с, получается %3 раз в секунду: в среднем остается %4</translation>
     </message>
 </context>
 <context>

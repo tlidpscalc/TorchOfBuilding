@@ -336,17 +336,22 @@ void CalcContext::playerBuffs() {
     }
     // Attack Aggression (tlidb hover): additionally +5% Attack Speed and Attack Damage, and +10% Movement Speed (the
     // sheet's Movement Speed Bonus row; tester's report, 2026-12-07), scaled by its effect.
-    if (flagSet("GainAttackAggression") || cfg.flag("attack aggression")) {
-        cfg.flags["attack aggression"] = true;
-        Mod move = builtin("MovementSpeed", ModType::Increased, 10.0, "Attack Aggression");
+    // "25% chance to gain Attack Aggression on defeat": its share of the time, at the Config's enemies defeated a second. ASSUMED: 4 s,
+    // what the lines that name a duration give.
+    constexpr double kAggressionSeconds = 4.0;
+    const bool aggression = flagSet("GainAttackAggression") || cfg.flag("attack aggression");
+    const double held = aggression ? 1.0 : std::min(1.0, base("AttackAggressionOnDefeat") / 100.0 * cfg.varOr("enemies defeated per second", 0.0) * kAggressionSeconds);
+    if (held > 0.0) {
+        if (held >= 1.0) cfg.flags["attack aggression"] = true;
+        Mod move = builtin("MovementSpeed", ModType::Increased, 10.0 * held, "Attack Aggression");
         move.effectStat = "AttackAggressionEffect";
         db.add(move);
         defenceMods.push_back(move);
         laterDefences();   // Context.cpp
-        Mod speed = builtin("AttackSpeed", ModType::Additional, 5.0, "Attack Aggression");
+        Mod speed = builtin("AttackSpeed", ModType::Additional, 5.0 * held, "Attack Aggression");
         speed.effectStat = "AttackAggressionEffect";
         db.add(speed);
-        Mod dmg = builtin("Damage", ModType::Additional, 5.0, "Attack Aggression");
+        Mod dmg = builtin("Damage", ModType::Additional, 5.0 * held, "Attack Aggression");
         dmg.requiredTags = bit(SkillTag::Attack);
         dmg.effectStat = "AttackAggressionEffect";
         db.add(dmg);

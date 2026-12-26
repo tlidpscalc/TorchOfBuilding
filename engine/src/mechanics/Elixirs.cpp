@@ -7,6 +7,11 @@
 
 namespace tob::calc {
 
+// "+20% Cooldown Recovery Speed for Restoration Skills" (Strayed Healer's Waistguard): a Tonic's cooldown.
+static double restoringCooldown(double cooldown, bool restores, const ModDB& db, const EvalContext& ctx) {
+    return restores ? cooldown / std::max(0.01, 1.0 + db.sum(ModType::Increased, {"RestorationCooldownRecovery"}, ctx) / 100.0) : cooldown;
+}
+
 // Elixir skills (Sage, owner 2026-10-28). Each Elixir gains its Charging Progress per second in full (15 make a charge)
 // and is cast whenever a charge is ready (Perpetual Motion), no faster than its cooldown; a recast refreshes the
 // duration, so its Elixir Effect is up min(1, casts/s x duration) of the time. Elixir Skill Effect scales everything an
@@ -62,7 +67,7 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
         double rate = progress / (15.0 * (1.0 - refund));
         if (refund > 0.0)
             breakdown.add("Buffs", std::format("{}: each cast gives back {:g}% of a charge", e.name, refund * 100.0));
-        if (e.cooldown > 0.0) rate = std::min(rate, 1.0 / e.cooldown);
+        if (e.cooldown > 0.0) rate = std::min(rate, 1.0 / restoringCooldown(e.cooldown, e.restoresLife > 0.0, db, ectx));
         casts.push_back(rate);
         totalCasts += rate;
     }
@@ -114,7 +119,7 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
                 }
             heal.charges = 1.0 + db.sum(ModType::Base, {"MaxRestorationCharges"}, ectx);
             heal.trigger = e.restoresOn;
-            heal.cooldown = std::max(e.cooldown, db.sum(ModType::Base, {"PrepareInterval"}, ectx));
+            heal.cooldown = std::max(restoringCooldown(e.cooldown, true, db, ectx), db.sum(ModType::Base, {"PrepareInterval"}, ectx));
             heal.atLowLife = effect > 0.0 ? 1.0 + sum(ModType::Increased, "RestorationEffectAtLow") / effect : 1.0;
             heal.sticky = db.flag("RestorationSticky", ectx);
             heal.moreTaken = db.sum(ModType::Base, {"RestorationMoreTaken"}, ectx);

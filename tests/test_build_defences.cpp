@@ -1871,6 +1871,8 @@ TEST_CASE("Restoration Skills: a Tonic's heal, its charges and its supports") {
     CHECK(life({}, {"Restoration Skills: +(30–40)% Restoration Effect", "+20% Elixir Skill Effect"}).first.life == Approx(0.96 * maxLife));
     CHECK(life({}, {"Restoration Skills: (-20–-15)% Restoration Duration"}).first.seconds == Approx(1.7));
     CHECK(life({}, {"-40% Restoration Duration for Restoration Skills"}).first.seconds == Approx(1.2));
+    REQUIRE(plain.cooldown > 0.0);
+    CHECK(life({}, {"+20% Cooldown Recovery Speed for Restoration Skills"}).first.cooldown == Approx(plain.cooldown / 1.2));
     const Skill emergency = life({"Emergency restoration"}).first, instant = life({"Instant restoration"}).first, fragile = life({"Fragile Resurrection"}).first;
     CHECK(emergency.atLowLife == Approx(1.55));
     CHECK(instant.seconds == 0.0);
@@ -1960,6 +1962,45 @@ TEST_CASE("Restoration Skills over many hits: used at their Life, charged again,
     Defences none = tonic(2.0, 4.0, 1.0);
     none.cannotRestoreLife = true;
     CHECK(timeOfDeath(none, hit, 4.0, 600.0) == 4.0);
+}
+
+TEST_CASE("Damage your own gear deals you: taken over many hits, and damage taken recently") {
+    using Loss = Defences::Loss;
+    const auto perSecond = [](const Defences& d) {
+        double out = 0.0;
+        for (const Loss& l : d.losses)
+            if (l.pool == Loss::Pool::Damage && l.every > 0.0) out += l.amount / l.every;
+        return out;
+    };
+    // Shadow Dance: 1.5 s of a stack every 0.1 s is 15 stacks of 30 Erosion Damage a second.
+    const std::string wilt = "Gains 1 stack of Wilt with 30 Base Damage every 0.1s when there is an Elite in Proximity";
+    const Defences dance = defencesWith({wilt});
+    CHECK(perSecond(dance) == Approx(450.0 * dance.ehpPool / dance.erosionEhp.dotEhp));
+    CHECK(perSecond(defencesWith({wilt, "+30% Erosion Resistance"})) < 0.8 * perSecond(dance));
+    CHECK(perSecond(defencesWith({wilt, "Immune to Wilt"})) == 0.0);
+    // Dual Kismet: Spirit Orb: 5 orbs of 75 on average every 0.5 s.
+    const Defences orbs = defencesWith({"Gains Void Orbs every 0.5s while standing still. Stacks up to 5 times"});
+    CHECK(perSecond(orbs) == Approx(750.0 * orbs.ehpPool / orbs.physicalEhp.dotEhp));
+    // Incorrect Arbitration: once a second or more of crits, the Trauma never ends.
+    const std::string trauma = "Inflicts Trauma that deals 200 Damage on yourself on Critical Strike";
+    const Defences crits = defencesWith({trauma, "+5000 Critical Strike Rating"});
+    CHECK(perSecond(crits) == Approx(200.0 * crits.ehpPool / crits.physicalEhp.dotEhp));
+    CHECK(perSecond(defencesWith({trauma, "Cannot inflict Critical Strike"})) == 0.0);
+    // Rotted Taboo: True Damage at each cast, at most once in 0.1 s.
+    const Defences taboo = defencesWith({"[Rotted Taboo] Takes 100 True Damage when casting a skill. Interval: 0.1s"});
+    REQUIRE(taboo.losses.size() == 1);
+    CHECK(taboo.losses[0].amount == 100.0);
+    CHECK(taboo.losses[0].every > 0.1);
+    // Each is damage taken recently; the Config still wins.
+    const char* taken = "+36% damage if you have taken damage recently";
+    const double plain = skillWith("Test Bolt", {taken}).hitDps, on = skillWith("Test Bolt", {"+36% damage"}).hitDps;
+    REQUIRE(on > plain);
+    for (const char* line : {"Takes 10 True Damage every 0.1s", "Takes 100 True Damage when casting a skill. Interval: 0.1s",
+                             "Gains 1 stack of Wilt with 30 Base Damage every 0.1s when there is an Elite in Proximity",
+                             "Gains Void Orbs every 0.5s while standing still. Stacks up to 5 times"}) {
+        INFO(line);
+        CHECK(skillWith("Test Bolt", {line, taken}).hitDps == Approx(on));
+    }
 }
 
 TEST_CASE("Your own costs: Life and Energy Shield lost each second, use, hit or Wilt") {

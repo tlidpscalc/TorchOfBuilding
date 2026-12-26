@@ -1363,10 +1363,10 @@ TEST_CASE("Legendary rulings of 2026-11-06, set 6") {
     // Exemption Thunderhell: no cap on the hits.
     CHECK(skillWith("Test Spark", {"+2% Lightning Damage per recent hit with Thunder Focus"}, {{"recent hit with thunder focus", 100}}).hitDps == Approx(spark * 3.0));
 
-    // Shadow Dance: the Wilt is on you.
+    // Shadow Dance: the Wilt is on you (test_build_defences.cpp).
     const ParseResult dance = parseModLine("Gains 1 stack of Wilt with 30 Base Damage every 0.1s when there is an Elite in Proximity", "test");
-    CHECK(dance.ok);
-    CHECK(dance.inert);
+    REQUIRE(dance.ok);
+    CHECK(dance.mods.at(0).stat == "OwnWilt");
 
     // "Recently" lines turn on with the skill they name, and Config can turn them off.
     auto pair = [](std::initializer_list<const char*> lines, bool second, const char* off = nullptr) {

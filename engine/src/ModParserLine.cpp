@@ -91,8 +91,7 @@ const std::vector<Re>& inertPatterns() {
            // Spirit Magus summons: the minion's own skills and survival; its buff to the player is Origin.
            R"(summons \d+ |(base|empower|enhanced) skill: |ultimate: |)"
            R"(when using a mobility skill, you can use \d+ stacks? of agility blessing to reset|)"
-           // A Blessing with a dummy source already sits at max; enemies' Blessings and Block do nothing for damage.
-           R"([+-]?\d+% chance to get the max stacks of (focus|agility|tenacity) blessing when|)"
+           // Enemies' Blessings and Block do nothing for damage.
            R"(for every [\d.]+ ?m of movement, gives nearby enemies|block lucky when|)"
            // Thea: the trait skills' clicks and automatic use (modelled from the effect lines), Skill Area, defence,
            // kills, and one-off or Life-loss effects a dummy never has (ASSUMED: the dummy's Life does not drop).
@@ -261,11 +260,11 @@ const std::vector<Re>& inertPatterns() {
            R"(during (?:\w+ )?corrosion|when already corroded|without rendering this gear bound|aember base affix(?:es)?)\b)"),
         // Blend / core talent lines with no DPS effect on the dummy: Joined Force's first line (its second carries the
         // merge), Blunt's enemy Injury Buffer (tlidb hover: "Delays a portion of Hit Damage taken in the next 4s", so
-        // the damage still lands), Centralize (the dummy sits at max Fervor Rating and never hits you), Resistance's ailment avoidance (tlidb writes "avoidElemental"), and
-        // Rotted Taboo's self damage.
+        // the damage still lands), Centralize (the dummy sits at max Fervor Rating and never hits you), and Resistance's ailment
+        // avoidance (tlidb writes "avoidElemental").
         re(R"(^(off-hand weapons do not participate in attacks(?: while dual wielding)?|enemies [+-]?[\d.]+% injury buffer|)"
            R"(gains additional fervor rating equal to .*|)"
-           R"([+-]?[\d.]+% chance to avoid ?elemental ailments(?: for every .*)?|takes \d+ true damage when casting a skill.*|)"
+           R"([+-]?[\d.]+% chance to avoid ?elemental ailments(?: for every .*)?|)"
            // Perpetual Motion's trigger (the medium casts the skill), the player's chance to be Ignited (the dummy never
            // hits), Blind's duration, and Warlord's Ignite chance against enemies not yet Ignited (ASSUMED: the dummy is
            // Ignited after the first hit, when the build ignites at all).
@@ -319,9 +318,7 @@ const std::vector<Re>& inertPatterns() {
            R"(loses fervor when there are no enemies in proximity|)"   // Ranger's Dirge: the dummy is in Proximity
            R"(when defeating a frostbitten enemy, - ?[\d.]+% current cooldown of potion and mobility skills|)"
            R"(you remove negative effects and damage over time from self upon defeating a crowd-controll?ed enemy.*|)"
-           R"(takes [\d.]+ true damage every [\d.]+ ?s if you haven't used a main skill recently|)"
-           // Mobility skill charges: how often a mobility skill can be used, not what the main skill deals.
-           R"([+-]?[\d.]+ max mobility skill charges)$)"),
+           R"(takes [\d.]+ true damage every [\d.]+ ?s if you haven't used a main skill recently)$)"),
         // Projectile spread: it matters for shotgunning, which a "projectiles hitting the dummy" setting will cover later
         // (owner, 2026-10-27); until then no DPS effect. Feline Figure Area (Swift Claw): area only.
         re(R"(projectile max deviation angle|feline figure area)"),
@@ -542,9 +539,7 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
     static const Re kDummyRules = re(
         // The dummy is never defeated (owner): effects that only start on a defeat.
         R"(^(?:[+-]?[\d.]+% additional damage for the explosions generated when the supported skill defeats an enemy|)"
-        R"([+-]?[\d.]+% additional damage for the next focus skill triggered for each enemy defeated\b.*|)"
-        R"((?:the supported skill )?gains [\d.]+ focus pts (?:for each enemy defeated|upon defeating an enemy)\b.*|)"
-        R"([+-]?[\d.]+% chance to (?:gain attack aggression|gain blur|refresh duration) on defeat(?: while the skill lasts)?|)"
+        R"([+-]?[\d.]+% chance to (?:gain blur|refresh duration) on defeat(?: while the skill lasts)?|)"
         R"([+-]?[\d.]+% current cooldown (?:for this skill )?upon defeating an enemy\b.*|)"
         R"(after defeating enemies, projectiles fired by this skill .*|)"
         R"(for every \+?1 max frostbite rating, [\d.]+% chance (?:for the supported skill )?to trigger the supported skill upon defeating an enemy|)"
@@ -571,8 +566,6 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"([+-]?[\d.]+% chance to (?:be traumatized|wilt) when (?:you are )?hit by a cursed enemy|)"
         R"(gains \d+ stacks?(?:\(s\))? of buff for every [\d.]+% of max life lost to damage|)"
         R"(when hit while having at least \d+ stacks?(?:\(s\))? of agility blessing, .*deflection\b.*|)"
-        // Damage you deal to yourself.
-        R"(inflicts trauma that deals [\d.]+ damage on yourself on critical strike|takes [\d.]+ true damage every [\d.]+ ?s|)"
         // Area and radius do nothing on one target (owner); projectile spread waits for a shotgun setting (owner,
         // 2026-10-27); aiming and targeting.
         R"([+-]?[\d.]+% (?:additional )?(?:warcry|explosion) area(?: for the supported skill)?|)"
@@ -664,9 +657,8 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
     static const Re kRulings = re(
         // Card labels the loader reads from the card ("Cooldown: 3s").
         R"(^(?:cooldown: [\d.]+ ?s\.?(?: unaffected by charges)?|)"
-        // Mobility Skills are cast just often enough for their effects (their Cooldown and speed do not matter).
-        R"([+-]?[\d.]+% (?:additional )?(?:mobility skill )?cooldown recovery speed (?:for mobility skills|if this skill is cast recently)|)"
-        R"([+-]?[\d.]+% additional attack speed for mobility skills if .*|)"
+        // A follower's own Mobility Skill.
+        R"([+-]?[\d.]+% additional mobility skill cooldown recovery speed if this skill is cast recently|)"
         R"((?:this )?skill (?:and some mobility skills share the same cooldown|shares cooldown with certain mobility skills)\.?|)"
         R"(shares cooldown with certain mobility skills|)"
         // Beams: one hits the dummy (unless they can hit the same enemy); the others, their direction and what bonuses

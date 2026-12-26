@@ -295,6 +295,8 @@ double lifeRegeneration(const ModDB& db, const EvalContext& ctx, double maxLife)
 void setShieldCharge(Defences& d, const ModDB& db, const EvalContext& ctx);
 // The build's restores (Defences::restores), read with `ctx`.
 void setRestores(Defences& d, const ModDB& db, const EvalContext& ctx);
+// Whether a line of yours deals you damage as you fight ("if you have taken damage recently").
+bool damagesYou(const ModDB& db, EvalContext ctx);
 // The ailments kept off you: the chance and Defences::immunities, read with `ctx`.
 void setAilmentAvoidance(Defences& d, const ModDB& db, const EvalContext& ctx);
 // The build's losses (Defences::losses) from its lines, read with `ctx`; the calculated skill's own costs are added with its rates.

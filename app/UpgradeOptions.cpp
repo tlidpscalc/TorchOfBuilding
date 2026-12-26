@@ -288,7 +288,7 @@ nlohmann::json legendaryItem(const nlohmann::json& legendary, const std::vector<
             const QString text = qs(variants[groups[g]][static_cast<std::size_t>(picks[g])].get<std::string>());
             const std::vector<double> rolls = RollEditor::newRolls(text);
             put(text, rolls);
-            choices.push_back({{"group", groups[g]}, {"index", picks[g]}, {"corroded", false}, {"values", rolls}});
+            choices.push_back({{"group", groups[g]}, {"index", picks[g]}, {"option", text.toStdString()}, {"corroded", false}, {"values", rolls}});
         }
     };
     const nlohmann::json& fixed = arrayOf(legendary, "lines");

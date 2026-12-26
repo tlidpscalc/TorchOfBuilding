@@ -366,6 +366,10 @@ struct BuildState {
     std::vector<std::string> installedCurses;   // Curse skills in the Active Skill slots (Pungent Stimulant Salt)
     std::vector<std::string> installedEmpowers; // Empower skills in the Active Skill slots (Pungent Stimulant Salt)
     std::vector<std::string> curses;            // every Curse on the enemy: slotted and triggered (the curse limit)
+    // Eternity's stacks (owner, 2026-12-26): each Config count its worn lines give and its cap, the line's own roll. The
+    // Config tab lists them all, whether or not they change the DPS.
+    std::map<std::string, double> stackCaps;
+    std::vector<std::string> minionCurses;      // those of them your Minions' damage triggers
     // A Curse's card timing ("Lasts 5s.", "Cooldown: 8 s") and what casts it, for its uptime (SkillDps.cpp curseUptime).
     struct CurseTiming {
         enum class By { Hand, Medium, Trigger };

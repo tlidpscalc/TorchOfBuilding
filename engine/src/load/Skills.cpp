@@ -1038,8 +1038,10 @@ void LoadContext::gearCurses() {
     for (const char* slots : {"active", "passive"})
         for (const auto& s : arr(skills, slots))
             if (const nlohmann::json* card = s.is_object() && s.value("enabled", true) ? data.skill(s.value("name", "")) : nullptr;
-                card && (cardTags(*card) & bit(SkillTag::Summon)))
+                card && (cardTags(*card) & bit(SkillTag::Summon))) {
                 b.config.flags.try_emplace("summons minions", true);
+                if (cardTags(*card) & bit(SkillTag::SpiritMagus)) b.config.flags.try_emplace("spirit magus nearby", true);
+            }
     for (const auto& s : arr(skills, "active"))
         if (const nlohmann::json* card = s.is_object() ? data.skill(s.value("name", "")) : nullptr;
             card && (cardTags(*card) & bit(SkillTag::Summon))) {
@@ -1188,6 +1190,7 @@ void LoadContext::triggeredSkills() {
         const auto known = std::ranges::find(curseTriggers, name, &std::pair<std::string, std::pair<const nlohmann::json*, int>>::first);
         if (known == curseTriggers.end()) curseTriggers.push_back({name, {card, level}});
         else known->second.second = std::max(known->second.second, level);
+        if (condition == "has minions" && std::ranges::find(b.minionCurses, name) == b.minionCurses.end()) b.minionCurses.push_back(name);
         // The shortest cooldown among its lines renews it most often (a line with none: as often as hits come).
         if (!curseCooldown.contains(name) || interval < curseCooldown[name]) curseCooldown[name] = interval;
     }
@@ -2095,7 +2098,8 @@ void LoadContext::empowerUptime() {
                      "Empower: " + buff.name, {.scope = buff.name});
         }
         double duration = (buff.duration + buff.durationAtMax) *
-                          (1.0 + b.mods.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) / 100.0) *
+                          (1.0 + (b.mods.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) +
+                                  (buff.warcry ? 0.0 : b.mods.sum(ModType::Increased, {"EmpowerDefensiveDuration"}, ctx))) / 100.0) *
                           b.mods.more({"SkillEffectDuration"}, ctx);
         // "+1% additional duration for the current Warcry for each enemy affected by Warcry" (owner, 2026-11-01): the
         // enemies it affects as SkillDps counts them (an Elite dummy is 5, plus the minimum), or the Config's.

@@ -57,6 +57,9 @@ public:
         std::function<int(const QString&)> requiredSlot;   // 1-5 for a support with its own slot, else 0
         double energyLeft = -1.0;                          // what the character has to spend (negative: unknown)
         int target = -1;                                   // the slot picks go in (-1: the free slots in order)
+        // Whether a support fits next to the other slots' ones (unset: all do): a pick that gives the skill a tag brings
+        // in that tag's supports (Rumbling Thunder the Mobility ones; owner, 2026-12-26).
+        std::function<bool(const QString&, const std::vector<std::string>& alongside)> fits;
     };
 
     // DPS changes for the picker's tiles, worked out away from the window: a job made on the GUI thread (it copies
@@ -115,6 +118,8 @@ private:
     void setChanges(const std::map<QString, double>& changes);   // the tiles' DPS changes, then best first again
     void tileClicked(const QString& name);
     void showSlots();
+    std::vector<std::string> alongside(int slot) const;   // the other slots' supports, the picked ones in place
+    void checkFits();   // which tiles fit the slot the next pick goes in; takes out picks that no longer do
     void rerank();
     void stopRanking(bool waitAll = false);   // cancels the run; waitAll joins every run (for closing)
 

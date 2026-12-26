@@ -1854,3 +1854,23 @@ TEST_CASE("What your Minions' Critical Strikes and hits give you (2026-12-26)") 
     CHECK(run("Chromatic Shot", {"Gains Spell Aggression when Minion Spells land a Critical Strike"}, true) == Approx(shot * 1.07 * 1.07));
     CHECK(run("Chromatic Shot", {"20% chance to gain a stack of a random Blessing when Minions deal damage"}, true) > shot * 1.1);
 }
+
+TEST_CASE("Source Code: Power Surge: +20% additional Lightning Damage while the Minions move") {
+    const ParseResult surge = parseModLine("+20% additional Lightning Damage to you and allies if Minions summoned by this skill have recently moved more than 10m");
+    REQUIRE(surge.mods.size() == 2);
+    CHECK(surge.mods[0].requiredTags == 0);
+    CHECK(surge.mods[1].requiredTags == bit(SkillTag::Minion));
+    const auto run = [](bool affix, bool moving) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Spark";
+        nlohmann::json module = {{"name", "Module: Test Captain"}};
+        if (affix) module["module_affixes"] = {"Source Code: Power Surge"};
+        build["skills"]["active"] = {{{"name", "Test Spark"}}, module};
+        if (moving) build["config"]["flags"] = {"minions moved recently"};
+        GameData data = attackData();
+        data.moduleAffixes = gameData().moduleAffixes;
+        return calculateMainSkillDps(loadBuild(data, build)).hitDps;
+    };
+    CHECK(run(true, true) == Approx(run(false, false) * 1.2));
+    CHECK(run(true, false) == Approx(run(false, false)));   // on the dummy they stand still (owner, 2026-12-26)
+}

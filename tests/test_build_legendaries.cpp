@@ -121,6 +121,22 @@ TEST_CASE("Every gear legendary has a gear type") {
     CHECK(lines == 5);
 }
 
+// The Crafter pairs a random line's options with their corroded versions by place, so both lists are as long (a two-line
+// option was two options until 2026-12-26: a corroded Imperial Iron Sentry could not be made).
+TEST_CASE("Every random legendary line has one corroded version per option") {
+    std::ifstream lin(std::string(TOB_DATA_DIR) + "/json/legendaries.json");
+    const nlohmann::json legendaries = nlohmann::json::parse(lin);
+    for (const auto& [name, l] : legendaries.items()) {
+        const nlohmann::json& variants = l.at("variants");
+        for (const auto& [group, options] : variants.items())
+            if (group.starts_with("<") && variants.contains(group + " Corroded")) {
+                INFO(name << " " << group);
+                CHECK(options.size() == variants[group + " Corroded"].size());
+            }
+    }
+    CHECK(legendaries["Imperial Iron Sentry"]["variants"]["<A Random Attack Sentry or Spell Sentry Affix>"].size() == 2);
+}
+
 // A craftable lower tier (affix_tiers.json) never has a bigger number than the same affix's tier 0 (gear_types.json), and
 // never beats a better tier there in every number (chest armor's Elemental Resistance; owner, 2026-12-25).
 // Tiers past 7 are not craftable, and in "for every N" lines a bigger N is weaker.
@@ -1363,10 +1379,10 @@ TEST_CASE("Legendary rulings of 2026-11-06, set 6") {
     // Exemption Thunderhell: no cap on the hits.
     CHECK(skillWith("Test Spark", {"+2% Lightning Damage per recent hit with Thunder Focus"}, {{"recent hit with thunder focus", 100}}).hitDps == Approx(spark * 3.0));
 
-    // Shadow Dance: the Wilt is on you.
+    // Shadow Dance: the Wilt is on you (test_build_defences.cpp).
     const ParseResult dance = parseModLine("Gains 1 stack of Wilt with 30 Base Damage every 0.1s when there is an Elite in Proximity", "test");
-    CHECK(dance.ok);
-    CHECK(dance.inert);
+    REQUIRE(dance.ok);
+    CHECK(dance.mods.at(0).stat == "OwnWilt");
 
     // "Recently" lines turn on with the skill they name, and Config can turn them off.
     auto pair = [](std::initializer_list<const char*> lines, bool second, const char* off = nullptr) {

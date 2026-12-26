@@ -19,6 +19,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QVBoxLayout>
 
@@ -26,6 +27,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 
 namespace {
 
@@ -569,12 +571,47 @@ int SkillPicker::activeSlot() const {
     return -1;
 }
 
+std::vector<std::string> SkillPicker::alongside(int slot) const {
+    std::vector<std::string> out;
+    for (int k = 0; k < 5; ++k)
+        if (const QString& name = pending_[k].isEmpty() ? setup_.current[k].name : pending_[k]; k != slot && !name.isEmpty())
+            out.push_back(name.toStdString());
+    return out;
+}
+
+void SkillPicker::checkFits() {
+    if (!setup_.fits) return;
+    for (int k = 0; k < 5; ++k)
+        if (!pending_[k].isEmpty() && !setup_.fits(pending_[k], alongside(k))) {
+            note_ = tr("%1 was taken out: it no longer fits %2.").arg(lang::skill(pending_[k]), lang::skill(setup_.skill));
+            pending_[k].clear();
+            k = -1;   // it may have been what let another in
+        }
+    const std::vector<std::string> others = alongside(activeSlot());
+    std::set<QString> tags;
+    for (SkillTile* t : tiles_) {
+        const bool fits = setup_.fits(t->name(), others);
+        t->setProperty("tobUnfit", !fits);
+        if (fits)
+            for (const QString& tag : t->tags()) tags.insert(tag);
+    }
+    for (const auto& [tag, b] : tagButtons_) {   // no button for a tag none of them has
+        b->setVisible(tags.contains(tag));
+        if (tags.contains(tag) || !b->isChecked()) continue;
+        QSignalBlocker block(b);
+        b->setChecked(false);
+    }
+}
+
 void SkillPicker::filter() {
     const QString text = search_->text().trimmed();
     const int active = activeSlot();
-    int shown = 0;
+    int shown = 0, fitting = 0;
     for (SkillTile* t : tiles_) {
-        bool visible = t->matches(text);
+        const bool fits = !t->property("tobUnfit").toBool() ||
+                          std::find(pending_.begin(), pending_.end(), t->name()) != pending_.end();   // picked: can be undone
+        fitting += fits;
+        bool visible = fits && t->matches(text);
         for (const auto& [tag, b] : tagButtons_)
             if (visible && b->isChecked() && !t->tags().contains(tag)) visible = false;
         // Supports with their own slot (Activation Medium: 1, Magnificent: 3, Noble: 5) show only when the next pick
@@ -586,7 +623,7 @@ void SkillPicker::filter() {
         t->setProperty("tobShown", visible);
         shown += visible;
     }
-    count_->setText(tr("%1 of %2").arg(shown).arg(tiles_.size()));
+    count_->setText(tr("%1 of %2").arg(shown).arg(fitting));
     bool anyTag = false;
     for (const auto& [tag, b] : tagButtons_) anyTag |= b->isChecked();
     allTags_->setChecked(!anyTag);
@@ -680,6 +717,7 @@ std::vector<SkillPicker::Placement> SkillPicker::placements() const {
 }
 
 void SkillPicker::showSlots() {
+    checkFits();
     while (QLayoutItem* item = stripLayout_->takeAt(0)) {
         delete item->widget();
         delete item;
@@ -811,6 +849,7 @@ void SkillPicker::rerank() {
     stopRanking();
     QStringList names;
     for (SkillTile* t : tiles_) {
+        if (t->property("tobUnfit").toBool() && std::find(pending_.begin(), pending_.end(), t->name()) == pending_.end()) continue;
         names << t->name();
         t->setStale();
     }

@@ -172,6 +172,41 @@ static bool ownSkills(const Mod& m, const ModDB& db, EvalContext ctx, std::strin
     return db.applies(m, ctx);
 }
 
+// Damage of a type your own gear deals you all the time, as that type's Damage Over Time (resistance and damage-taken lines; no
+// Armor, ASSUMED for Void Orbs too). Trauma comes with your Critical Strikes: 4 s each, at most one (tlidb). ASSUMED: the line's
+// number is its damage a second, as Base Damage is. Wilt: a stack every so many s, each for 1.5 s, up to 30.
+static void addOwnDamage(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    constexpr double kTick = 0.1, kWiltSeconds = 1.5, kMaxWilt = 30.0;
+    for (const Mod& m : db.mods()) {
+        const bool trauma = m.stat == "OwnTrauma", wilt = m.stat == "OwnWilt";
+        if ((!trauma && !wilt && m.stat != "OwnVoidOrbs") || !db.applies(m, ctx)) continue;
+        const std::string ailment = trauma ? "Trauma" : wilt ? "Wilt" : "";
+        if (!ailment.empty() && (db.flag("ImmuneTo" + ailment, ctx) || db.flag("ImmuneTo" + ailment + "Damage", ctx))) continue;
+        double lasts = (wilt ? d.erosionEhp : d.physicalEhp).dotEhp;
+        for (const auto& [name, ehp] : d.ailmentEhp)
+            if (name == ailment) lasts = ehp;
+        if (lasts <= 0.0) continue;
+        const double stacks = wilt ? std::min(kMaxWilt, kWiltSeconds / std::max(0.01, std::stod(m.group))) : 1.0;
+        d.losses.push_back({Defences::Loss::Pool::Damage, Defences::Loss::Of::Flat, m.value * stacks * kTick * d.ehpPool / lasts,
+                            trauma ? "OwnTrauma" : "Time", kTick, trauma ? 0.0 : kTick});
+    }
+}
+
+bool damagesYou(const ModDB& db, EvalContext ctx) {
+    for (const Mod& m : db.mods()) {
+        const bool own = m.stat == "SelfDamageCurrentLife" || m.stat == "OwnTrauma" || m.stat == "OwnWilt" || m.stat == "OwnVoidOrbs";
+        const bool terra = m.stat == "PoolLoss" && m.group.starts_with("damage|") && m.group.find("|Terra|") != std::string::npos;
+        if (!own && !terra && !(m.stat == "PoolLoss" && m.group.starts_with("damage|") &&
+                                (m.group.find("|Time|") != std::string::npos || m.group.find("|Cast|") != std::string::npos))) continue;
+        const std::string name = ctx.skillName;
+        if (terra) ctx.skillName = m.skillScope;
+        const bool on = m.value > 0.0 && db.applies(m, ctx);
+        ctx.skillName = name;
+        if (on) return true;
+    }
+    return false;
+}
+
 void setLosses(Defences& d, const ModDB& db, const EvalContext& ctx) {
     using Loss = Defences::Loss;
     d.losses.clear();
@@ -187,6 +222,7 @@ void setLosses(Defences& d, const ModDB& db, const EvalContext& ctx) {
                             of == "max" ? Loss::Of::Max : of == "current" ? Loss::Of::Current : of == "pools" ? Loss::Of::MaxPools : Loss::Of::Flat,
                             db.effectiveValue(m, ctx), need, std::stod(m.group.substr(c + 1)), 0.0});
     }
+    if (d.physicalEhp.dotEhp > 0.0) addOwnDamage(d, db, ctx);   // else calculateDefences, once it knows them
 }
 
 static double lostPerSecond(const Defences& d, Defences::Loss::Pool pool, double max, double current) {
@@ -550,6 +586,10 @@ Defences calculateDefences(const BuildState& build) {
     // (Context.cpp); they read 0 here before (Killer_Sage_forking's sheet, 2026-11-11).
     Config config = withAttributes(db, build.config);
     setReach(config, db);
+    if (!config.var("enemies nearby"))   // as the DPS counts them (Context.cpp)
+        config.vars["enemies nearby"] = config.flag("not nearby the enemy")
+                                            ? 0.0
+                                            : config.varOr("enemy count", config.flag("not fighting an elite") ? 1.0 : constants::kEliteEnemyCount);
     // Lone Walker's "+2% Aura Effect per +3% Sealed Mana Compensation" is asked as each aura (its effect scope): that
     // aura's own compensation, as the DPS reads it (Context.cpp). Without it the line scaled no aura's defences.
     if (const auto spent = config.var("mana consumed per second"); spent && !config.var("mana consumed recently"))   // the first pass's
@@ -933,6 +973,7 @@ Defences calculateDefences(const BuildState& build) {
     d.lightningEhp = ehp(Lightning);
     d.erosionEhp = ehp(Erosion);
     ailmentDamage(d, db, ectx);
+    addOwnDamage(d, db, ectx);
     return d;
 }
 

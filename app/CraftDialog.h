@@ -43,6 +43,11 @@ void addLegendaryTiers(nlohmann::json& legendaries, const nlohmann::json& tiers)
 // A legendary line's text at a tier: 0 its corroded text, 1 its normal one, 2 and 3 its lower ones ("lower"); the
 // normal text when the line has no such tier.
 std::string legendaryLineText(const nlohmann::json& line, int tier);
+
+// Which option of its group a saved random line of `legendary` holds ({group, index, option}, craft.legendary.choices): the
+// one with its text, else its index (-1: none saved). Before 2026-12-26 there was no text, and each line of a two-line
+// option (Imperial Iron Sentry's) counted as an option.
+int savedOption(const nlohmann::json& legendary, const nlohmann::json& choice);
 // Adds affix_tiers.json's rows (tools/scraper/affix_tiers.py: tli-dps-calc's tiers of crafted affixes that tlidb lacks, e.g.
 // a Scepter's Intelligence T8-T12) to gear_types.json's prefixes and suffixes, by gear type. Rows with "crafted": false
 // (the tiers past T7) stay off the crafting board's ranges and Tier: list.

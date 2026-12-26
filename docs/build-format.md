@@ -203,7 +203,9 @@ Any other top-level field is carried along untouched (§14).
 - **`craft`:** the Crafter's data, which the engine never reads.
   - Crafted items: `kind`, `base`, `type`, `ilvl`, `corrosion`, `base_affixes`, `prefixes`/`suffixes` (each
     `{family, tier, upgrade, values}`), `blending`, `tower`, `organ`.
-  - Legendaries: `kind: "legendary"`, `legendary: {name, lines, choices}`.
+  - Legendaries: `kind: "legendary"`, `legendary: {name, lines, choices}`. A random line is one of `choices`:
+    `{group, index, option, corroded, values}`, `option` being the rolled affix's normal text in `legendaries.json`
+    (an affix of two lines has them joined with " | ").
 - **Without `craft`:** an item still works, and the gear editor shows it as "(custom)".
 
 **Slots:** Helmet, Chest, Gloves, Boots, Belt, Amulet, Ring 1, Ring 2, Main Hand, Off Hand. A craft-less item in

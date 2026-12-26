@@ -28,8 +28,8 @@ double CalcContext::blessingGainKept(const std::string& t) {
 
 // "You lose 4 stacks of Blessing every 2 s": 4 of each type (owner). With the gains keeping up, the stacks fall by 4 and fill up
 // again evenly; otherwise only what comes in between two losses is ever held. "-58% Blessing Duration for you": a gain refreshes
-// every stack, so it only tells when the gains come further apart than the stacks last. ASSUMED: the gains come evenly; Blessing
-// Duration on the build's own items is not read, so it does not make up for it.
+// every stack, so it only tells when the gains come further apart than the stacks last. ASSUMED: the gains come evenly; the
+// Blessing Duration of the build's own items adds up with the map's.
 void CalcContext::loseBlessings(const std::string& t, double rate, double gains, bool configured, double& regular) {
     if (configured || regular <= 0.0) return;
     double lost = 0.0, period = 0.0, longer = 0.0;
@@ -42,10 +42,16 @@ void CalcContext::loseBlessings(const std::string& t, double rate, double gains,
         lost += m.value;
         period = std::stod(m.group.substr(m.group.find('|') + 1));
     }
-    if (longer != 0.0) {
-        const double seconds = kBlessingSeconds * std::max(0.0, 1.0 + longer / 100.0);
-        if (gains * seconds < 1.0) regular = std::min(regular, rate * seconds);
-        r.breakdown.add("Buffs", std::format("{} Blessing lasts {:g} s on this map, gained {:.2f} times a second: {:.2f} held on average", t, seconds, gains, regular));
+    double more = 1.0;
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "BlessingDuration" || !namesType(m.group, t) || !db.applies(m, ctx)) continue;
+        if (m.type == ModType::Additional) more *= 1.0 + m.value / 100.0;
+        else longer += m.value;
+    }
+    const double seconds = kBlessingSeconds * std::max(0.0, 1.0 + longer / 100.0) * more;
+    if (gains > 0.0 && gains * seconds < 1.0) {   // a source without a rate (an Elixir never charged here) is held at max (owner)
+        regular = std::min(regular, rate * seconds);
+        r.breakdown.add("Buffs", std::format("{} Blessing lasts {:.3g} s, gained {:.2f} times a second: {:.2f} held on average", t, seconds, gains, regular));
     }
     if (lost > 0.0 && period > 0.0) {
         const double taken = std::min(lost, regular);

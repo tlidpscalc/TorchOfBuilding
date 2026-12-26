@@ -116,8 +116,6 @@ QString CraftDialog::choiceText(const ChoiceRow& c, int option) const {
     const nlohmann::json corroded = variants.value(c.group + " Corroded", nlohmann::json::array());
     const std::size_t i = static_cast<std::size_t>(option);
     if (i >= options.size()) return {};
-    if (c.corroded->isChecked() && corroded.size() == 2 * options.size())
-        return qs(corroded[2 * i].get<std::string>()) + " | " + qs(corroded[2 * i + 1].get<std::string>());
     if (c.corroded->isChecked() && i < corroded.size()) return qs(corroded[i].get<std::string>());
     return qs(options[i].get<std::string>());
 }

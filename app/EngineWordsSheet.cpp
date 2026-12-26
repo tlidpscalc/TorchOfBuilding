@@ -282,6 +282,7 @@ const char* const kSources[] = {   // sources
     QT_TRANSLATE_NOOP("EngineWords", "Base ratio"),
     QT_TRANSLATE_NOOP("EngineWords", "Sealed Life counts as lost"),
     QT_TRANSLATE_NOOP("EngineWords", "Life swing of the Berserk cycle"),
+    QT_TRANSLATE_NOOP("EngineWords", "Your average Life, with what takes and restores it"),
     QT_TRANSLATE_NOOP("EngineWords", "As the calculation holds it (Config sets it)"),
     QT_TRANSLATE_NOOP("EngineWords", "Average, as Life costs take it and Regain gives it back"),
     QT_TRANSLATE_NOOP("EngineWords", "Average, as self-damage and Life costs take it and Regain gives it back"),

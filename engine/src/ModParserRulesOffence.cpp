@@ -473,7 +473,7 @@ TOB_NOINLINE void addSkillRules(std::vector<Rule>& r) {
     // also applied to the skill's additional Steep Strike Damage" (SkillDps).
     // "Slash-Strike Skill Area" (Blazing Sun), "Attack Skill Area" (Raging Warcry's "+80% Attack Skill Area for
     // allies"): Skill Area for those skills only.
-    r.push_back(Rule{re(R"(^([+-]?[\d.]+)% (additional )?(?:(slashstrike|attack|spell|melee) )?skill area$)"),
+    r.push_back(Rule{re(R"(^([+-]?[\d.]+)% (additional )?(?:(slashstrike|attack|spell|melee|fire|cold|lightning|erosion|physical|sentry|terra|demolisher|projectile|shadow strike) )?skill area$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("SkillArea", m[2].matched ? ModType::Additional : ModType::Increased, std::stod(m[1].str()));
                          const std::string kind = m[3].str();
@@ -481,6 +481,8 @@ TOB_NOINLINE void addSkillRules(std::vector<Rule>& r) {
                          else if (kind == "attack") mod.requiredTags = bit(SkillTag::Attack);
                          else if (kind == "spell") mod.requiredTags = bit(SkillTag::Spell);
                          else if (kind == "melee") mod.requiredTags = bit(SkillTag::Melee);
+                         else if (kind == "shadow strike") mod.requiredTags = bit(SkillTag::ShadowStrike);
+                         else if (const auto tag = kind.empty() ? std::nullopt : skillTagFromString(kind)) mod.requiredTags = bit(*tag);
                          out.push_back(std::move(mod));
                          return true;
                      }});

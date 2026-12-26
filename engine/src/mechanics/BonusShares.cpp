@@ -65,6 +65,16 @@ void CalcContext::bonusShares() {
     double mobilityShare = 0.0;
     for (const Mod& m : db.mods())
         if (m.stat == "MovementSpeedMobilitySpeedShare" && db.applies(m, ctx)) mobilityShare += m.value;
+    // Its other half: "35% of the bonuses ... to the Cooldown Recovery Speed of Mobility skills" (Speed Phantom waits for its cooldown).
+    double recoveryShare = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "MovementSpeedMobilityRecoveryShare" && db.applies(m, ctx)) recoveryShare += m.value;
+    if (recoveryShare > 0.0) {
+        Mod recovery = builtin("CooldownRecoverySpeed", ModType::Increased,
+                               recoveryShare / 100.0 * db.sum(ModType::Increased, {"MovementSpeed"}, ctx), "Movement Speed (Mobility Skills)");
+        recovery.requiredTags = bit(SkillTag::Mobility);
+        db.add(recovery);
+    }
     if (mobilityShare > 0.0) {
         const double bonus = mobilityShare / 100.0 * db.sum(ModType::Increased, {"MovementSpeed"}, ctx);
         for (const char* stat : {"AttackSpeed", "CastSpeed"}) {

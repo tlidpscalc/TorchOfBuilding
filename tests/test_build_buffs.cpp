@@ -1078,6 +1078,51 @@ TEST_CASE("Empower: Black Hole's Damage Over Time for every 10 Affliction, and i
     CHECK(run(true, {"+100% Empower Effect"}) == Approx(run(false, {affliction, "+70% additional Damage Over Time"})));
 }
 
+TEST_CASE("Lines once passed over: longer Empower Skills, Blessings and Attack Aggression (coverage, thirteenth set)") {
+    // Multi-Coupling Equation: Aim's 6 s of 10 s become 9 s.
+    {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Shot";
+        build["skills"]["active"] = {{{"name", "Test Shot"}}, {{"name", "Test Aim"}}};
+        const auto uptime = [&](const char* line) {
+            nlohmann::json with = build;
+            with["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {line}}});
+            const auto up = loadBuild(attackData(), with).buffUptimes;
+            REQUIRE(up.size() == 1);
+            return up[0].uptime;
+        };
+        CHECK(uptime("+1% Fire Damage") == Approx(0.6));
+        CHECK(uptime("+50% Empower and Defensive Skill Effect Duration") == Approx(0.9));
+    }
+    auto held = [](double focus) { return Approx(skillWith("Test Bolt", {}, {{"focus blessing", focus}}).hitDps); };
+    // A stack every 20 s, for 10 s: half of one; +100% Duration keeps all four.
+    const char* every20 = "Gains a stack of Focus Blessing per 20 s while standing still";
+    CHECK(skillWith("Test Bolt", {every20}).hitDps == held(0.5));
+    CHECK(skillWith("Test Bolt", {every20, "+20% additional Blessing Duration"}).hitDps == held(0.6));
+    CHECK(skillWith("Test Bolt", {every20, "+100% Focus Blessing Duration"}).hitDps == held(4.0));
+    // Half the gains fill it: 2.5 stacks a gain.
+    CHECK(skillWith("Test Bolt", {every20, "50% chance to get the max stacks of Focus Blessing when Focus Blessing is gained"}).hitDps == held(1.25));
+    // Attack Aggression from defeats: 25% x 0.5 a second x 4 s is half the time.
+    const char* aggression = "25% chance to gain Attack Aggression on defeat(Max Active Divinity: 1)";
+    const double plain = skillWith("Test Strike", {}).castsPerSecond;
+    CHECK(skillWith("Test Strike", {aggression}).castsPerSecond == Approx(plain));
+    CHECK(skillWith("Test Strike", {aggression}, {{"enemies defeated per second", 0.5}}).castsPerSecond == Approx(plain * 1.025));
+    // Recklessness: each use costs Life, and its damage reads what that leaves (SkillDps.cpp withLifeSwing; owner, 2026-12-26).
+    const char* costs = "3% of current Life will be consumed when the supported skill is cast";
+    const char* lost = "+0.5% additional damage for the supported skill for every 1% Life lost, up to +26%";
+    CHECK(skillWith("Test Strike", {costs}).lifeConsumedPerCast == Approx(3.0));
+    const double none = skillWith("Test Strike", {lost}).hitDps;
+    const double swung = skillWith("Test Strike", {costs, lost}).hitDps;
+    CHECK(swung > 1.02 * none);
+    CHECK(swung <= Approx(1.26 * none));
+    CHECK(skillWith("Test Strike", {costs, lost, "Regenerates 30% Life per second"}).hitDps < swung);   // regeneration gives it back
+    // Full Life is lost too, and Life lost recently on; Config wins.
+    const char* full = "+50% additional damage at Full Life";
+    CHECK(skillWith("Test Strike", {costs, full}).hitDps == Approx(none));
+    CHECK(skillWith("Test Strike", {full}).hitDps == Approx(1.5 * none));
+    CHECK(skillWith("Test Strike", {costs, lost}, {{"life lost", 20.0}}).hitDps == Approx(1.1 * skillWith("Test Strike", {costs}).hitDps));
+}
+
 TEST_CASE("Empower: Aim's Euphoria buffs Projectile skills, scaled by Empower Effect, for its uptime") {
     // Mass Effect +20% per +1 Charge (its own +1 Max Charges) and Well-Fought Battle 3 x 10%: +50% Empower Effect,
     // so +35% x 1.5 = +52.5% additional damage. The -16% Attack Speed is not scaled by Empower Effect.
@@ -1504,7 +1549,9 @@ TEST_CASE("What a Netherrealm map takes from Blessings, Fervor and Blur (owner, 
     CHECK(skillWith("Test Bolt", {every2, shorter}).hitDps == held(4.0));
     CHECK(skillWith("Test Bolt", {every5, shorter}).hitDps == held(0.84));
     CHECK(skillWith("Test Bolt", {every5, "-60% Tenacity Blessing Duration for you"}).hitDps == held(4.0));
-    CHECK(parseModLine("+20% Blessing Duration").inert);   // an item's
+    // The items' own makes up for it: 10 s x (1 - 58% + 38%) = 8 s.
+    CHECK(skillWith("Test Bolt", {every5, shorter, "+38% Blessing Duration"}).hitDps == held(4.0));
+    CHECK(skillWith("Test Bolt", {every5, shorter, "+38% Tenacity Blessing Duration"}).hitDps == held(0.84));
     const SkillDpsResult plain = skillWith("Test Bolt", {"Have Fervor"});
     // No Fervor for 1.5 s after it is consumed: here devoured every 4 s.
     const char* wait = "Unable to gain Fervor for 1.5 s after losing it";
@@ -1745,6 +1792,12 @@ TEST_CASE("Stacks gained on defeat are a Config number, 0 on the dummy (Eternity
     const double plain = calculateMainSkillDps(run({})).dps;
     const BuildState none = run({morale});
     CHECK(none.config.var("eternal morale stacks").value_or(-1.0) == 0.0);
+    // The Config tab lists each worn line's buff with its roll as the cap (owner, 2026-12-26).
+    CHECK(none.stackCaps == std::map<std::string, double>{{"eternal morale stacks", 300.0}});
+    CHECK(run({"+50% chance to gain 2 stack(s) of Eternal Reign upon defeating an Elite, up to 10 stacks",
+               "+50% chance to gain 1 stack(s) of Eternal Guard on defeat. Stacks up to 189 time(s)"}).stackCaps ==
+          std::map<std::string, double>{{"eternal guard stacks", 189.0}, {"eternal reign stacks", 10.0}});
+    CHECK(run({}).stackCaps.empty());
     CHECK(calculateMainSkillDps(none).dps == Approx(plain));
     CHECK(calculateMainSkillDps(run({morale}, 10.0)).dps ==
           Approx(calculateMainSkillDps(run({"+40% damage", "+10% Attack and Cast Speed", "+2% Skill Effect Duration"})).dps));
@@ -2644,4 +2697,26 @@ TEST_CASE("Witch of the Night grants Focus Blessing only at max Night Feather st
     REQUIRE(two.tangles == 2.0);
     REQUIRE(two.dps > 0.0);
     CHECK(run(true, {source, attach, grant}).dps == Approx(two.dps * 1.2));
+}
+
+TEST_CASE("Minions can cast 1 additional Curse(s): a second Curse from your Minions, not of yours") {
+    const auto run = [](std::initializer_list<const char*> lines, bool hex) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Bolt";
+        build["skills"]["active"] = {{{"name", "Test Bolt"}}};
+        if (hex) build["skills"]["active"].push_back({{"name", "Test Hex"}});
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}};
+        for (const char* l : lines) ring["lines"].push_back(l);
+        build["items"].push_back(ring);
+        build["config"]["flags"] = {"has minions"};
+        return calculateMainSkillDps(loadBuild(attackData(), build)).hitDps;
+    };
+    const double bolt = skillWith("Test Bolt", {}).hitDps;
+    const char* timid = "Triggers Lv. 20 Timid Curse when Minions deal damage to enemies. Cooldown: 0.2 s";
+    const char* own = "Triggers Lv. 20 Timid Curse upon dealing damage to enemies. Cooldown: 0.2 s";
+    const char* more = "Minions can cast 1 additional Curse(s)";
+    CHECK(run({timid}, true) == Approx(bolt * 1.39));
+    CHECK(run({timid, more}, true) == Approx(bolt * 1.39 * 1.20));
+    CHECK(run({own, more}, true) == Approx(bolt * 1.39));   // both yours: the extra place stays empty
+    CHECK(run({timid, more}, false) == Approx(bolt * 1.39));
 }

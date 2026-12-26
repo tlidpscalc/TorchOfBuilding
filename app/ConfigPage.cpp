@@ -331,6 +331,7 @@ ConfigRow::ConfigRow(std::string name, ConfigEntry entry, QWidget* parent)
             connect(b, &QToolButton::clicked, this, [this, sign] {
                 double next = value_.value_or(0.0) + sign * entry_.step;
                 if (!name_.starts_with("enemy:")) next = std::max(0.0, next);
+                if (entry_.max) next = std::min(next, *entry_.max);
                 setValue(next, true);   // shows at once, before the recalculation
                 emit edited(this, next);
             });
@@ -390,7 +391,12 @@ void ConfigRow::commitText() {
     }
     if (value_ && text == number(*value_)) return;   // left as shown
     bool ok = false;
-    const double v = text.toDouble(&ok);
+    double v = text.toDouble(&ok);
+    if (ok && entry_.max && v > *entry_.max) {   // past the cap: the cap
+        v = *entry_.max;
+        edit_->setText(number(v));
+        if (value_ && v == *value_) return;
+    }
     if (!ok || (v < 0.0 && !name_.starts_with("enemy:"))) {
         setValue(value_, overridden_);
         return;
@@ -623,8 +629,11 @@ std::vector<ConfigPage::Option> ConfigPage::options(const BuildState& state, con
     const nlohmann::json vars = cfg.value("vars", nlohmann::json::object());
     std::vector<Option> out;
     auto add = [&](const std::string& name, bool isFlag) {
-        if (configNameIsInternal(name, isFlag) || name.find(" + ") != std::string::npos || !reads.contains(name)) return;
+        if (configNameIsInternal(name, isFlag) || name.find(" + ") != std::string::npos) return;
+        const auto cap = state.stackCaps.find(name);   // Eternity's stacks: listed though no calculation reads them (Eternal Guard)
+        if (cap == state.stackCaps.end() && !reads.contains(name)) return;
         Option o{name, describeConfig(name, isFlag), std::nullopt, false};
+        if (cap != state.stackCaps.end()) o.entry.max = cap->second;
         if (isFlag) o.entry.kind = ConfigKind::Flag;
         else if (o.entry.kind == ConfigKind::Flag) o.entry.kind = ConfigKind::Count;
         const auto seen = used.find(name);
@@ -637,6 +646,7 @@ std::vector<ConfigPage::Option> ConfigPage::options(const BuildState& state, con
             if (o.overridden) o.value = vars[name].get<double>();
             else if (seen != used.end()) o.value = seen->second;
             else o.value = state.config.var(name);
+            if (o.entry.max && o.value) o.value = std::min(*o.value, *o.entry.max);
         }
         out.push_back(std::move(o));
     };
@@ -668,7 +678,7 @@ std::vector<ConfigPage::Option> ConfigPage::shownOptions(std::vector<Option> all
     std::erase_if(all, [this, lost](const Option& o) {
         if (o.entry.advanced) return true;
         if (lost && (o.name == "fervor" || o.name == "low life")) return false;   // the note and the switch it names
-        if (o.overridden || enemySetting(o.name)) return false;
+        if (o.overridden || o.entry.max || enemySetting(o.name)) return false;
         const auto tested = matters_.find(o.name);
         return tested != matters_.end() && !tested->second;
     });
@@ -687,7 +697,8 @@ bool ConfigPage::fervorLost() const {
 void ConfigPage::showNotes() {
     const bool lost = fervorLost();
     for (ConfigRow* row : rows_)
-        if (row->name() == "fervor") row->setNote(lost ? tr("Lost: this build \"%1\"").arg(lang::line("Loses Fervor at Low Life")) : QString());
+        if (row->entry().max) row->setNote(tr("Up to %1").arg(number(*row->entry().max)));
+        else if (row->name() == "fervor") row->setNote(lost ? tr("Lost: this build \"%1\"").arg(lang::line("Loses Fervor at Low Life")) : QString());
 }
 
 void ConfigPage::showPosition() {
@@ -709,7 +720,9 @@ void ConfigPage::showPosition() {
 void ConfigPage::showOptions(const std::vector<Option>& list) {
     std::vector<std::string> names;
     for (const Option& o : list) names.push_back(o.name);
-    if (names != rowNames_) {
+    bool sameCaps = names == rowNames_;   // another Eternity's rolls: the rows again
+    for (std::size_t i = 0; sameCaps && i < list.size(); ++i) sameCaps = rows_[i]->entry().max == list[i].entry.max;
+    if (!sameCaps) {
         rebuildRows(list);
     } else {
         for (std::size_t i = 0; i < list.size(); ++i) rows_[i]->setValue(list[i].value, list[i].overridden);
@@ -884,7 +897,7 @@ std::vector<Variant> variantsFor(const std::string& name, const ConfigEntry& e, 
     }
     const auto v = value && std::isfinite(*value) && std::abs(*value) < 1e15 ? value : std::nullopt;
     if (v) {
-        out.push_back({QString("%1 → %2").arg(number(*v), number(*v + e.step)), *v + e.step});
+        if (!e.max || *v + e.step <= *e.max) out.push_back({QString("%1 → %2").arg(number(*v), number(*v + e.step)), *v + e.step});
         if (*v - e.step >= 0.0 || name.starts_with("enemy:"))
             out.push_back({QString("%1 → %2").arg(number(*v), number(*v - e.step)), *v - e.step});
     }
@@ -892,7 +905,7 @@ std::vector<Variant> variantsFor(const std::string& name, const ConfigEntry& e, 
     if (wide) {
         const double base = v.value_or(0.0);
         if (base != 0.0 && base - e.step > 0.0) out.push_back({{}, 0.0});
-        const double high = e.kind == ConfigKind::Percent ? 100.0 : std::max(10.0, 2.0 * base + 10.0 * e.step);
+        const double high = e.max ? *e.max : e.kind == ConfigKind::Percent ? 100.0 : std::max(10.0, 2.0 * base + 10.0 * e.step);
         if (high > base + e.step) out.push_back({{}, high});
     }
     return out;

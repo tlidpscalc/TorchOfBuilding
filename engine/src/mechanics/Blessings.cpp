@@ -121,6 +121,10 @@ static bool waitsForRegain(const Mod& source, const Config& cfg) {
 TOB_NOINLINE double CalcContext::generation(const std::string& t, double* gainsPerSecond) {
     double rate = 0.0, all = 0.0;
     const std::string prefix = t + "BlessingSource";
+    double toMax = 0.0;   // "50% chance to get the max stacks of Agility Blessing when Agility Blessing is gained"
+    for (const Mod& m : db.mods())
+        if (m.stat == "BlessingGainMaxChance" && m.group == t && db.applies(m, ctx)) toMax += m.value / 100.0;
+    toMax = std::min(1.0, toMax);
     for (const Mod& m : db.mods()) {
         if (m.type != ModType::Flag || m.value == 0.0 || !m.stat.starts_with(prefix) || !db.applies(m, ctx)) continue;
         if (!sourceWorks(std::string_view(m.stat).substr(prefix.size())) || waitsForRegain(m, cfg)) continue;
@@ -133,6 +137,7 @@ TOB_NOINLINE double CalcContext::generation(const std::string& t, double* gainsP
         const double interval = std::stod(m.group.substr(bar1 + 1, bar2 - bar1 - 1));
         double stacks = std::stod(m.group.substr(bar2 + 1));
         if (stacks <= 0.0) stacks = blessingMax(t);   // "Gains max stacks of ..."
+        else if (toMax > 0.0) stacks += std::max(0.0, blessingMax(t) - stacks) * toMax;
         double triggers = 0.0;
         if (trigger == "hit") triggers = *hitsPerSecond;
         else if (trigger == "crit") triggers = critRolls(cfg).value_or(*hitsPerSecond) * critChance;

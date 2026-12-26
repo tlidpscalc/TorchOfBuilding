@@ -822,6 +822,45 @@ void checkSharedCanvasSupports(const Selftest& self) {
           "other skills are not offered the Modularization supports; a Synthetic Troop skill its Force Field");
 }
 
+// Rumbling Thunder gives Thunder Spike the Mobility tag (owner, 2026-12-26): the picker offers the Mobility supports as soon
+// as it is picked or the opened slot is another than its own, and takes them out again with it.
+void checkPickerTagChange(const Selftest& self) {
+    const QString rumbling = "Thunder Spike: Rumbling Thunder (Noble)", quick = "Quick Mobility";
+    nlohmann::json supports = nlohmann::json::array();
+    for (const char* n : {"Quick Decision", "Critical Strike Rating Increase", "Critical Strike Damage Increase"}) supports.push_back({{"name", n}});
+    nlohmann::json build = {{"skills", {{"main", "Thunder Spike"}, {"active", {{{"name", "Thunder Spike"}, {"supports", supports}}}}}}};
+    SkillsEditor tab(self.game.skills, self.game.traits);
+    tab.setBuild(&build);
+    tab.selectSkillForTest("active", 0);
+    {
+        const std::unique_ptr<SkillPicker> picker = tab.supportPicker(3);
+        const bool before = picker->shownForTest().contains(quick);
+        picker->clickSlotForTest(4);
+        picker->clickForTest(rumbling);
+        picker->clickSlotForTest(3);
+        const bool with = picker->shownForTest().contains(quick) && picker->shownForTest().contains("Magic Dash");
+        picker->clickForTest(quick);
+        const QString queued = picker->stripForTest().join(", ");
+        picker->clickSlotForTest(4);
+        picker->clickForTest(rumbling);   // a second click undoes it
+        const QStringList strip = picker->stripForTest();
+        std::printf("    %s; then %s (%s)\n", qPrintable(queued), qPrintable(strip.join(", ")), qPrintable(picker->noteForTest()));
+        check(!before && with && queued.endsWith(quick + ", " + rumbling), "Rumbling Thunder picked brings the Mobility supports into the picker");
+        check(strip.size() == 5 && strip[3] == "-" && strip[4] == "-" && !picker->noteForTest().isEmpty() &&
+                  !picker->shownForTest().contains(quick),
+              "undoing it takes them out, a picked one too");
+    }
+    build["skills"]["active"][0]["supports"].push_back(nullptr);
+    build["skills"]["active"][0]["supports"].push_back({{"name", rumbling.toStdString()}});
+    tab.setBuild(&build);
+    tab.selectSkillForTest("active", 0);
+    const std::unique_ptr<SkillPicker> own = tab.supportPicker(4);   // opened on Rumbling Thunder itself
+    const bool inPlace = own->shownForTest().contains(quick);
+    own->clickSlotForTest(3);
+    check(!inPlace && own->shownForTest().contains(quick) && tab.supportPicker(3)->shownForTest().contains(quick),
+          "with it equipped the other slots offer them, its own does not");
+}
+
 // A Synthetic Troop Module's affixes: two pickers (three on an Ultimate Module); a game import's ids are named.
 void checkModuleAffixes(const Selftest& self) {
     const tob::GameData& game = self.game;
@@ -1008,5 +1047,6 @@ void selftestSkills(const Selftest& self) {
     checkScentBottles(self);
     checkModuleAffixes(self);
     checkSharedCanvasSupports(self);
+    checkPickerTagChange(self);
     checkSkillSlots(self);
 }

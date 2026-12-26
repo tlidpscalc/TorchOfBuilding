@@ -106,6 +106,7 @@ bool addOnDefeatStacks(BuildState& b, const std::string& text, const std::string
     const std::string var = name + " stacks";
     const double cap = std::stod(m[2].matched ? m[2].str() : m[3].str());
     b.config.vars.try_emplace(var, 0.0);
+    b.stackCaps[var] = std::max(b.stackCaps[var], cap);
     b.lines.push_back({source, text, true, false, ""});
     for (const std::string& effect : effects->second) {
         const ParseResult pr = parseModLine(effect, source);

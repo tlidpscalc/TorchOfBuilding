@@ -276,7 +276,7 @@ const char* const kBuffs[] = {   // buffs
     QT_TRANSLATE_NOOP("EngineWords", "%1 Blessing devoured every %2 s: %3 stacks, %4 held on average"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 Blessing devoured: %2 of the main skill's uses buffed"),
     QT_TRANSLATE_NOOP("EngineWords", "Fervor devoured every %1 s: %2 Rating, %3 held on average"),
-    QT_TRANSLATE_NOOP("EngineWords", "%1 Blessing lasts %2 s on this map, gained %3 times a second: %4 held on average"),
+    QT_TRANSLATE_NOOP("EngineWords", "%1 Blessing lasts %2 s, gained %3 times a second: %4 held on average"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 Blessing: %2 stacks lost every %3 s on this map, %4/s gained, %5 held on average"),
     QT_TRANSLATE_NOOP("EngineWords", "Mirrored Shade: %1 of %2 stacks"),
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2 Tide Effect from Skill Area"),

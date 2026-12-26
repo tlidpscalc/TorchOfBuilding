@@ -606,8 +606,10 @@ TOB_NOINLINE void CalcContext::sheetReadStats(SheetRows& w, const std::string& g
         const double lost = cfg.varOr("life lost", 0.0);
         SheetStat& row = w.add(group, "Life lost", SheetRows::pct(lost));
         const bool sealed = std::abs(lost - r.defences.sealedLifePercent) < 1e-9;
-        const bool swing = cfg.flags.contains("berserk");   // berserkCycle sets each part's Life
-        row.sources.push_back({sealed ? "Sealed Life counts as lost" : swing ? "Life swing of the Berserk cycle" : "Set in Config",
+        const bool cycle = cfg.flags.contains("berserk");   // berserkCycle sets each part's Life
+        const bool swing = cfg.flag(kSwingLosesLife) && !build.lowLifeSet;
+        row.sources.push_back({sealed ? "Sealed Life counts as lost" : cycle ? "Life swing of the Berserk cycle"
+                                      : swing ? "Your average Life, with what takes and restores it" : "Set in Config",
                                SheetRows::pct(lost)});
     }
     // "for every +1 Charge" (a support's effect on its Empower skill): each skill's Max Charges, asked as that skill.

@@ -2353,6 +2353,46 @@
         <source>Summon Skills cast recently</source>
         <translation type="unfinished">最近施放召唤技能的次数</translation>
     </message>
+    <message>
+        <source>Minions moved more than 10 m recently</source>
+        <translation type="unfinished">召唤物最近移动超过 10 米</translation>
+    </message>
+    <message>
+        <source>Been hit recently</source>
+        <translation type="unfinished">最近被击中过</translation>
+    </message>
+    <message>
+        <source>A Spirit Magus is Nearby</source>
+        <translation type="unfinished">附近有魔灵</translation>
+    </message>
+    <message>
+        <source>Are you standing on a Terra?</source>
+        <translation type="unfinished">你是否站在地面技能上？</translation>
+    </message>
+    <message>
+        <source>Eternal Morale stacks</source>
+        <translation type="unfinished">永恒斗志层数</translation>
+    </message>
+    <message>
+        <source>Eternal Nightmare stacks</source>
+        <translation type="unfinished">永恒梦魇层数</translation>
+    </message>
+    <message>
+        <source>Eternal Shadow stacks</source>
+        <translation type="unfinished">永恒虚影层数</translation>
+    </message>
+    <message>
+        <source>Eternal Guard stacks</source>
+        <translation type="unfinished">永恒守护层数</translation>
+    </message>
+    <message>
+        <source>Eternal Reign stacks</source>
+        <translation type="unfinished">永恒主宰层数</translation>
+    </message>
+    <message>
+        <source>Up to %1</source>
+        <translation type="unfinished">上限 %1</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -5962,10 +6002,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">每 %1 秒吞噬战意：%2 点战意值，平均保有 %3</translation>
     </message>
     <message>
-        <source>%1 Blessing lasts %2 s on this map, gained %3 times a second: %4 held on average</source>
-        <translation type="unfinished">%1在此地图中持续 %2 秒，每秒获得 %3 次：平均保有 %4 层</translation>
-    </message>
-    <message>
         <source>%1 Blessing: %2 stacks lost every %3 s on this map, %4/s gained, %5 held on average</source>
         <translation type="unfinished">%1：在此地图中每 %3 秒失去 %2 层，每秒获得 %4 层，平均保有 %5 层</translation>
     </message>
@@ -7284,6 +7320,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Isomorphic Arms: the Main-Hand Weapon adds %1 Base Damage</source>
         <translation type="unfinished">同构武装：主手武器增加 %1 基础伤害</translation>
+    </message>
+    <message>
+        <source>%1 Blessing lasts %2 s, gained %3 times a second: %4 held on average</source>
+        <translation type="unfinished">%1持续 %2 秒，每秒获得 %3 次：平均保有 %4 层</translation>
+    </message>
+    <message>
+        <source>Your average Life, with what takes and restores it</source>
+        <translation type="unfinished">你的平均生命值，已计入扣除与恢复</translation>
     </message>
 </context>
 <context>
@@ -12147,6 +12191,10 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     <message>
         <source>Remove %1</source>
         <translation type="unfinished">移除 %1</translation>
+    </message>
+    <message>
+        <source>%1 was taken out: it no longer fits %2.</source>
+        <translation type="unfinished">%1 已移除：它不再适用于 %2。</translation>
     </message>
 </context>
 <context>

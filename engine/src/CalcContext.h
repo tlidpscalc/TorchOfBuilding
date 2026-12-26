@@ -183,6 +183,8 @@ struct CalcContext {
     void varResolver();
     void regainedRecently();
     void countJumps();
+    void movementOnEvents();
+    void movementFrom(std::string_view event, double perSecond);
     void movementAndStacks();
     void attributes();
     void weaponSituation();

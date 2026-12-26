@@ -479,7 +479,12 @@ def parse_legendary(slug: str, html: str) -> dict:
         header = card_header(card) or "Normal"
         if header in variants:
             continue
-        variants[header] = [ln for s in spans for ln in text_lines(s)]
+        # A random line is one of the card's affixes, whole: one of two lines (Imperial Iron Sentry's "Sentries can
+        # perform Multistrike" and its damage) is joined with " | ", so it stays one option and pairs with its corroded
+        # one. "Gains the following buffs by turns ...:" reads on into the three buffs under it (owner, 2026-11-06).
+        variants[header] = [ln for s in spans for ln in text_lines(s)] if not header.startswith("<") else [
+            (" " if ls[0].startswith("Gains the following buffs by turns") else " | ").join(ls)
+            for s in spans if (ls := text_lines(s))]
 
     # Implicit lines (above the rule, e.g. "+1777 Gear Armor") stay on corrosion. Every other line has exactly
     # one corroded counterpart; tlidb gives both the same modifier id apart from the last digit (1 normal,
@@ -521,11 +526,6 @@ def parse_legendary(slug: str, html: str) -> dict:
                   and not el.find_parent("span", attrs={"data-modifier-id": True})):
                 above += 1
         break
-    # "Gains the following buffs by turns ...:" and the three buffs under it are one affix (owner, 2026-11-06).
-    for group, options in variants.items():
-        for i, line in enumerate(options):
-            if group.startswith("<") and line.startswith("Gains the following buffs by turns"):
-                options[i:i + 4] = [" ".join(options[i:i + 4])]
     entry = {"slug": slug, "name": name, "variants": variants,
              "implicit": implicit, "lines": lines}
     if random_at:

@@ -10222,6 +10222,59 @@ Recover them?</source>
     </message>
 </context>
 <context>
+    <name>MobTable</name>
+    <message>
+        <source>DPS by monster</source>
+        <translation type="unfinished">对各类怪物的 DPS</translation>
+    </message>
+    <message>
+        <source>Your DPS on the map against each kind of monster, with the game&apos;s damage cap.
+Rare monsters and bosses are Elites. Resistances and Armor are the same for all of them.</source>
+        <translation type="unfinished">你在地图中对各类怪物的 DPS，已计入游戏的伤害上限。
+稀有怪物和领主属于劲敌。所有怪物的抗性和护甲都相同。</translation>
+    </message>
+    <message>
+        <source>Add activity</source>
+        <translation type="unfinished">添加玩法</translation>
+    </message>
+    <message>
+        <source>Monsters</source>
+        <translation type="unfinished">怪物</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation type="unfinished">普通</translation>
+    </message>
+    <message>
+        <source>Magic</source>
+        <translation type="unfinished">魔法</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation type="unfinished">稀有</translation>
+    </message>
+    <message>
+        <source>Boss</source>
+        <translation type="unfinished">领主</translation>
+    </message>
+    <message>
+        <source>%1 of your DPS in town</source>
+        <translation type="unfinished">城镇中 DPS 的 %1</translation>
+    </message>
+    <message>
+        <source>%1 of your DPS against the map&apos;s own monsters</source>
+        <translation type="unfinished">对地图原生怪物 DPS 的 %1</translation>
+    </message>
+    <message>
+        <source>%1 without the damage cap</source>
+        <translation type="unfinished">不计伤害上限为 %1</translation>
+    </message>
+    <message>
+        <source>Take this activity off</source>
+        <translation type="unfinished">移除此玩法</translation>
+    </message>
+</context>
+<context>
     <name>ModDps</name>
     <message>
         <source>This mod on its own: %1</source>
@@ -10611,6 +10664,36 @@ Their Life itself is not known, so there are no seconds.</source>
     <message>
         <source>Show all stats</source>
         <translation type="unfinished">显示所有属性</translation>
+    </message>
+    <message>
+        <source>By monster</source>
+        <translation type="unfinished">按怪物计算</translation>
+    </message>
+    <message>
+        <source>Search activities</source>
+        <translation type="unfinished">搜索玩法</translation>
+    </message>
+    <message>
+        <source>Void Chart</source>
+        <translation type="unfinished">虚空星图</translation>
+    </message>
+    <message>
+        <source>Void Chart: %1/%2 Star Talents</source>
+        <translation type="unfinished">虚空星图：%1/%2 星辰天赋</translation>
+    </message>
+    <message>
+        <source>Set your Void Chart: its active nodes change every map.
+Follow my game fills it in as you enter one.</source>
+        <translation type="unfinished">设置你的虚空星图：已激活的节点会改变每张地图。
+开启“跟随我的游戏”后，进入地图时会自动填写。</translation>
+    </message>
+    <message>
+        <source>Native</source>
+        <translation type="unfinished">原生</translation>
+    </message>
+    <message>
+        <source>Tartarus</source>
+        <translation type="unfinished">塔罗斯</translation>
     </message>
 </context>
 <context>
@@ -14851,6 +14934,60 @@ The set without it: %2</source>
     <message>
         <source>Base Trait slot</source>
         <translation type="unfinished">基础特性槽位</translation>
+    </message>
+</context>
+<context>
+    <name>VoidChartBoard</name>
+    <message>
+        <source>Counts in the table by monster</source>
+        <translation type="unfinished">计入各类怪物的表格</translation>
+    </message>
+    <message>
+        <source>Counts on every map</source>
+        <translation type="unfinished">在每张地图中计入</translation>
+    </message>
+    <message>
+        <source>Not counted: %1</source>
+        <translation type="unfinished">未计入：%1</translation>
+    </message>
+    <message>
+        <source>A click takes off %1 nodes</source>
+        <translation type="unfinished">点击将取消 %1 个节点</translation>
+    </message>
+    <message>
+        <source>A click activates %1 nodes</source>
+        <translation type="unfinished">点击将激活 %1 个节点</translation>
+    </message>
+</context>
+<context>
+    <name>VoidChartWindow</name>
+    <message>
+        <source>Void Chart</source>
+        <translation type="unfinished">虚空星图</translation>
+    </message>
+    <message>
+        <source>Click a node to activate it with the ones leading to it, click it again to take it off</source>
+        <translation type="unfinished">点击节点可将其与通往它的节点一并激活，再次点击可取消</translation>
+    </message>
+    <message>
+        <source>Clear constellation</source>
+        <translation type="unfinished">清空此星群</translation>
+    </message>
+    <message>
+        <source>Clear chart</source>
+        <translation type="unfinished">清空星图</translation>
+    </message>
+    <message>
+        <source>Star Talents:</source>
+        <translation type="unfinished">星辰天赋：</translation>
+    </message>
+    <message>
+        <source>Prime Star Talents:</source>
+        <translation type="unfinished">主星天赋：</translation>
+    </message>
+    <message>
+        <source>More than a character can have</source>
+        <translation type="unfinished">超过角色可拥有的数量</translation>
     </message>
 </context>
 </TS>

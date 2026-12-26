@@ -3,6 +3,7 @@
 #include "MapLog.h"
 
 #include "tob/Netherrealm.h"
+#include "tob/VoidChart.h"
 
 #include <QWidget>
 
@@ -10,6 +11,7 @@
 
 #include <array>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -22,6 +24,8 @@ class QTableWidget;
 class QTimer;
 class QVBoxLayout;
 class AffixRow;
+class MobTable;
+class VoidChartWindow;
 class SlotTile;
 
 // Netherrealm tab (owner, 2026-12-25): the build in town against the build on a map, in DPS (always with the game's damage
@@ -44,6 +48,11 @@ public:
     void addAffix(const QString& text);
     void setSlot(int slot, const QString& name);   // empty: nothing in it; one the game does not take there changes nothing
     void calculate();
+    void addActivity(const QString& activity);   // its key in netherrealm.json ("Vorax"), or "Tartarus"
+    // The Void Chart (owner, 2026-12-26): set by hand in its window, or from the game's log with the map. It stays when the
+    // map is cleared, as a character's does.
+    VoidChartWindow* openChart();
+    void setChart(const tob::VoidChart::Nodes& active);
 
     // For the window check.
     const tob::MapReport& report() const { return report_; }
@@ -53,13 +62,29 @@ public:
     QStringList slotNames() const;       // the filled ones
     QStringList rows(bool all) const;    // the comparison, "name | town | map | change"; all: the unchanged ones too
     QString statusText() const;
+    const tob::VoidChart& chart() const { return *chart_; }
+    const tob::VoidChart::Nodes& chartNodes() const { return active_; }
+    QStringList activityKeys() const;    // on the map, in the table's order
+    MobTable* mobTable() const { return mobTable_; }
 
 private:
+    // What a map can have besides its own monsters: the line the game's log has when it is there (its Compass's first).
+    struct Activity {
+        std::string key, constellation, present;
+    };
     struct Affix {
         QString text;
         int danger = 0;   // in game: 1 amber, 2 red
     };
     QWidget* mapPanel();
+    void listActivities();
+    QString activityName(const std::string& key) const;
+    void pickActivity();
+    void showMobs();
+    void showChart();
+    std::vector<std::string> chartLines() const;   // the active nodes' about a fight
+    // Takes the Void Chart's lines out of what a map has besides its affixes.
+    void readChart(std::vector<gamelog::MapEntry::Modifier>& others);
     void changed(bool byHand);   // the map changed: kept, and worked out again soon
     int level() const;
     const nlohmann::json* item(const QString& name) const;   // a Compass or Probe
@@ -89,6 +114,14 @@ private:
     nlohmann::json build_;
     std::vector<Affix> affixes_;
     std::array<QString, kSlots> slots_;
+    std::unique_ptr<tob::VoidChart> chart_;
+    tob::VoidChart::Nodes active_;
+    VoidChartWindow* chartWindow_ = nullptr;
+    std::vector<Activity> activities_;
+    // What the game's log says is on the map; none once the map or chart is set by hand: then the chart's points and the
+    // Compasses tell.
+    std::optional<QStringList> logActivities_;
+    QStringList added_;              // by hand
     std::optional<gamelog::MapEntry> game_;
     bool still_ = false;
     bool stale_ = true;
@@ -108,6 +141,8 @@ private:
     std::vector<AffixRow*> affixRows_;
     std::array<SlotTile*, kSlots> tiles_;
     QPushButton* add_;
+    QPushButton* chartButton_;
+    MobTable* mobTable_;
     std::array<QLabel*, 3> headline_;
     QTableWidget* table_;
     QPushButton* all_;

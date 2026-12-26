@@ -3,8 +3,10 @@
 #include "EngineWords.h"
 #include "GameImages.h"
 #include "Lang.h"
+#include "MobTable.h"
 #include "NetherrealmPanel.h"
 #include "Theme.h"
+#include "VoidChartWindow.h"
 #include "Wording.h"
 
 #include <QCheckBox>
@@ -102,6 +104,8 @@ QString effectOf(double damage, double toughness, double life) {
 NetherrealmPage::NetherrealmPage(const tob::GameData& data, const QString& dataDir, QWidget* parent) : QWidget(parent), data_(data) {
     const QDir dir(QDir(dataDir).filePath("json"));
     maps_ = readFile(dir.filePath("netherrealm.json"));
+    chart_ = std::make_unique<tob::VoidChart>(readFile(dir.filePath("void_chart.json")));
+    listActivities();
     const json kept = readFile(dir.filePath("map_modifiers_owner.json"));
     for (const json& m : listIn(kept, "modifiers")) known_.push_back({text(m, "text"), m.value("danger", 0)});
     const QStringList dangerous = QSettings().value(kLearnedDanger).toStringList();
@@ -156,6 +160,13 @@ NetherrealmPage::NetherrealmPage(const tob::GameData& data, const QString& dataD
     }
     layout->addLayout(headline);
     layout->addWidget(mapPanel());
+    mobTable_ = new MobTable;
+    connect(mobTable_->addButton(), &QPushButton::clicked, this, &NetherrealmPage::pickActivity);
+    connect(mobTable_, &MobTable::removed, this, [this](const QString& activity) {
+        added_.removeAll(activity);
+        changed(false);
+    });
+    layout->addWidget(mobTable_);
 
     table_ = new QTableWidget(0, 4);
     table_->setObjectName("netherrealmTable");
@@ -246,10 +257,16 @@ QWidget* NetherrealmPage::mapPanel() {
     connect(clear, &QPushButton::clicked, this, [this] {
         affixes_.clear();
         slots_.fill({});
+        added_.clear();
+        logActivities_.reset();
         changed(true);
     });
     buttons->addWidget(clear, 1);
     left->addLayout(buttons);
+    chartButton_ = new QPushButton;
+    chartButton_->setObjectName("netherrealmChart");
+    connect(chartButton_, &QPushButton::clicked, this, [this] { openChart(); });
+    left->addWidget(chartButton_);
     columns->addLayout(left, 1);
 
     auto* slotColumn = new QVBoxLayout;
@@ -277,6 +294,8 @@ void NetherrealmPage::restyle() {
     panel_->setStyleSheet(theme::cardFrame("#netherrealmPanel") + "#netherrealmRule { background: " + theme::css(t.cardRule) + "; border: none; }");
     title_->setStyleSheet("color: " + theme::css(t.cardHeading) + "; background: " + theme::css(t.cardRule, 90) +
                           "; font-weight: bold; padding: 5px 8px; border-radius: " + QString::number(theme::radiusSmall()) + "px;");
+    showMobs();
+    showChart();
     none_->setStyleSheet("color: " + theme::css(t.cardMuted) + "; background: transparent;");
     for (QLabel* tile : headline_)
         tile->setStyleSheet("QLabel { background: " + theme::css(t.panel) + "; border: 1px solid " + theme::css(t.border) + "; border-radius: " +
@@ -386,6 +405,7 @@ void NetherrealmPage::changed(bool byHand) {
     stale_ = true;
     report_ = {};
     showMap();
+    showChart();
     showStatus();
     if (isVisible()) timer_->start();
 }
@@ -471,6 +491,7 @@ void NetherrealmPage::takeGameMap() {
         *slot = text(*i, "name");
         others = std::move(rest);
     }
+    readChart(others);
     for (const auto& m : others)
         if (const Kind kind = tob::readMapLine(m.text).kind; kind == Kind::Counted || kind == Kind::NotCounted)
             affixes_.push_back({QString::fromStdString(m.text), m.danger});
@@ -501,7 +522,8 @@ void NetherrealmPage::showMap() {
         const tob::MapLine line = tob::readMapLine(affixes_[i].text.toStdString());
         const auto* share = rowAt(firstAffix + static_cast<int>(i));
         QString effect;
-        if (line.kind == Kind::NotCounted || line.kind == Kind::Unreadable) effect = tr("Not counted");
+        if (line.mobs) effect = tr("By monster");
+        else if (line.kind == Kind::NotCounted || line.kind == Kind::Unreadable) effect = tr("Not counted");
         else if (line.kind == Kind::Counted && share) {
             effect = effectOf(share->damage, share->toughness, line.lifeFactor * (1.0 + line.extraLife));
             const bool better = share->damage + share->toughness > 0;
@@ -557,15 +579,19 @@ void NetherrealmPage::calculate() {
     }
     slotRows_.push_back(static_cast<int>(setup.lines.size()));
     for (const Affix& a : affixes_) setup.lines.push_back(a.text.toStdString());
+    for (std::string& l : chartLines()) setup.lines.push_back(std::move(l));   // after them: slotRows_ ends with the affixes' first
+    for (const QString& a : activityKeys()) setup.activities.push_back(a.toStdString());
     try {
         report_ = tob::netherrealmReport(data_, build_, setup);
     } catch (const std::exception& e) {
         report_ = {};
         table_->setRowCount(0);
+        mobTable_->clear();
         note_->setText(tr("Calculation failed: %1").arg(e.what()));
         return;
     }
     showMap();
+    showMobs();
     showReport();
 }
 
@@ -700,7 +726,7 @@ void NetherrealmPage::showReport() {
 
     QStringList missing;
     for (const Affix& x : affixes_)
-        if (const Kind kind = tob::readMapLine(x.text.toStdString()).kind; kind == Kind::NotCounted || kind == Kind::Unreadable) missing << shownAffix(x.text);
+        if (const tob::MapLine line = tob::readMapLine(x.text.toStdString()); !line.mobs && (line.kind == Kind::NotCounted || line.kind == Kind::Unreadable)) missing << shownAffix(x.text);
     note_->setText(!missing.isEmpty() ? tr("%1 of %2 affixes not counted").arg(missing.size()).arg(affixes_.size())
                    : !stale_ && !rowsShown ? tr("Nothing else changes on this map")
                                            : QString());
@@ -709,11 +735,141 @@ void NetherrealmPage::showReport() {
     all_->setVisible(!stale_);
 }
 
+void NetherrealmPage::listActivities() {
+    for (const auto& c : chart_->constellations()) {
+        if (c.activity.empty()) continue;
+        Activity a{c.activity, c.name, {}};
+        for (const json& i : listIn(maps_, "items"))
+            if (i.value("activity", "") == c.activity && !listIn(i, "lines").empty() && a.present.empty()) a.present = listIn(i, "lines")[0].get<std::string>();
+        activities_.push_back(std::move(a));
+    }
+    activities_.push_back({"Tartarus", {}, "There are Tartarus Fugitive Inmates in this stage"});   // the season's: no constellation
+}
+
+QString NetherrealmPage::activityName(const std::string& key) const {
+    const auto a = std::ranges::find(activities_, key, &Activity::key);
+    return a == activities_.end() || a->constellation.empty() ? tr("Tartarus") : constellationName(a->constellation);   // the only one without
+}
+
+QStringList NetherrealmPage::activityKeys() const {
+    QStringList on = added_;
+    if (logActivities_) on += *logActivities_;
+    else
+        for (const auto& c : chart_->constellations())
+            if (!c.activity.empty() && std::ranges::any_of(c.nodes, [&](int id) { return active_.contains(id); })) on << QString::fromStdString(c.activity);
+    for (const QString& s : slots_)
+        if (const json* i = s.isEmpty() ? nullptr : item(s)) on << text(*i, "activity");
+    QStringList out;
+    for (const Activity& a : activities_)
+        if (on.contains(QString::fromStdString(a.key))) out << QString::fromStdString(a.key);
+    return out;
+}
+
+void NetherrealmPage::addActivity(const QString& activity) {
+    if (activityKeys().contains(activity) || std::ranges::none_of(activities_, [&](const Activity& a) { return activity == QString::fromStdString(a.key); })) return;
+    added_ << activity;
+    changed(false);   // a row more, the same map: the game is still followed
+}
+
+void NetherrealmPage::pickActivity() {
+    std::vector<PickPopup::Entry> entries;
+    const QStringList on = activityKeys();
+    for (const Activity& a : activities_) {
+        QIcon icon;
+        for (const auto& c : chart_->constellations())
+            if (c.name == a.constellation) icon = QIcon(mapItemImage(chart_->node(c.start)->image));
+        const QString key = QString::fromStdString(a.key);
+        entries.push_back({activityName(a.key), {}, icon, on.contains(key), key});
+    }
+    std::ranges::stable_partition(entries, [](const PickPopup::Entry& e) { return !e.blocked; });
+    auto* popup = new PickPopup(tr("Search activities"), entries, false, [this](const QString& key) { addActivity(key); }, this);
+    popup->openAt(mobTable_->addButton());
+}
+
+std::vector<std::string> NetherrealmPage::chartLines() const {
+    std::vector<std::string> out;
+    for (int id : active_)
+        for (const std::string& l : chart_->node(id)->lines)
+            if (tob::readMapLine(l).kind != Kind::NoEffect) out.push_back(l);
+    return out;
+}
+
+void NetherrealmPage::readChart(std::vector<gamelog::MapEntry::Modifier>& others) {
+    logActivities_.emplace();
+    std::vector<std::string> lines;
+    std::vector<std::size_t> of;
+    for (std::size_t i = 0; i < others.size(); ++i) {
+        for (const QString& l : QString::fromStdString(others[i].text).replace("\\n", "\n").split('\n')) {   // the log writes a line break out
+            lines.push_back(l.simplified().toStdString());
+            of.push_back(i);
+        }
+    }
+    for (const auto& m : game_->modifiers)
+        for (const Activity& a : activities_)
+            if (m.text == a.present && !logActivities_->contains(QString::fromStdString(a.key))) *logActivities_ << QString::fromStdString(a.key);
+    const tob::VoidChart::Read read = chart_->fromLines(lines);
+    active_ = read.nodes;
+    if (chartWindow_) chartWindow_->setActive(active_);
+    std::vector<gamelog::MapEntry::Modifier> left;
+    for (std::size_t i = 0; i < others.size(); ++i)
+        if (std::ranges::any_of(read.left, [&](std::size_t l) { return of[l] == i; })) left.push_back(others[i]);
+    others = std::move(left);
+}
+
+void NetherrealmPage::setChart(const tob::VoidChart::Nodes& active) {
+    active_ = active;
+    logActivities_.reset();
+    if (chartWindow_) chartWindow_->setActive(active_);
+    changed(true);
+}
+
+VoidChartWindow* NetherrealmPage::openChart() {
+    if (!chartWindow_) {
+        chartWindow_ = new VoidChartWindow(*chart_, this);
+        connect(chartWindow_, &VoidChartWindow::changed, this, [this] { setChart(chartWindow_->active()); });
+    }
+    chartWindow_->setActive(active_);
+    chartWindow_->show();
+    chartWindow_->raise();
+    chartWindow_->activateWindow();
+    return chartWindow_;
+}
+
+void NetherrealmPage::showChart() {
+    const auto cost = chart_->cost(active_);
+    double damage = 1.0;
+    for (const std::string& l : chartLines()) damage *= tob::readMapLine(l).damageFactor;
+    QString label = active_.empty() ? tr("Void Chart") : tr("Void Chart: %1/%2 Star Talents").arg(cost.star).arg(chart_->starTalents());
+    if (damage < 1.0) label += ", " + tr("%1 damage").arg(signedPercent(damage - 1.0));
+    chartButton_->setText(label);
+    chartButton_->setToolTip(tr("Set your Void Chart: its active nodes change every map.\nFollow my game fills it in as you enter one."));
+}
+
+void NetherrealmPage::showMobs() {
+    if (report_.mobs.empty()) return mobTable_->clear();
+    std::vector<MobTable::Row> rows{{tr("Native"), {}, false, {}}};
+    for (const QString& key : activityKeys()) {
+        const bool own = std::ranges::none_of(slots_, [&](const QString& s) { const json* i = s.isEmpty() ? nullptr : item(s); return i && text(*i, "activity") == key; });
+        const bool there = logActivities_ ? logActivities_->contains(key) : false;
+        rows.push_back({activityName(key.toStdString()), key, added_.contains(key) && own && !there, {}});
+    }
+    for (MobTable::Row& row : rows)
+        for (const auto& r : report_.rows)
+            if (r.line.mobs && r.line.mobs->activity == row.activity.toStdString()) row.why << shownAffix(QString::fromStdString(r.line.text));
+    mobTable_->show(rows, report_.mobs, report_.town.dps, shortNumber);
+}
+
 void NetherrealmPage::save() const {
     json affixes = json::array(), items = json::array();
     for (const Affix& a : affixes_) affixes.push_back({{"text", a.text.toStdString()}, {"danger", a.danger}});
     for (const QString& s : slots_) items.push_back(s.toStdString());
-    const json kept = {{"timemark", timemark_->currentIndex()}, {"map", map_->currentData(kKeyRole).toString().toStdString()}, {"affixes", affixes}, {"slots", items}};
+    json added = json::array();
+    for (const QString& a : added_) added.push_back(a.toStdString());
+    json kept = {{"timemark", timemark_->currentIndex()}, {"map", map_->currentData(kKeyRole).toString().toStdString()}, {"affixes", affixes}, {"slots", items}, {"chart", active_}, {"activities", added}};
+    if (logActivities_) {
+        kept["log_activities"] = json::array();
+        for (const QString& a : *logActivities_) kept["log_activities"].push_back(a.toStdString());
+    }
     QSettings().setValue(kSetting, QString::fromStdString(kept.dump()));
 }
 
@@ -728,7 +884,17 @@ void NetherrealmPage::restore() {
         for (std::size_t s = 0; s < slots_.size() && s < items.size(); ++s)
             if (const QString name = QString::fromStdString(items[s].get<std::string>()); const json* i = item(name))
                 if (fits(static_cast<int>(s), *i)) slots_[s] = name;   // an older version took two Probes
+        for (const json& id : listIn(kept, "chart"))
+            if (chart_->node(id.get<int>())) active_.insert(id.get<int>());
+        for (const json& a : listIn(kept, "activities")) added_ << QString::fromStdString(a.get<std::string>());
+        if (kept.contains("log_activities")) {
+            logActivities_.emplace();
+            for (const json& a : listIn(kept, "log_activities")) *logActivities_ << QString::fromStdString(a.get<std::string>());
+        }
     } catch (const json::exception&) {   // settings of another version: start empty
+        active_.clear();
+        added_.clear();
+        logActivities_.reset();
         affixes_.clear();
         slots_.fill({});
     }

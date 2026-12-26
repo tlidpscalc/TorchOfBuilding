@@ -21,7 +21,7 @@ affixes are matched by their hover card's id, the Tartarus skills' supports by t
 A line whose rolls cannot be told apart is left out and listed: the app shows it in English. Covers the Gear tab, the
 Crafter, the New item window, the Skills, Hero, Talents, Slates, Pactspirits, Follower and Netherrealm tabs: gear types, Vorax limbs,
 legendaries, the Craft page, skills, hero traits and memories, talent boards, Ethereal Prisms, Divinity Slates, Pactspirits,
-Fates, followers, and the Netherrealm's maps, Compasses and Probes (not the affixes a map rolls: tlidb has no page of them).
+Fates, followers, and the Netherrealm's maps, Compasses, Probes and Void Chart (not the affixes a map rolls: tlidb has no page of them).
 """
 from __future__ import annotations
 
@@ -522,6 +522,52 @@ def map_pairs(fetcher: tlidb.Fetcher, en_raw: Path) -> Pairs:
     return list(dict.fromkeys(named)), list(dict.fromkeys(lines)), list(dict.fromkeys(left))
 
 
+def chart_pairs(fetcher: tlidb.Fetcher) -> Pairs:
+    """The Void Chart: its constellations' names and its nodes' lines, by the nodes' ids."""
+    named, lines, left = [], [], []
+    data = json.loads((tlidb.JSON_DIR / "void_chart.json").read_text(encoding="utf-8"))
+    links = names(BeautifulSoup(fetcher.get("Void_Chart"), "html.parser"))
+    for chart in data["constellations"]:
+        if chart["slug"] in links:
+            named.append((chart["name"] + tlidb.CHART_SUFFIX, links[chart["slug"]].most_common(1)[0][0]))
+        theirs = tlidb.chart_nodes(fetcher.get(chart["slug"]))
+        for node in chart["nodes"]:
+            other = theirs.get(node["id"], {"kind": "", "lines": [], "own": []})
+            named.append((node["kind"], other["kind"]))
+            for part in ("lines", "own"):
+                if len(node[part]) == len(other[part]):
+                    lines += zip(node[part], other[part])
+                else:
+                    left += node[part]
+    return list(dict.fromkeys(named)), list(dict.fromkeys(lines)), list(dict.fromkeys(left))
+
+
+def add_chart(code: str, fetcher: tlidb.Fetcher) -> int:
+    """--chart: the Void Chart's texts put into the language's file as it is, what it has already kept."""
+    path = tlidb.JSON_DIR / "lang" / f"{code}.json"
+    out = json.loads(path.read_text(encoding="utf-8"))
+    named, lines, left = chart_pairs(fetcher)
+    for en, name in named:
+        if name and name != en:
+            out["names"].setdefault(en, name)
+    for en, line in lines:
+        made = template(en, line)
+        if made is None or other_numbers(en, made[1]):
+            left.append(en)
+        elif any(made[0]):
+            held = [list(made[0]), made[1]]
+            known = out["fixed"].setdefault(key(en), [])
+            if all(k[0] != held[0] for k in known):
+                known.append(held)
+        else:
+            out["lines"].setdefault(key(en), made[1])
+    for part in ("lines", "fixed", "names"):
+        out[part] = dict(sorted(out[part].items()))
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
+    print(f"{len(named)} names, {len(lines)} lines, {len(left)} not matched", *left[:20], sep="\n  ")
+    return 0
+
+
 def page_pairs(fetcher: tlidb.Fetcher, file: str, read) -> list[Pairs]:
     """The pages of a json file's entries (hero traits, talent boards, Pactspirits), each read beside its English entry."""
     entries = json.loads((tlidb.JSON_DIR / file).read_text(encoding="utf-8"))
@@ -533,10 +579,13 @@ def main() -> int:
     ap.add_argument("code", choices=CODES)
     ap.add_argument("--fetch-only", action="store_true")
     ap.add_argument("--en-raw", type=Path, default=tlidb.RAW_DIR)
+    ap.add_argument("--chart", action="store_true", help="only add the Void Chart's texts to the file there is")
     args = ap.parse_args()
     tlidb.LANG = CODES[args.code]
     tlidb.RAW_DIR = tlidb.REPO_ROOT / "data" / "raw" / tlidb.LANG
     fetcher = tlidb.Fetcher()
+    if args.chart:
+        return add_chart(args.code, fetcher)
     slugs = list(dict.fromkeys(pages()))
     lines: dict[str, collections.Counter] = {}
     named: dict[str, collections.Counter] = {}
@@ -601,6 +650,7 @@ def main() -> int:
         slate_pairs(fetcher, args.en_raw)
         follower_pairs(fetcher)
         map_pairs(fetcher, args.en_raw)
+        chart_pairs(fetcher)
         for file in ("hero_traits.json", "talent_boards.json", "pactspirits.json"):
             page_pairs(fetcher, file, lambda entry, html: ([], [], []))
     changed = []
@@ -613,7 +663,7 @@ def main() -> int:
             read = list(pool.map(read_skill, jobs, chunksize=20))
         split: list[tuple[str, str]] = []
         trees = [tree_pairs(fetcher), core_pairs(fetcher), slate_pairs(fetcher, args.en_raw), follower_pairs(fetcher),
-                 map_pairs(fetcher, args.en_raw)]
+                 map_pairs(fetcher, args.en_raw), chart_pairs(fetcher)]
         for file, read_page in (("hero_traits.json", trait_pairs), ("talent_boards.json", board_pairs), ("pactspirits.json", pact_pairs)):
             trees += page_pairs(fetcher, file, read_page)
         skill_pages = [*read, module_pairs(fetcher), kept_pairs(fetcher)]

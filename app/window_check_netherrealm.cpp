@@ -4,8 +4,10 @@
 #include "GameLogWatcher.h"
 #include "MainWindow.h"
 #include "MapLog.h"
+#include "MobTable.h"
 #include "NetherrealmPage.h"
 #include "NetherrealmPanel.h"
+#include "VoidChartWindow.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -14,11 +16,14 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QTabWidget>
+#include <QToolButton>
+#include <QMouseEvent>
 
 #include <algorithm>
 #include <optional>
@@ -179,6 +184,85 @@ bool sameInAnyOrder(const QByteArray& log) {
     return true;
 }
 
+// The Void Chart by hand and DPS by monster (owner, 2026-12-26).
+void chartByHand(const Tab& tab, const windowcheck::Check& check, QStringList& lines) {
+    NetherrealmPage& page = *tab.page;
+    const tob::VoidChart& chart = page.chart();
+    tab.follow->setChecked(false);
+    tab.clear->click();
+    page.setChart({});
+    page.calculate();
+    check(page.mobTable()->rows().size() == 1 && page.mobTable()->rows()[0].startsWith("Native | "), "DPS by monster: a map without activities has only its own monsters");
+    const double native = page.report().mobs[0].uncapped[2];
+    auto nodeWith = [&](const std::string& line) {
+        for (const auto& c : chart.constellations())
+            for (int id : c.nodes)
+                if (std::ranges::count(chart.node(id)->lines, line)) return id;
+        return 0;
+    };
+    VoidChartWindow* window = page.openChart();
+    auto show = [&](int id) {
+        window->showConstellation(chart.node(id)->chart);
+        QApplication::processEvents();
+        QMouseEvent press(QEvent::MouseButtonPress, window->board()->centreOf(id), window->board()->mapToGlobal(window->board()->centreOf(id)), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(window->board(), &press);
+    };
+    const int vorax = nodeWith("In Netherrealm stages, -20% additional damage taken by Vorax-infected monsters");
+    show(vorax);
+    const std::size_t way = page.chartNodes().size();
+    check(way > 1 && page.chartNodes().contains(vorax) && window->spent() == QString("%1/92 0/4").arg(way), "Void Chart: a click on a node activates it with the ones leading to it");
+    page.calculate();
+    const auto& mobs = page.report().mobs;
+    lines << "     DPS by monster: " + page.mobTable()->rows().join("; ");
+    check(page.activityKeys() == QStringList{"Vorax"} && mobs.size() == 2 && std::abs(mobs[1].uncapped[2] / native - 0.8) < 1e-6 && std::abs(mobs[0].uncapped[2] / native - 1.0) < 1e-6,
+          "DPS by monster: a constellation with active nodes has its activity's row, with its lines on it alone");
+    show(nodeWith("In Netherrealm stages, monsters take -20% additional damage"));
+    page.calculate();
+    check(window->spent().endsWith("2/4") && std::abs(page.report().mobs[1].uncapped[0] / page.report().mobs[0].uncapped[0] - 0.8) < 1e-6 &&
+              std::abs(page.report().map.uncappedDps / page.report().town.uncappedDps - 0.8) < 1e-6 && page.findChild<QPushButton*>("netherrealmChart")->text().contains("-20%"),
+          "Void Chart: -20% damage on every map counts in all of the tab's numbers");
+    // Its card: what the node says, and where that counts.
+    {
+        VoidChartBoard* board = window->board();
+        window->showConstellation(chart.node(vorax)->chart);
+        const QPoint at = board->centreOf(vorax);
+        QMouseEvent move(QEvent::MouseMove, at, board->mapToGlobal(at), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(board, &move);
+        QStringList said;
+        QWidget* card = nullptr;
+        for (QWidget* top : QApplication::topLevelWidgets())
+            if (top->objectName() == "voidChartCard" && top->isVisible()) card = top;
+        if (card)
+            for (const QLabel* l : card->findChildren<QLabel*>()) said << l->text();
+        if (const QString shot = qEnvironmentVariable("TOB_NETHERREALM_SHOT"); card && !shot.isEmpty()) card->grab().save(shot + ".card.png");
+        check(said.join("\n").contains("-20% additional damage taken by Vorax-infected monsters") && said.contains("Counts in the table by monster"), "Void Chart: pointing at a node shows its lines and whether they count");
+        QEvent leave(QEvent::Leave);
+        QApplication::sendEvent(board, &leave);
+        check(!card || !card->isVisible(), "Void Chart: the card goes with the pointer");
+    }
+    page.addActivity("Cage");
+    page.addActivity("Cage");
+    page.addActivity("Nowhere");
+    page.calculate();
+    check(page.activityKeys() == QStringList{"Cage", "Vorax"} && page.mobTable()->rows().size() == 3 && page.mobTable()->findChildren<QToolButton*>().size() == 1,
+          "DPS by monster: an activity can be added by hand, once, and has a cross");
+    if (const QString shot = qEnvironmentVariable("TOB_NETHERREALM_SHOT"); !shot.isEmpty()) {
+        window->showConstellation(chart.node(vorax)->chart);
+        windowcheck::wait(200);
+        window->grab().save(shot + ".chart.png");
+        page.mobTable()->parentWidget()->grab().save(shot + ".hand.png");
+    }
+    page.mobTable()->findChildren<QToolButton*>().first()->click();
+    windowcheck::wait(20);
+    show(vorax);
+    page.calculate();
+    check(page.activityKeys() == QStringList{"Vorax"} && page.chartNodes().size() == way + 1, "Void Chart: a second click takes the node off, and the cross its activity");
+    window->findChild<QPushButton*>("voidChartClear")->click();
+    page.calculate();
+    check(page.chartNodes().empty() && page.activityKeys().isEmpty() && !tab.follow->isChecked(), "Void Chart: Clear chart empties it");
+    window->close();
+}
+
 // The owner's Singing Sand (tests/gamelog/netherrealm_map.log), written in two goes as the game does, then town again.
 void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, QStringList& lines) {
     QString fixture;
@@ -232,6 +316,12 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     tab.follow->setChecked(true);
     tab.page->calculate();
     lines << "     Netherrealm, Compass and Probe: " + tab.page->slotNames().join(", ") + "; " + tab.page->affixes().join("; ");
+    const auto& chart = tab.page->chart();
+    lines << "     Netherrealm, Void Chart read: " + tab.page->findChild<QPushButton*>("netherrealmChart")->text() + "; " + tab.page->activityKeys().join(", ") + "; " + tab.page->mobTable()->rows().join("; ");
+    check(!tab.page->chartNodes().empty() && chart.without(tab.page->chartNodes(), 0) == tab.page->chartNodes() && chart.cost(tab.page->chartNodes()).star <= chart.starTalents(),
+          "Void Chart: read from the game's log, every node linked and no more than a character has");
+    check(tab.page->activityKeys().contains("Tartarus") && tab.page->mobTable()->rows().size() == tab.page->activityKeys().size() + 1,
+          "DPS by monster: the activities the log says are on the map have a row each");
     check(tab.timemark->currentText() == "Profound TM8" && tab.page->slotNames() == QStringList{"Flourishing Profound Probe", "Sinful Plunder Compass"} &&
               tab.page->affixes().size() == 6 && tab.page->affixes().filter(QRegularExpression("^!!")).size() == 2,
           "Netherrealm: the Compass and Probe used on a map are in their slots, and two of its six affixes red, as in game");
@@ -250,7 +340,7 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     // Dev: TOB_NETHERREALM_SHOT=<png> saves the tab as shown.
     if (const QString shot = qEnvironmentVariable("TOB_NETHERREALM_SHOT"); !shot.isEmpty()) {
         windowcheck::wait(200);
-        tab.page->grab().save(shot);
+        tab.page->mobTable()->parentWidget()->grab().save(shot);
     }
     // A map with a game activity (netherrealm_tarot.log): its line is not an affix (owner).
     QFile fourth(QFileInfo(fixture).dir().filePath("netherrealm_tarot.log"));
@@ -281,7 +371,9 @@ void windowcheck::netherrealm(Run& run) {
     tabs->setCurrentWidget(tab.page);
     QApplication::processEvents();
     byHand(tab, run.check, run.lines);
+    chartByHand(tab, run.check, run.lines);
     following(run.w, tab, run.check, run.lines);
+    tab.page->setChart({});
     tab.clear->click();
     tabs->setCurrentWidget(was);
 }

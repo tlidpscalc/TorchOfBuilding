@@ -41,7 +41,7 @@ Copy-Item "$root\data\icons\*.png" "$out\data\icons"
 # The Talents tab shows each god's splash art and portrait from talent_art\ (tools\art\talent_art_from_screenshots.py),
 # and item cards show the blending marks from marks\ (scraper "images").
 foreach ($sub in "slates", "slates_hd", "talents", "talent_art", "marks", "pactspirits", "fates", "pactnodes", "prisms", "gear",
-         "skills", "followers", "heroes", "traits", "memories", "ingredients", "currency", "netherrealm") {
+         "skills", "followers", "heroes", "traits", "memories", "ingredients", "currency", "netherrealm", "voidchart") {
     if (Test-Path "$root\data\icons\$sub") { Copy-Item "$root\data\icons\$sub" "$out\data\icons\$sub" -Recurse }
 }
 Copy-Item "$PSScriptRoot\ALPHA_README.txt" "$out\README.txt"

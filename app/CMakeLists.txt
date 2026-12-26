@@ -115,6 +115,10 @@ add_library(tob_app_ui STATIC
     NetherrealmPanel.cpp
     NetherrealmPage.h
     NetherrealmPage.cpp
+    MobTable.h
+    MobTable.cpp
+    VoidChartWindow.h
+    VoidChartWindow.cpp
     UpgradesPage.h
     UpgradesPage.cpp
     EngineWords.h
@@ -273,7 +277,7 @@ if(Qt6LinguistTools_FOUND)
         DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp
         HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp SlateEditor.cpp SlateModDps.cpp PactEditor.cpp PactGives.cpp FollowerEditor.cpp ConfigCatalog.cpp ConfigPage.cpp ConfigWords.cpp PositionBox.cpp
         NotesPage.cpp SummaryPage.cpp EngineWordsSheet.cpp EngineWordsCalcs.cpp EngineWordsUpgrades.cpp EngineWordsDummy.cpp
-        NetherrealmPage.cpp NetherrealmPanel.cpp EngineWordsNetherrealm.cpp
+        NetherrealmPage.cpp NetherrealmPanel.cpp MobTable.cpp VoidChartWindow.cpp EngineWordsNetherrealm.cpp
         DummyPage.cpp UpgradesPage.cpp UpgradeCard.cpp UpgradeRules.cpp UpgradeMoreCards.cpp -ts ${tob_ts}
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" VERBATIM)
 else()

@@ -397,6 +397,26 @@ void checkRoyalCycle(const Selftest& self) {
     check(opened.item()["lines"].size() == item["lines"].size(), "one saved with the doubled lines opens with each once");
 }
 
+// A legendary whose base asks for more than the build's level is left out (Farewell Desire is on a level 64 sword).
+void checkRequiredLevel(const Selftest& self) {
+    const nlohmann::json sword = {{"slot", "Main Hand"}, {"name", "Sword"}, {"lines", nlohmann::json::array()},
+                                  {"craft", {{"kind", "crafted"}, {"type", "One-Handed Sword"}, {"base", "Battlefield Longsword"}}}};
+    const auto offered = [&](const CraftData& data, int level) {
+        nlohmann::json build = {{"items", nlohmann::json::array({sword})}};
+        if (level > 0) build["character_level"] = level;
+        const UpgradeOptions options(data, self.game, build, {}, kGearOnly);
+        return std::ranges::any_of(options.changes(), [](const UpgradeChange& c) {
+            return c.kind == UpgradeChange::Kind::Legendary && c.entry.value("name", "") == "Farewell Desire";
+        });
+    };
+    check(!offered(self.data, 51), "a level 51 character is not offered a level 64 sword");
+    check(offered(self.data, 64) && offered(self.data, 0), "a level 64 character is, and so is a build without a level (100)");
+    CraftData unknown = self.data;
+    for (auto& [id, legendary] : unknown.itemIds["legendaries"].items())
+        if (legendary.value("name", "") == "Farewell Desire") legendary["base"] = nullptr;
+    check(offered(unknown, 51), "a legendary whose required level is not known is still offered");
+}
+
 } // namespace
 
 void selftestUpgrades(const Selftest& self) {
@@ -405,6 +425,7 @@ void selftestUpgrades(const Selftest& self) {
     if (const char* file = env("TOB_UPGRADES_BUILD")) return checkFind(self, file);   // dev: another build's sets and time
     checkCosts();
     checkRoyalCycle(self);
+    checkRequiredLevel(self);
     checkAlternatives(self);
     checkItems(self, "Mia_Sage_2.json", false);   // True Flame Immolation without supports
     checkItems(self, "youga_myth_test.json", true);

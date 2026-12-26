@@ -306,6 +306,25 @@ nlohmann::json legendaryItem(const nlohmann::json& legendary, const std::vector<
     return {{"name", name}, {"craft", craft}, {"lines", lines}};
 }
 
+// The legendaries whose base asks for more than this character level: item_ids.json names each one's base and
+// gear_types.json gives the base's level. One whose base or level is not known is not among them.
+std::set<std::string> aboveLevel(const CraftData& data, int level) {
+    std::set<std::string> out;
+    const auto ids = data.itemIds.find("legendaries"), bases = data.itemIds.find("bases");
+    if (ids == data.itemIds.end() || bases == data.itemIds.end()) return out;
+    for (const auto& legendary : *ids) {
+        const auto id = legendary.find("base");
+        if (id == legendary.end() || !id->is_string()) continue;
+        const auto base = bases->find(id->get<std::string>());
+        if (base == bases->end()) continue;
+        const auto type = data.gearTypes.find(base->value("type", ""));
+        if (type == data.gearTypes.end()) continue;
+        for (const auto& b : arrayOf(*type, "bases"))
+            if (b.value("name", "") == base->value("name", "") && b.value("level", 0) > level) out.insert(legendary.value("name", ""));
+    }
+    return out;
+}
+
 } // namespace
 
 void UpgradeOptions::addLegendaries(const std::string& slot, const Worn* worn) {
@@ -321,8 +340,10 @@ void UpgradeOptions::addLegendaries(const std::string& slot, const Worn* worn) {
     for (auto it = data_.gearTypes.begin(); it != data_.gearTypes.end(); ++it)
         if (isWeapon(slot) ? &*it == worn->type : craftSlotForType(qs(it.key()), *it) == want)
             for (const auto& s : arrayOf(*it, "legendaries")) slugs.insert(s.get<std::string>());
+    const std::set<std::string> tooHigh = aboveLevel(data_, build_.value("character_level", 100));   // no level: 100
     for (const auto& legendary : data_.legendaries) {
         if (!slugs.contains(legendary.value("slug", "")) || wornLegendaries_.contains(legendary.value("name", ""))) continue;
+        if (tooHigh.contains(legendary.value("name", ""))) continue;
         if (replacesMain(arrayOf(legendary, "lines"))) continue;
         const std::vector<std::string> groups = randomGroups(legendary);
         for (const std::vector<int>& picks : randomPicks(legendary, groups)) {

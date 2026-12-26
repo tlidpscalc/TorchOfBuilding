@@ -101,6 +101,18 @@ TEST_CASE("Void Chart: read back from a map's lines") {
     CHECK(chart().without(read.nodes, 0) == read.nodes);   // all of them link up
 }
 
+TEST_CASE("Void Chart: every node's line is counted, loot, or left out with its reason") {
+    for (const auto& c : chart().constellations())
+        for (int id : c.nodes)
+            for (const std::string& line : chart().node(id)->lines) {
+                INFO(line);
+                const MapLine read = readMapLine(line);
+                CHECK(read.note != "Depends on the monster");
+                CHECK(read.note != "The calculation does not read this wording");
+                if (line.find("additional damage taken by") != std::string::npos || line.find("take -") != std::string::npos) CHECK((read.mobs || read.kind == MapLine::Kind::Counted || line.find("(this only applies") != std::string::npos));
+            }
+}
+
 TEST_CASE("Netherrealm: DPS against each rank and activity (owner, 2026-12-26)") {
     const GameData data = attackData();
     const nlohmann::json build = attackBuild(false, false);

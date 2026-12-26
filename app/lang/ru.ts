@@ -10166,6 +10166,59 @@ Recover them?</source>
     </message>
 </context>
 <context>
+    <name>MobTable</name>
+    <message>
+        <source>DPS by monster</source>
+        <translation type="unfinished">DPS по монстрам</translation>
+    </message>
+    <message>
+        <source>Your DPS on the map against each kind of monster, with the game&apos;s damage cap.
+Rare monsters and bosses are Elites. Resistances and Armor are the same for all of them.</source>
+        <translation type="unfinished">Ваш DPS на карте против каждого вида монстров с учётом игрового предела урона.
+Редкие монстры и боссы — элитные. Сопротивления и броня у всех одинаковы.</translation>
+    </message>
+    <message>
+        <source>Add activity</source>
+        <translation type="unfinished">Добавить активность</translation>
+    </message>
+    <message>
+        <source>Monsters</source>
+        <translation type="unfinished">Монстры</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation type="unfinished">Обычные</translation>
+    </message>
+    <message>
+        <source>Magic</source>
+        <translation type="unfinished">Магические</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation type="unfinished">Редкие</translation>
+    </message>
+    <message>
+        <source>Boss</source>
+        <translation type="unfinished">Босс</translation>
+    </message>
+    <message>
+        <source>%1 of your DPS in town</source>
+        <translation type="unfinished">%1 от вашего DPS в городе</translation>
+    </message>
+    <message>
+        <source>%1 of your DPS against the map&apos;s own monsters</source>
+        <translation type="unfinished">%1 от вашего DPS против собственных монстров карты</translation>
+    </message>
+    <message>
+        <source>%1 without the damage cap</source>
+        <translation type="unfinished">%1 без предела урона</translation>
+    </message>
+    <message>
+        <source>Take this activity off</source>
+        <translation type="unfinished">Убрать эту активность</translation>
+    </message>
+</context>
+<context>
     <name>ModDps</name>
     <message>
         <source>This mod on its own: %1</source>
@@ -10555,6 +10608,36 @@ Their Life itself is not known, so there are no seconds.</source>
     <message>
         <source>Show all stats</source>
         <translation type="unfinished">Все показатели</translation>
+    </message>
+    <message>
+        <source>By monster</source>
+        <translation type="unfinished">По монстрам</translation>
+    </message>
+    <message>
+        <source>Search activities</source>
+        <translation type="unfinished">Поиск активностей</translation>
+    </message>
+    <message>
+        <source>Void Chart</source>
+        <translation type="unfinished">Астрокарта пустоты</translation>
+    </message>
+    <message>
+        <source>Void Chart: %1/%2 Star Talents</source>
+        <translation type="unfinished">Астрокарта пустоты: %1/%2 Таланты созвездий</translation>
+    </message>
+    <message>
+        <source>Set your Void Chart: its active nodes change every map.
+Follow my game fills it in as you enter one.</source>
+        <translation type="unfinished">Настройте Астрокарту пустоты: активные узлы меняют каждую карту.
+Режим «Брать карту из игры» заполняет её при входе на карту.</translation>
+    </message>
+    <message>
+        <source>Native</source>
+        <translation type="unfinished">Местные</translation>
+    </message>
+    <message>
+        <source>Tartarus</source>
+        <translation type="unfinished">Талос</translation>
     </message>
 </context>
 <context>
@@ -14783,6 +14866,60 @@ The set without it: %2</source>
     <message>
         <source>Base Trait slot</source>
         <translation type="unfinished">Слот базовой черты</translation>
+    </message>
+</context>
+<context>
+    <name>VoidChartBoard</name>
+    <message>
+        <source>Counts in the table by monster</source>
+        <translation type="unfinished">Учитывается в таблице по монстрам</translation>
+    </message>
+    <message>
+        <source>Counts on every map</source>
+        <translation type="unfinished">Учитывается на каждой карте</translation>
+    </message>
+    <message>
+        <source>Not counted: %1</source>
+        <translation type="unfinished">Не учтено: %1</translation>
+    </message>
+    <message>
+        <source>A click takes off %1 nodes</source>
+        <translation type="unfinished">Щелчок снимет узлов: %1</translation>
+    </message>
+    <message>
+        <source>A click activates %1 nodes</source>
+        <translation type="unfinished">Щелчок активирует узлов: %1</translation>
+    </message>
+</context>
+<context>
+    <name>VoidChartWindow</name>
+    <message>
+        <source>Void Chart</source>
+        <translation type="unfinished">Астрокарта пустоты</translation>
+    </message>
+    <message>
+        <source>Click a node to activate it with the ones leading to it, click it again to take it off</source>
+        <translation type="unfinished">Щёлкните узел, чтобы активировать его и ведущие к нему узлы; щёлкните ещё раз, чтобы снять</translation>
+    </message>
+    <message>
+        <source>Clear constellation</source>
+        <translation type="unfinished">Очистить созвездие</translation>
+    </message>
+    <message>
+        <source>Clear chart</source>
+        <translation type="unfinished">Очистить астрокарту</translation>
+    </message>
+    <message>
+        <source>Star Talents:</source>
+        <translation type="unfinished">Таланты созвездий:</translation>
+    </message>
+    <message>
+        <source>Prime Star Talents:</source>
+        <translation type="unfinished">Таланты главной звезды:</translation>
+    </message>
+    <message>
+        <source>More than a character can have</source>
+        <translation type="unfinished">Больше, чем может быть у персонажа</translation>
     </message>
 </context>
 </TS>

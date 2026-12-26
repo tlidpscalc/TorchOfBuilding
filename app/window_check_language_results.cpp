@@ -6,6 +6,7 @@
 #include "MainWindow.h"
 #include "NetherrealmPage.h"
 #include "NetherrealmPanel.h"
+#include "VoidChartWindow.h"
 #include "NotesPage.h"
 #include "SummaryPage.h"
 #include "DummyPage.h"
@@ -321,6 +322,20 @@ void checkNetherrealm(MainWindow& w, const Check& check, QStringList& lines, con
     look();
     check(items > 90 && left.empty(), QString("its %1 Compasses and Probes: %2 texts in English %3").arg(items).arg(left.size()).arg(QStringList(left.begin(), left.end()).join(" | ").left(600)));
     save(w, shots, "netherrealm_items");
+    left.clear();
+    // Every activity's row, and the Void Chart's window with each constellation.
+    clear->click();
+    page->addActivity("Tartarus");
+    for (const auto& c : page->chart().constellations()) page->addActivity(QString::fromStdString(c.activity));
+    look();
+    VoidChartWindow* chart = page->openChart();
+    for (const QString& t : textsIn(*chart, false))
+        if (english(t)) left.insert(t);
+    for (const auto& c : page->chart().constellations())
+        if (english(constellationName(c.name))) left.insert(constellationName(c.name));
+    if (!shots.isEmpty()) chart->grab().save(shots + "/void_chart.png");
+    chart->close();
+    check(page->activityKeys().size() == 22 && left.empty(), QString("its activities and Void Chart: %1 texts in English %2").arg(left.size()).arg(QStringList(left.begin(), left.end()).join(" | ").left(600)));
     left.clear();
     const QStringList kept = page->knownAffixes();
     qsizetype at = 0;

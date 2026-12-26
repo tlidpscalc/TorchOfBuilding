@@ -624,6 +624,9 @@ MapLine withReason(MapLine line) {
     static const char* const kActivity = "Only during this activity";
     static const std::vector<Reason> kReasons = {
         {std::regex(R"(\bplane anchor\b|\bbonus supply\b|\bcreation crystals will be recorded\b|\bto spawn \d+ additional (?:dazzling moonlight casket|statue)\b|^\+[\d.]+% additional drop quantity during trial of the gods\b|\bon the minimap\b)", kFlags), nullptr},
+        // The Void Chart's: what an activity's monsters are, then how the activity itself goes.
+        {std::regex(R"(\bless damage lunari rare monsters take\b|\bcreation sentries take\b|\bsand pirates take\b|\bsecurity personnel(?: gain\b|$)|\bescort bodyguards? are replaced\b|\brandom raid effects\b)", kFlags), kActivity},
+        {std::regex(R"(\blunaria gameplay\b|\bclockwork ballet\b|\bvigil procession travel speed\b|\bdark surge erupt\w*(?: up to\b| has a\b| for the first time\b)|\bescort bodyguards?\b|\bbounty orders?\b|\bmight sentinel\b|\bfrom reinforcements\b)", kFlags), nullptr},
         {std::regex(R"(\bhave a [\d.]+% chance to be enhanced\b)", kFlags), "Only some of the Rare monsters"},
         {std::regex(R"(\bfor each dark surge eruption\b)", kFlags), "It builds up during the map"},
         {std::regex(R"(\bdivine blessing\b)", kFlags), "Only during Trial of the Gods"},

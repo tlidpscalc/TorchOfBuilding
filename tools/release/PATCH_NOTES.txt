@@ -14,6 +14,34 @@ Netherrealm
   from its saved logs too. If points are missing, log in again or click them in.
 - Swap between chart plans in game and the app follows on your next map.
 
+Life
+- Life you spend and damage you deal to yourself now lower your average Life in every build, against your Regain and
+  regeneration. Lines for Life lost, Missing Life, Low Life and Full Life read it. Only Seething Silhouette had this.
+- Recklessness: its Life cost counts, and feeds its own damage for Life lost.
+- Damage from your own gear (Wilt, Trauma, Void Orbs, Rotted Taboo) counts in surviving many hits.
+
+Sentries and Projectiles
+- Nether King: Projection counts, with its stacks on the Config tab. It was read as having no effect.
+- Sentries placed by Rhythm and other timed Mediums replace the oldest one at the cap.
+- Projectile Amplification stacks are worked out from your follower. You can set your own on the Config tab.
+- Distant follows the distance in the Position box (6 m or more), and lines that change with distance scale evenly.
+- Heart of the Storm, Sentry Projectile Speed and Banishment's gains per slate are worked out more closely.
+
+More lines that count
+- Movement Speed: on a Terra, on defeat, near enemies or allies, when Blur is lost and more. Wind Chasers fixes it at 130%.
+- Skill Area for one kind of skill, such as Fire, Terra, Sentry or Projectile.
+- Blessing Duration on gear, and the chance to gain max stacks. A Blessing gained too rarely is up part of the time.
+- Cooldown Recovery Speed and Max Charges of Mobility Skills, and the costs of Attack and Terra Skills.
+- Eternity: every Eternal buff it gives is listed on the Config tab.
+
+Upgrades
+- Find upgrades now uses a quarter of your processor by default, so your PC stays responsive but a search takes longer.
+  Settings > Performance > Normal brings back the old speed.
+
+Fixes
+- Legendaries: random affixes of two lines, such as Imperial Iron Sentry's, are offered whole instead of as two halves.
+- The support picker updates as you pick: Rumbling Thunder on Thunder Spike brings in the Mobility supports right away.
+
 0.13.4-alpha
 ------------
 Rehan

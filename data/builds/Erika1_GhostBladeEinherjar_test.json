@@ -1,0 +1,2896 @@
+{
+ "_comment": "Regression build: another player's Erika (Wind Stalker), Ghost Blade Einherjar on Activation Medium: Rhythm with four Sentries, Trinity (Edict), the Cicada Shell graft, Heart of the Storm and Nether King: Projection. 4.60T Full DPS against their 60 s dummy clip of 4.60T (2026-12-26), at 8 m (the owner's estimate) with the clip's 30 Projectile Amplification stacks. It checks triggered Sentries replacing the oldest, Multistrike counts with an initial count, Storm's windfield and distance lines.",
+ "config": {
+  "flags": [],
+  "position_angle": -133.0,
+  "vars": {
+   "metres from the dummy": 8,
+   "projectile amplification": 30
+  }
+ },
+ "equipped": {
+  "Amulet": 3,
+  "Belt": 5,
+  "Boots": 6,
+  "Chest": 2,
+  "Gloves": 4,
+  "Helmet": 1,
+  "Main Hand": 9,
+  "Off Hand": 10,
+  "Ring 1": 7,
+  "Ring 2": 8
+ },
+ "follower": {
+  "ailments": [
+   "Ignite",
+   "Wilt"
+  ],
+  "custom_lines": [],
+  "innate": {
+   "name": "Tartarus: Blink III",
+   "supports": [
+    "Burst Pressurization",
+    "Reactive Intensification"
+   ]
+  },
+  "letter": {
+   "rarity": "ULT",
+   "slots": 2,
+   "title": "Robin Hood Rampaging Rat"
+  },
+  "max_spell_burst": 1,
+  "name": "Robin Hood Rampaging Rat",
+  "player_lines": [
+   {
+    "text": "+12% additional damage taken by enemies for 1s when a Projectile Skill lands a Critical Strike",
+    "uptime": 0.1051824812612896
+   },
+   "+5% Skill Effect Duration and +5% Cooldown Recovery Speed for allies for 4s when casting this skill",
+   "+15% Life Regeneration Speed for this unit and nearby allies for 3s when this skill is used",
+   "This unit and nearby allies gain 1 stack of Projectile Amplification for each Projectile fired recently",
+   "+ 40% Projectile Speed for this unit and allies for 4s when casting this skill"
+  ],
+  "projectile_amplification_stacks": 33,
+  "skills": [
+   {
+    "name": "Origin Tartarus: Ice Shot III",
+    "stacks": 33,
+    "supports": [
+     "Additional Ignite",
+     "Jump"
+    ]
+   },
+   {
+    "name": "Tartarus: Swift Shadow Raid III",
+    "supports": [
+     "Improved Corrosion"
+    ]
+   }
+  ]
+ },
+ "hero": "Cateye|Erika",
+ "hero_memories": [
+  {
+   "lines": [
+    "+110 Dexterity",
+    "+14% Max Energy Shield",
+    "+10% Affliction Effect",
+    "+15% Max Energy Shield",
+    "+104% Attack Critical Strike Rating",
+    "Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Discipline Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by 60%",
+    "Base Traits gain additional affixes upon reaching max level"
+   ],
+   "memory": {
+    "base": 1,
+    "fixed": [
+     {
+      "family": "+#% Max Energy Shield",
+      "tier": "1",
+      "values": [
+       14.0
+      ]
+     },
+     {
+      "family": "+#% Affliction Effect",
+      "tier": "3",
+      "values": [
+       10.0
+      ]
+     }
+    ],
+    "level": 50,
+    "random": [
+     {
+      "family": "+#% Max Energy Shield",
+      "tier": "0",
+      "values": [
+       15.0
+      ]
+     },
+     {
+      "family": "+#% Attack Critical Strike Rating",
+      "tier": "0",
+      "values": []
+     }
+    ],
+    "rarity": 4
+   },
+   "name": "Memory of Origin",
+   "revival": {
+    "text": "[Artificial Moon: Discipline] Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Discipline Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by 60% | Base Traits gain additional affixes upon reaching max level",
+    "values": []
+   },
+   "slot": "Origin",
+   "trait_level_bonus": 3
+  },
+  {
+   "lines": [
+    "+642 Max Energy Shield",
+    "+30% Projectile Speed",
+    "+27% Minion Damage",
+    "+40% Projectile Speed",
+    "+67% Attack Damage"
+   ],
+   "memory": {
+    "base": 4,
+    "fixed": [
+     {
+      "family": "+#% Projectile Speed",
+      "tier": "1",
+      "values": []
+     },
+     {
+      "family": "+#% Minion Damage",
+      "tier": "3",
+      "values": [
+       27.0
+      ]
+     }
+    ],
+    "level": 50,
+    "random": [
+     {
+      "family": "+#% Projectile Speed",
+      "tier": "1",
+      "values": []
+     },
+     {
+      "family": "+#% Attack Damage",
+      "tier": "0",
+      "values": [
+       67.0
+      ]
+     }
+    ],
+    "rarity": 4
+   },
+   "name": "Memory of Discipline",
+   "slot": "Discipline",
+   "trait_level_bonus": 3
+  },
+  {
+   "lines": [
+    "+44% Attack Speed",
+    "+30% Projectile Speed",
+    "+30% Minion Damage",
+    "+52% Projectile Speed",
+    "+20% Max Energy Shield"
+   ],
+   "memory": {
+    "base": 0,
+    "fixed": [
+     {
+      "family": "+#% Projectile Speed",
+      "tier": "1",
+      "values": []
+     },
+     {
+      "family": "+#% Minion Damage",
+      "tier": "2",
+      "values": [
+       30.0
+      ]
+     }
+    ],
+    "level": 50,
+    "random": [
+     {
+      "family": "+#% Projectile Speed",
+      "tier": "0",
+      "values": []
+     },
+     {
+      "family": "+#% Max Energy Shield",
+      "tier": "0",
+      "values": [
+       20.0
+      ]
+     }
+    ],
+    "rarity": 4
+   },
+   "name": "Memory of Progress",
+   "slot": "Progress",
+   "trait_level_bonus": 3
+  },
+  {
+   "lines": [
+    "+257 Max Energy Shield",
+    "+80% Minion Critical Strike Rating",
+    "+24% Projectile Speed",
+    "+18% Attack Damage",
+    "+15% attack Critical Strike Damage"
+   ],
+   "memory": {
+    "base": 4,
+    "fixed": [
+     {
+      "family": "+#% Minion Critical Strike Rating",
+      "tier": "1",
+      "values": []
+     },
+     {
+      "family": "+#% Projectile Speed",
+      "tier": "2",
+      "values": []
+     }
+    ],
+    "level": 50,
+    "random": [
+     {
+      "family": "+#% Attack Damage",
+      "tier": "1",
+      "values": [
+       46.0
+      ]
+     },
+     {
+      "family": "+#% attack Critical Strike Damage",
+      "tier": "1",
+      "values": [
+       38.0
+      ]
+     }
+    ],
+    "rarity": 4
+   },
+   "name": "Memory of Discipline",
+   "slot": "Base",
+   "trait_level_bonus": 3
+  }
+ ],
+ "inventory": [
+  {
+   "craft": {
+    "corrosion": "desecration",
+    "kind": "legendary",
+    "legendary": {
+     "choices": [
+      {
+       "corroded": true,
+       "group": "<A Random Attack Sentry or Spell Sentry Affix>",
+       "index": 0,
+       "option": "Sentries can perform Multistrike | +(60–70)% additional damage for deployed Sentries when they Multistrike",
+       "values": [
+        101.0
+       ]
+      }
+     ],
+     "lines": [
+      {
+       "corroded": true,
+       "values": [
+        21.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        2.8
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      }
+     ],
+     "name": "Imperial Iron Sentry"
+    }
+   },
+   "energy": 61,
+   "id": 1,
+   "lines": [
+    "+146 gear Energy Shield",
+    "+21% Max Life and Max Energy Shield",
+    "Sentries can perform Multistrike",
+    "+101% additional damage for deployed Sentries when they Multistrike",
+    "Restores 2.8% Life and Energy Shield when a Sentry lands a Critical Strike. Interval: 0.5 s",
+    "Enemies within 8m Nearby Sentries receive Lv. 20 Timid Curse"
+   ],
+   "name": "Imperial Iron Sentry",
+   "slot": "Helmet"
+  },
+  {
+   "craft": {
+    "corrosion": "desecration",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": false,
+       "values": [
+        0.0
+       ]
+      },
+      {
+       "corroded": true,
+       "values": [
+        10.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      },
+      {
+       "corroded": true,
+       "values": []
+      }
+     ],
+     "name": "Trinity"
+    }
+   },
+   "energy": 114,
+   "id": 2,
+   "lines": [
+    "+2073 gear Evasion",
+    "0% Max Elemental Resistance",
+    "+10% Elemental Resistance",
+    "Gains Elemental Resistance Penetration equal to your minimum effective Elemental Resistance",
+    "Edict of Trinity"
+   ],
+   "name": "Trinity",
+   "slot": "Chest"
+  },
+  {
+   "craft": {
+    "corrosion": "mutation",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": false,
+       "values": [
+        15.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        2863.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      },
+      {
+       "corroded": false,
+       "values": [
+        6.0
+       ]
+      }
+     ],
+     "mutation": {
+      "text": "Immune to Elemental Ailments",
+      "values": []
+     },
+     "name": "Heart of the Storm"
+    }
+   },
+   "id": 3,
+   "lines": [
+    "+8 Dexterity",
+    "+15% Max Life and Max Energy Shield",
+    "+2863 Evasion",
+    "Automatically generates a windfield centered on yourself for 8 s. Cooldown: 10 s",
+    "You gain Storm while inside the windfield",
+    "For each Attack Horizontal Projectile Skill used recently, +6% Storm Effect. Stacks up to 10 time(s)",
+    "Immune to Elemental Ailments"
+   ],
+   "name": "Heart of the Storm",
+   "slot": "Amulet"
+  },
+  {
+   "craft": {
+    "base": "",
+    "base_affixes": [
+     {
+      "text": "+1 Active Skill Level",
+      "values": []
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 86,
+    "kind": "vorax",
+    "organ": {
+     "legendary": "Cicada Shell",
+     "lines": [
+      {
+       "at": 0,
+       "corroded": false,
+       "resolved": [
+        "-80% Energy Shield Charge Speed",
+        "-5% Energy Shield Regain",
+        "Adds Elemental Damage equal to 1.3% of Max Energy Shield to Attacks and Spells"
+       ],
+       "side": "prefix",
+       "text": "-80% Energy Shield Charge Speed | -5% Energy Shield Regain | Adds Elemental Damage equal to (1.1–1.4)% of Max Energy Shield to Attacks and Spells",
+       "values": [
+        1.3
+       ]
+      }
+     ]
+    },
+    "prefixes": [
+     {
+      "family": 2511249,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       7.0
+      ]
+     },
+     {
+      "family": 2513455,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       11.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 2521226,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       79.0
+      ]
+     },
+     {
+      "family": 2521228,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       21.0,
+       21.0
+      ]
+     },
+     {
+      "family": 2523409,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       80.0
+      ]
+     }
+    ],
+    "type": "Vorax Limb: Hands"
+   },
+   "energy": 61,
+   "id": 4,
+   "lines": [
+    "+1 Active Skill Level",
+    "Adds 7% of Physical Damage to Cold Damage",
+    "+11% additional Max Energy Shield",
+    "+79% Critical Strike Rating",
+    "+21% Attack and Cast Speed",
+    "+21% Minion Attack and Cast Speed",
+    "+80 Attack and Spell Critical Strike Rating",
+    "-80% Energy Shield Charge Speed",
+    "-5% Energy Shield Regain",
+    "Adds Elemental Damage equal to 1.3% of Max Energy Shield to Attacks and Spells"
+   ],
+   "name": "Vorax Limb: Hands",
+   "slot": "Gloves"
+  },
+  {
+   "craft": {
+    "base": "Arcanist Girdle",
+    "base_affixes": [],
+    "blending": {
+     "text": "[Sentry] Max Sentry Quantity +1 | +100% additional Cast Speed for Sentry Skills",
+     "values": []
+    },
+    "corrosion": "none",
+    "ilvl": 86,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1402316,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       -4.0
+      ]
+     },
+     {
+      "family": 1092301,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       57.0
+      ]
+     },
+     {
+      "family": 1052302,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       346.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1082300,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       20.0
+      ]
+     },
+     {
+      "family": 1082301,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       23.0
+      ]
+     },
+     {
+      "family": 1082302,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       25.0
+      ]
+     }
+    ],
+    "type": "Belt"
+   },
+   "id": 5,
+   "lines": [
+    "+110 Max Energy Shield",
+    "Gains a stack of Fortitude when using a Melee Skill",
+    "-4% additional damage taken",
+    "+57 Dexterity",
+    "+346 Max Energy Shield",
+    "+20% Fire Resistance",
+    "+23% Cold Resistance",
+    "+25% Lightning Resistance",
+    "[Sentry] Max Sentry Quantity +1",
+    "+100% additional Cast Speed for Sentry Skills"
+   ],
+   "name": "Arcanist Girdle",
+   "slot": "Belt"
+  },
+  {
+   "craft": {
+    "base": "Long Night Sorcerer's Boots",
+    "base_affixes": [
+     {
+      "text": "Converts (36–45)% of Erosion Damage taken to Cold Damage",
+      "values": [
+       38.0
+      ]
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1055201,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       79.0
+      ]
+     },
+     {
+      "family": 1055200,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       438.0
+      ]
+     },
+     {
+      "family": 1405214,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       20.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1405228,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       5.0
+      ]
+     },
+     {
+      "family": 1105200,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       30.0
+      ]
+     },
+     {
+      "family": 1085202,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       24.0
+      ]
+     }
+    ],
+    "type": "INT Boots"
+   },
+   "energy": 58,
+   "id": 6,
+   "lines": [
+    "+146 gear Energy Shield",
+    "Converts 38% of Erosion Damage taken to Cold Damage",
+    "+79% gear Energy Shield",
+    "+438 gear Energy Shield",
+    "+20% additional Max Energy Shield",
+    "Has Hasten",
+    "+5% Attack Speed, Cast Speed, and Movement Speed when having Hasten",
+    "+30% Movement Speed",
+    "+24% Lightning Resistance"
+   ],
+   "name": "Long Night Sorcerer's Boots",
+   "slot": "Boots"
+  },
+  {
+   "craft": {
+    "base": "Depicted Ward Ring",
+    "base_affixes": [
+     {
+      "text": "Gains Attack Aggression when casting an Attack Skill",
+      "values": []
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1402109,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       15.0
+      ]
+     },
+     {
+      "family": 1052102,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       436.0
+      ]
+     },
+     {
+      "family": 1092101,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       53.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1409027,
+      "tier": "0",
+      "upgrade": 0,
+      "values": []
+     },
+     {
+      "family": 1082101,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       25.0
+      ]
+     },
+     {
+      "family": 1102100,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       103.0
+      ]
+     }
+    ],
+    "type": "Ring"
+   },
+   "id": 7,
+   "lines": [
+    "+3% Elemental Resistance",
+    "Gains Attack Aggression when casting an Attack Skill",
+    "+15% Armor DMG Mitigation Penetration",
+    "+436 Max Energy Shield",
+    "+53 Dexterity",
+    "100% chance to gain a Barrier for every 5 m you move",
+    "+25% Barrier Shield",
+    "+25% Cold Resistance",
+    "+103% Critical Strike Rating"
+   ],
+   "name": "Depicted Ward Ring",
+   "slot": "Ring"
+  },
+  {
+   "craft": {
+    "base": "Firestorm Flame Ring",
+    "base_affixes": [
+     {
+      "text": "+(87–117) Max Energy Shield",
+      "values": [
+       115.0
+      ]
+     }
+    ],
+    "corrosion": "arrogance",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1092101,
+      "tier": "0",
+      "upgrade": 1,
+      "values": [
+       98.0
+      ]
+     },
+     {
+      "family": 1402104,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       20.0
+      ]
+     },
+     {
+      "family": 1052102,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       421.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1102100,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       144.0
+      ]
+     },
+     {
+      "family": 1402106,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       26.0
+      ]
+     },
+     {
+      "family": 1302103,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       78.0
+      ]
+     }
+    ],
+    "type": "Ring"
+   },
+   "id": 8,
+   "lines": [
+    "+9% Fire Resistance",
+    "+115 Max Energy Shield",
+    "+98 Dexterity",
+    "+20% Elemental and Erosion Resistance Penetration",
+    "+421 Max Energy Shield",
+    "+144% Critical Strike Rating",
+    "+26% chance to deal Double Damage",
+    "+78% Critical Strike Damage"
+   ],
+   "name": "Firestorm Flame Ring",
+   "slot": "Ring"
+  },
+  {
+   "craft": {
+    "base": "Silence Piercing Claw",
+    "base_affixes": [
+     {
+      "text": "+1 to Max Agility Blessing Stacks",
+      "values": []
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1400117,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       49.0,
+       272.0
+      ]
+     },
+     {
+      "family": 1150105,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       22.0
+      ]
+     },
+     {
+      "family": 1400104,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       130.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1100100,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       61.0,
+       -11.0
+      ]
+     },
+     {
+      "family": 1100101,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       40.0
+      ]
+     },
+     {
+      "family": 1110103,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       89.0
+      ]
+     }
+    ],
+    "tower": {
+     "text": "+8% gear Attack Speed",
+     "values": []
+    },
+    "type": "Claw"
+   },
+   "energy": 60,
+   "id": 9,
+   "lines": [
+    "178 - 178 Physical Damage",
+    "500 Critical Strike Rating",
+    "1.5 Attack Speed",
+    "+1 to Max Agility Blessing Stacks",
+    "Adds 49 - 272 Elemental Damage to the gear",
+    "-100% Gear Physical Damage",
+    "+22% Armor DMG Mitigation Penetration",
+    "+130% Melee Damage",
+    "+61% Gear Attack Speed. -11% additional Attack Damage",
+    "+40% Attack Critical Strike Rating for this gear",
+    "+89% Critical Strike Damage",
+    "+8% gear Attack Speed"
+   ],
+   "name": "Silence Piercing Claw",
+   "slot": "Main Hand"
+  },
+  {
+   "craft": {
+    "base": "Ninth Apostle's Magic Shield",
+    "base_affixes": [
+     {
+      "text": "+(4–5)% Max Elemental and Erosion Resistance",
+      "values": [
+       4.0
+      ]
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1408201,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       24.0,
+       24.0
+      ]
+     },
+     {
+      "family": 1098204,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       84.0
+      ]
+     },
+     {
+      "family": 1408208,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       432.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1168204,
+      "tier": "1",
+      "upgrade": 0,
+      "values": []
+     },
+     {
+      "family": 1108203,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       75.0
+      ]
+     },
+     {
+      "family": 1088200,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       21.0
+      ]
+     }
+    ],
+    "tower": {
+     "text": "+8% All Stats",
+     "values": []
+    },
+    "type": "INT Shield"
+   },
+   "energy": 60,
+   "id": 10,
+   "lines": [
+    "+146 gear Energy Shield",
+    "+4% Max Elemental and Erosion Resistance",
+    "+24% Armor DMG Mitigation Penetration",
+    "+24% Armor DMG Mitigation Penetration for Minions",
+    "+84 Dexterity",
+    "+432 Max Energy Shield",
+    "Max Sentry Quantity +1",
+    "+75% Critical Strike Damage",
+    "+21% Fire Resistance",
+    "+8% All Stats"
+   ],
+   "name": "Ninth Apostle's Magic Shield",
+   "slot": "Off Hand"
+  }
+ ],
+ "items": [
+  {
+   "craft": {
+    "corrosion": "mutation",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": false,
+       "values": [
+        15.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        2863.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      },
+      {
+       "corroded": false,
+       "values": [
+        6.0
+       ]
+      }
+     ],
+     "mutation": {
+      "text": "Immune to Elemental Ailments",
+      "values": []
+     },
+     "name": "Heart of the Storm"
+    }
+   },
+   "id": 3,
+   "lines": [
+    "+8 Dexterity",
+    "+15% Max Life and Max Energy Shield",
+    "+2863 Evasion",
+    "Automatically generates a windfield centered on yourself for 8 s. Cooldown: 10 s",
+    "You gain Storm while inside the windfield",
+    "For each Attack Horizontal Projectile Skill used recently, +6% Storm Effect. Stacks up to 10 time(s)",
+    "Immune to Elemental Ailments"
+   ],
+   "name": "Heart of the Storm",
+   "slot": "Amulet"
+  },
+  {
+   "craft": {
+    "base": "Arcanist Girdle",
+    "base_affixes": [],
+    "blending": {
+     "text": "[Sentry] Max Sentry Quantity +1 | +100% additional Cast Speed for Sentry Skills",
+     "values": []
+    },
+    "corrosion": "none",
+    "ilvl": 86,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1402316,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       -4.0
+      ]
+     },
+     {
+      "family": 1092301,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       57.0
+      ]
+     },
+     {
+      "family": 1052302,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       346.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1082300,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       20.0
+      ]
+     },
+     {
+      "family": 1082301,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       23.0
+      ]
+     },
+     {
+      "family": 1082302,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       25.0
+      ]
+     }
+    ],
+    "type": "Belt"
+   },
+   "id": 5,
+   "lines": [
+    "+110 Max Energy Shield",
+    "Gains a stack of Fortitude when using a Melee Skill",
+    "-4% additional damage taken",
+    "+57 Dexterity",
+    "+346 Max Energy Shield",
+    "+20% Fire Resistance",
+    "+23% Cold Resistance",
+    "+25% Lightning Resistance",
+    "[Sentry] Max Sentry Quantity +1",
+    "+100% additional Cast Speed for Sentry Skills"
+   ],
+   "name": "Arcanist Girdle",
+   "slot": "Belt"
+  },
+  {
+   "craft": {
+    "base": "Long Night Sorcerer's Boots",
+    "base_affixes": [
+     {
+      "text": "Converts (36–45)% of Erosion Damage taken to Cold Damage",
+      "values": [
+       38.0
+      ]
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1055201,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       79.0
+      ]
+     },
+     {
+      "family": 1055200,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       438.0
+      ]
+     },
+     {
+      "family": 1405214,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       20.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1405228,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       5.0
+      ]
+     },
+     {
+      "family": 1105200,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       30.0
+      ]
+     },
+     {
+      "family": 1085202,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       24.0
+      ]
+     }
+    ],
+    "type": "INT Boots"
+   },
+   "energy": 58,
+   "id": 6,
+   "lines": [
+    "+146 gear Energy Shield",
+    "Converts 38% of Erosion Damage taken to Cold Damage",
+    "+79% gear Energy Shield",
+    "+438 gear Energy Shield",
+    "+20% additional Max Energy Shield",
+    "Has Hasten",
+    "+5% Attack Speed, Cast Speed, and Movement Speed when having Hasten",
+    "+30% Movement Speed",
+    "+24% Lightning Resistance"
+   ],
+   "name": "Long Night Sorcerer's Boots",
+   "slot": "Boots"
+  },
+  {
+   "craft": {
+    "corrosion": "desecration",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": false,
+       "values": [
+        0.0
+       ]
+      },
+      {
+       "corroded": true,
+       "values": [
+        10.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      },
+      {
+       "corroded": true,
+       "values": []
+      }
+     ],
+     "name": "Trinity"
+    }
+   },
+   "energy": 114,
+   "id": 2,
+   "lines": [
+    "+2073 gear Evasion",
+    "0% Max Elemental Resistance",
+    "+10% Elemental Resistance",
+    "Gains Elemental Resistance Penetration equal to your minimum effective Elemental Resistance",
+    "Edict of Trinity"
+   ],
+   "name": "Trinity",
+   "slot": "Chest"
+  },
+  {
+   "craft": {
+    "base": "",
+    "base_affixes": [
+     {
+      "text": "+1 Active Skill Level",
+      "values": []
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 86,
+    "kind": "vorax",
+    "organ": {
+     "legendary": "Cicada Shell",
+     "lines": [
+      {
+       "at": 0,
+       "corroded": false,
+       "resolved": [
+        "-80% Energy Shield Charge Speed",
+        "-5% Energy Shield Regain",
+        "Adds Elemental Damage equal to 1.3% of Max Energy Shield to Attacks and Spells"
+       ],
+       "side": "prefix",
+       "text": "-80% Energy Shield Charge Speed | -5% Energy Shield Regain | Adds Elemental Damage equal to (1.1–1.4)% of Max Energy Shield to Attacks and Spells",
+       "values": [
+        1.3
+       ]
+      }
+     ]
+    },
+    "prefixes": [
+     {
+      "family": 2511249,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       7.0
+      ]
+     },
+     {
+      "family": 2513455,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       11.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 2521226,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       79.0
+      ]
+     },
+     {
+      "family": 2521228,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       21.0,
+       21.0
+      ]
+     },
+     {
+      "family": 2523409,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       80.0
+      ]
+     }
+    ],
+    "type": "Vorax Limb: Hands"
+   },
+   "energy": 61,
+   "id": 4,
+   "lines": [
+    "+1 Active Skill Level",
+    "Adds 7% of Physical Damage to Cold Damage",
+    "+11% additional Max Energy Shield",
+    "+79% Critical Strike Rating",
+    "+21% Attack and Cast Speed",
+    "+21% Minion Attack and Cast Speed",
+    "+80 Attack and Spell Critical Strike Rating",
+    "-80% Energy Shield Charge Speed",
+    "-5% Energy Shield Regain",
+    "Adds Elemental Damage equal to 1.3% of Max Energy Shield to Attacks and Spells"
+   ],
+   "name": "Vorax Limb: Hands",
+   "slot": "Gloves"
+  },
+  {
+   "craft": {
+    "corrosion": "desecration",
+    "kind": "legendary",
+    "legendary": {
+     "choices": [
+      {
+       "corroded": true,
+       "group": "<A Random Attack Sentry or Spell Sentry Affix>",
+       "index": 0,
+       "option": "Sentries can perform Multistrike | +(60–70)% additional damage for deployed Sentries when they Multistrike",
+       "values": [
+        101.0
+       ]
+      }
+     ],
+     "lines": [
+      {
+       "corroded": true,
+       "values": [
+        21.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        2.8
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      }
+     ],
+     "name": "Imperial Iron Sentry"
+    }
+   },
+   "energy": 61,
+   "id": 1,
+   "lines": [
+    "+146 gear Energy Shield",
+    "+21% Max Life and Max Energy Shield",
+    "Sentries can perform Multistrike",
+    "+101% additional damage for deployed Sentries when they Multistrike",
+    "Restores 2.8% Life and Energy Shield when a Sentry lands a Critical Strike. Interval: 0.5 s",
+    "Enemies within 8m Nearby Sentries receive Lv. 20 Timid Curse"
+   ],
+   "name": "Imperial Iron Sentry",
+   "slot": "Helmet"
+  },
+  {
+   "craft": {
+    "base": "Silence Piercing Claw",
+    "base_affixes": [
+     {
+      "text": "+1 to Max Agility Blessing Stacks",
+      "values": []
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1400117,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       49.0,
+       272.0
+      ]
+     },
+     {
+      "family": 1150105,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       22.0
+      ]
+     },
+     {
+      "family": 1400104,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       130.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1100100,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       61.0,
+       -11.0
+      ]
+     },
+     {
+      "family": 1100101,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       40.0
+      ]
+     },
+     {
+      "family": 1110103,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       89.0
+      ]
+     }
+    ],
+    "tower": {
+     "text": "+8% gear Attack Speed",
+     "values": []
+    },
+    "type": "Claw"
+   },
+   "energy": 60,
+   "id": 9,
+   "lines": [
+    "178 - 178 Physical Damage",
+    "500 Critical Strike Rating",
+    "1.5 Attack Speed",
+    "+1 to Max Agility Blessing Stacks",
+    "Adds 49 - 272 Elemental Damage to the gear",
+    "-100% Gear Physical Damage",
+    "+22% Armor DMG Mitigation Penetration",
+    "+130% Melee Damage",
+    "+61% Gear Attack Speed. -11% additional Attack Damage",
+    "+40% Attack Critical Strike Rating for this gear",
+    "+89% Critical Strike Damage",
+    "+8% gear Attack Speed"
+   ],
+   "name": "Silence Piercing Claw",
+   "slot": "Main Hand"
+  },
+  {
+   "craft": {
+    "base": "Ninth Apostle's Magic Shield",
+    "base_affixes": [
+     {
+      "text": "+(4–5)% Max Elemental and Erosion Resistance",
+      "values": [
+       4.0
+      ]
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1408201,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       24.0,
+       24.0
+      ]
+     },
+     {
+      "family": 1098204,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       84.0
+      ]
+     },
+     {
+      "family": 1408208,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       432.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1168204,
+      "tier": "1",
+      "upgrade": 0,
+      "values": []
+     },
+     {
+      "family": 1108203,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       75.0
+      ]
+     },
+     {
+      "family": 1088200,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       21.0
+      ]
+     }
+    ],
+    "tower": {
+     "text": "+8% All Stats",
+     "values": []
+    },
+    "type": "INT Shield"
+   },
+   "energy": 60,
+   "id": 10,
+   "lines": [
+    "+146 gear Energy Shield",
+    "+4% Max Elemental and Erosion Resistance",
+    "+24% Armor DMG Mitigation Penetration",
+    "+24% Armor DMG Mitigation Penetration for Minions",
+    "+84 Dexterity",
+    "+432 Max Energy Shield",
+    "Max Sentry Quantity +1",
+    "+75% Critical Strike Damage",
+    "+21% Fire Resistance",
+    "+8% All Stats"
+   ],
+   "name": "Ninth Apostle's Magic Shield",
+   "slot": "Off Hand"
+  },
+  {
+   "craft": {
+    "base": "Depicted Ward Ring",
+    "base_affixes": [
+     {
+      "text": "Gains Attack Aggression when casting an Attack Skill",
+      "values": []
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1402109,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       15.0
+      ]
+     },
+     {
+      "family": 1052102,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       436.0
+      ]
+     },
+     {
+      "family": 1092101,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       53.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1409027,
+      "tier": "0",
+      "upgrade": 0,
+      "values": []
+     },
+     {
+      "family": 1082101,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       25.0
+      ]
+     },
+     {
+      "family": 1102100,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       103.0
+      ]
+     }
+    ],
+    "type": "Ring"
+   },
+   "id": 7,
+   "lines": [
+    "+3% Elemental Resistance",
+    "Gains Attack Aggression when casting an Attack Skill",
+    "+15% Armor DMG Mitigation Penetration",
+    "+436 Max Energy Shield",
+    "+53 Dexterity",
+    "100% chance to gain a Barrier for every 5 m you move",
+    "+25% Barrier Shield",
+    "+25% Cold Resistance",
+    "+103% Critical Strike Rating"
+   ],
+   "name": "Depicted Ward Ring",
+   "slot": "Ring 1"
+  },
+  {
+   "craft": {
+    "base": "Firestorm Flame Ring",
+    "base_affixes": [
+     {
+      "text": "+(87–117) Max Energy Shield",
+      "values": [
+       115.0
+      ]
+     }
+    ],
+    "corrosion": "arrogance",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1092101,
+      "tier": "0",
+      "upgrade": 1,
+      "values": [
+       98.0
+      ]
+     },
+     {
+      "family": 1402104,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       20.0
+      ]
+     },
+     {
+      "family": 1052102,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       421.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1102100,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       144.0
+      ]
+     },
+     {
+      "family": 1402106,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       26.0
+      ]
+     },
+     {
+      "family": 1302103,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       78.0
+      ]
+     }
+    ],
+    "type": "Ring"
+   },
+   "id": 8,
+   "lines": [
+    "+9% Fire Resistance",
+    "+115 Max Energy Shield",
+    "+98 Dexterity",
+    "+20% Elemental and Erosion Resistance Penetration",
+    "+421 Max Energy Shield",
+    "+144% Critical Strike Rating",
+    "+26% chance to deal Double Damage",
+    "+78% Critical Strike Damage"
+   ],
+   "name": "Firestorm Flame Ring",
+   "slot": "Ring 2"
+  }
+ ],
+ "memory_equipped": {
+  "Base": 1,
+  "Discipline": 3,
+  "Origin": 2,
+  "Progress": 4
+ },
+ "memory_inventory": [
+  {
+   "id": 1,
+   "lines": [
+    "+257 Max Energy Shield",
+    "+80% Minion Critical Strike Rating",
+    "+24% Projectile Speed",
+    "+18% Attack Damage",
+    "+15% attack Critical Strike Damage"
+   ],
+   "memory": {
+    "base": 4,
+    "fixed": [
+     {
+      "family": "+#% Minion Critical Strike Rating",
+      "tier": "1",
+      "values": []
+     },
+     {
+      "family": "+#% Projectile Speed",
+      "tier": "2",
+      "values": []
+     }
+    ],
+    "level": 50,
+    "random": [
+     {
+      "family": "+#% Attack Damage",
+      "tier": "1",
+      "values": [
+       46.0
+      ]
+     },
+     {
+      "family": "+#% attack Critical Strike Damage",
+      "tier": "1",
+      "values": [
+       38.0
+      ]
+     }
+    ],
+    "rarity": 4
+   },
+   "name": "Memory of Discipline",
+   "trait_level_bonus": 3
+  },
+  {
+   "id": 2,
+   "lines": [
+    "+110 Dexterity",
+    "+14% Max Energy Shield",
+    "+10% Affliction Effect",
+    "+15% Max Energy Shield",
+    "+104% Attack Critical Strike Rating",
+    "Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Discipline Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by 60%",
+    "Base Traits gain additional affixes upon reaching max level"
+   ],
+   "memory": {
+    "base": 1,
+    "fixed": [
+     {
+      "family": "+#% Max Energy Shield",
+      "tier": "1",
+      "values": [
+       14.0
+      ]
+     },
+     {
+      "family": "+#% Affliction Effect",
+      "tier": "3",
+      "values": [
+       10.0
+      ]
+     }
+    ],
+    "level": 50,
+    "random": [
+     {
+      "family": "+#% Max Energy Shield",
+      "tier": "0",
+      "values": [
+       15.0
+      ]
+     },
+     {
+      "family": "+#% Attack Critical Strike Rating",
+      "tier": "0",
+      "values": []
+     }
+    ],
+    "rarity": 4
+   },
+   "name": "Memory of Origin",
+   "revival": {
+    "text": "[Artificial Moon: Discipline] Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Discipline Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by 60% | Base Traits gain additional affixes upon reaching max level",
+    "values": []
+   },
+   "trait_level_bonus": 3
+  },
+  {
+   "id": 3,
+   "lines": [
+    "+642 Max Energy Shield",
+    "+30% Projectile Speed",
+    "+27% Minion Damage",
+    "+40% Projectile Speed",
+    "+67% Attack Damage"
+   ],
+   "memory": {
+    "base": 4,
+    "fixed": [
+     {
+      "family": "+#% Projectile Speed",
+      "tier": "1",
+      "values": []
+     },
+     {
+      "family": "+#% Minion Damage",
+      "tier": "3",
+      "values": [
+       27.0
+      ]
+     }
+    ],
+    "level": 50,
+    "random": [
+     {
+      "family": "+#% Projectile Speed",
+      "tier": "1",
+      "values": []
+     },
+     {
+      "family": "+#% Attack Damage",
+      "tier": "0",
+      "values": [
+       67.0
+      ]
+     }
+    ],
+    "rarity": 4
+   },
+   "name": "Memory of Discipline",
+   "trait_level_bonus": 3
+  },
+  {
+   "id": 4,
+   "lines": [
+    "+44% Attack Speed",
+    "+30% Projectile Speed",
+    "+30% Minion Damage",
+    "+52% Projectile Speed",
+    "+20% Max Energy Shield"
+   ],
+   "memory": {
+    "base": 0,
+    "fixed": [
+     {
+      "family": "+#% Projectile Speed",
+      "tier": "1",
+      "values": []
+     },
+     {
+      "family": "+#% Minion Damage",
+      "tier": "2",
+      "values": [
+       30.0
+      ]
+     }
+    ],
+    "level": 50,
+    "random": [
+     {
+      "family": "+#% Projectile Speed",
+      "tier": "0",
+      "values": []
+     },
+     {
+      "family": "+#% Max Energy Shield",
+      "tier": "0",
+      "values": [
+       20.0
+      ]
+     }
+    ],
+    "rarity": 4
+   },
+   "name": "Memory of Progress",
+   "trait_level_bonus": 3
+  }
+ ],
+ "pactspirits": [
+  {
+   "fates": {
+    "0": {
+     "name": "Micro Fate: Energy Shield",
+     "values": []
+    },
+    "1": {
+     "name": "Micro Fate: Energy Shield",
+     "values": [
+      5.0
+     ]
+    },
+    "4": {
+     "name": "Micro Fate: Energy Shield",
+     "values": []
+    },
+    "5": {
+     "name": "Micro Fate: Energy Shield",
+     "values": []
+    },
+    "6": {
+     "name": "Dual Kismet: Sky Piercer",
+     "values": []
+    }
+   },
+   "kind": "pact",
+   "level": 3,
+   "lines": [
+    "+5% additional damage",
+    "+5% additional Minion Damage",
+    "+35 Attack Projectile Skill Critical Strike Rating against Distant enemies",
+    "+2% additional damage",
+    "+6% Max Energy Shield",
+    "+5% Max Energy Shield",
+    "+6% Projectile Speed",
+    "+6% Projectile Speed",
+    "+6% Max Energy Shield",
+    "+6% Max Energy Shield",
+    "+12% Projectile Speed",
+    "+45% Attack Critical Strike Rating",
+    "+6% damage",
+    "+6% Minion Damage"
+   ],
+   "name": "Traveling Lizard - Violet"
+  },
+  {
+   "fates": {
+    "2": {
+     "name": "Micro Fate: Energy Shield",
+     "values": [
+      5.0
+     ]
+    },
+    "3": {
+     "name": "Micro Fate: Energy Shield",
+     "values": []
+    },
+    "4": {
+     "name": "Micro Fate: Energy Shield",
+     "values": []
+    },
+    "5": {
+     "name": "Micro Fate: Energy Shield",
+     "values": [
+      5.0
+     ]
+    },
+    "7": {
+     "name": "Kismet: Hunter",
+     "values": []
+    },
+    "8": {
+     "name": "Kismet: Hunter",
+     "values": []
+    }
+   },
+   "kind": "pact",
+   "level": 1,
+   "lines": [
+    "+10% additional Max Energy Shield",
+    "+6% Energy Shield Charge Speed",
+    "+4% Max Energy Shield",
+    "+4% Max Energy Shield",
+    "+5% Max Energy Shield",
+    "+6% Max Energy Shield",
+    "+6% Max Energy Shield",
+    "+5% Max Energy Shield",
+    "+8% Max Energy Shield",
+    "Projectile Damage increases with the distance traveled, dealing up to +100% damage to Distant enemies",
+    "Projectile Damage increases with the distance traveled, increasing the Critical Strike Rating by up to +100% against distant enemies",
+    "Projectile Damage increases with the distance traveled, dealing up to +100% damage to Distant enemies",
+    "Projectile Damage increases with the distance traveled, increasing the Critical Strike Rating by up to +100% against distant enemies",
+    "+6% damage",
+    "+6% Minion Damage"
+   ],
+   "name": "Spirit Bless"
+  },
+  {
+   "fates": {
+    "4": {
+     "name": "Micro Fate: Energy Shield",
+     "values": []
+    },
+    "6": {
+     "name": "Dual Kismet: Sky Piercer",
+     "values": []
+    }
+   },
+   "kind": "pact",
+   "level": 1,
+   "lines": [
+    "+16% additional Projectile Skill Critical Strike Damage against Distant enemies",
+    "+40 Attack Projectile Skill Critical Strike Rating against Distant enemies",
+    "+14% Projectile Damage",
+    "+14% Projectile Damage",
+    "+6% Projectile Speed",
+    "+6% Projectile Speed",
+    "+6% Max Energy Shield",
+    "+22% Attack Critical Strike Rating",
+    "+20% Attack Horizontal Projectile Speed and +15% additional Attack Horizontal Projectile Damage within 5s after using a Mobility Skill",
+    "+12% Projectile Speed",
+    "+45% Attack Critical Strike Rating",
+    "+6% damage",
+    "+6% Minion Damage"
+   ],
+   "name": "Flower Whisperer"
+  }
+ ],
+ "prism_inventory": [],
+ "schema": 1,
+ "skills": {
+  "active": [
+   {
+    "hand_cast": false,
+    "name": "Ghost Blade Einherjar",
+    "supports": [
+     {
+      "bonus": "cooldown",
+      "line_tiers": [
+       "1",
+       "2",
+       "1"
+      ],
+      "name": "Activation Medium: Rhythm",
+      "values": [
+       0.3,
+       15.0
+      ]
+     },
+     {
+      "name": "Wind Projectiles"
+     },
+     {
+      "lines": [
+       "0.1% additional Detonation Skill Area for every 1% Multistrike chance of the Sentry deployed by the supported skill",
+       "0.29% additional Detonation Hit Damage for every 1% Multistrike chance of the Sentry deployed by the supported skill. Stacks up to 200 time(s)"
+      ],
+      "name": "Ghost Blade Einherjar: Prestige (Magnificent)",
+      "stars": 1,
+      "tier": "1",
+      "values": [
+       0.29000000000000004
+      ]
+     },
+     {
+      "name": "Multifaceted Guard"
+     },
+     {
+      "lines": [
+       "+12.9% additional Multistrike Damage Increment for every 1 Sentry(ies) deployed by the supported skill"
+      ],
+      "name": "Ghost Blade Einherjar: Heroes (Noble)",
+      "stars": 1,
+      "tier": "1",
+      "values": [
+       12.9
+      ]
+     }
+    ]
+   },
+   {
+    "hand_cast": false,
+    "name": "Thunder Spike",
+    "supports": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "hand_cast": false,
+    "name": "Burst of Anger",
+    "supports": [
+     {
+      "name": "Activation Medium: Multistrike"
+     },
+     {
+      "name": "Extended Duration"
+     },
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "hand_cast": false,
+    "module_affixes": [
+     "Energy Shield Protocol",
+     "Agile Protocol"
+    ],
+    "name": "Module: Trog 2nd General",
+    "supports": [
+     {
+      "name": "Activation Medium: Root"
+     },
+     {
+      "name": "Cooldown Reduction"
+     },
+     {
+      "name": "Extended Duration"
+     },
+     null,
+     null
+    ]
+   },
+   {
+    "full_dps": true,
+    "hand_cast": false,
+    "name": "Corrosive Throw",
+    "supports": [
+     {
+      "name": "Activation Medium: Motionless"
+     },
+     {
+      "name": "Target Projection"
+     },
+     {
+      "name": "Multistrike"
+     },
+     null,
+     null
+    ]
+   }
+  ],
+  "main": "Ghost Blade Einherjar",
+  "passive": [
+   {
+    "enabled": true,
+    "name": "Precise Projectiles",
+    "supports": [
+     {
+      "name": "Increased Area"
+     },
+     {
+      "name": "Aura Amplification"
+     },
+     {
+      "name": "Restrain"
+     },
+     null,
+     null
+    ]
+   },
+   {
+    "enabled": true,
+    "name": "Precise: Cruelty",
+    "supports": [
+     {
+      "name": "Aura Amplification"
+     },
+     {
+      "name": "Restrain"
+     },
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "enabled": true,
+    "name": "Precise: Energy Fortress",
+    "supports": [
+     {
+      "name": "Aura Amplification"
+     },
+     {
+      "name": "Restrain"
+     },
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "enabled": true,
+    "name": "Domain Expansion",
+    "supports": [
+     {
+      "name": "Aura Amplification"
+     },
+     {
+      "name": "Seal Conversion"
+     },
+     null,
+     null,
+     null
+    ]
+   }
+  ]
+ },
+ "slates": [
+  {
+   "cell": [
+    2,
+    0
+   ],
+   "core_count": 1,
+   "core_talents": [
+    "Shell"
+   ],
+   "flip": false,
+   "kind": "legendary",
+   "lines": [
+    "+9% damage",
+    "+9% damage",
+    "+9% Minion Damage",
+    "+8% additional damage if you have lost Life recently"
+   ],
+   "mods": [
+    {
+     "god": "God of Might",
+     "kind": "micro",
+     "name": "",
+     "text": "+9% damage"
+    },
+    {
+     "god": "Warlock",
+     "kind": "micro",
+     "name": "",
+     "text": "+9% damage | +9% Minion Damage"
+    },
+    {
+     "god": "Warrior",
+     "kind": "legendary",
+     "name": "",
+     "text": "+8% additional damage if you have lost Life recently"
+    }
+   ],
+   "name": "Pedigree of Gods",
+   "rotation": 2,
+   "shape": "Pedigree of Gods",
+   "side": "",
+   "slate": "Pedigree of Gods"
+  },
+  {
+   "cell": [
+    5,
+    2
+   ],
+   "flip": false,
+   "kind": "sparks",
+   "lines": [
+    "+1 Erosion Skill Level"
+   ],
+   "name": "Sparks of Moth Fire",
+   "rotation": 0,
+   "shape": "1x1",
+   "side": "Down",
+   "slate": "Sparks of Moth Fire"
+  },
+  {
+   "cell": [
+    4,
+    3
+   ],
+   "flip": false,
+   "kind": "legendary",
+   "lines": [
+    "+4% Sentry Skill cast frequency",
+    "Regenerates 0.75% Life per second",
+    "0.3% Attack Speed for every 1% of Life lost(Max Active Divinity: 1)",
+    "+1 Erosion Skill Level"
+   ],
+   "mods": [
+    {
+     "god": "God of Machines",
+     "kind": "micro",
+     "name": "",
+     "text": "+4% Sentry Skill cast frequency"
+    },
+    {
+     "god": "God of Might",
+     "kind": "micro",
+     "name": "",
+     "text": "Regenerates 0.75% Life per second"
+    },
+    {
+     "god": "Warrior",
+     "kind": "legendary",
+     "name": "",
+     "text": "0.3% Attack Speed for every 1% of Life lost(Max Active Divinity: 1)"
+    },
+    {
+     "god": "Shadowmaster",
+     "kind": "legendary",
+     "name": "",
+     "text": "+1 Erosion Skill Level"
+    }
+   ],
+   "name": "Fallen Starlight",
+   "rotation": 1,
+   "shape": "Fallen Starlight",
+   "side": "",
+   "slate": "Fallen Starlight"
+  },
+  {
+   "cell": [
+    3,
+    4
+   ],
+   "flip": false,
+   "kind": "legendary",
+   "lines": [
+    "+2% chance for Spirit Magi to use an Enhanced Skill",
+    "+3% chance to Ignite targets",
+    "+6% Ignite chance for Minions",
+    "+8% additional Sentry Damage",
+    "-25% additional Sentry Start Time(Max Active Divinity: 1)",
+    "+10% additional damage when having both Sealed Mana and Life"
+   ],
+   "mods": [
+    {
+     "god": "Alchemist",
+     "kind": "micro",
+     "name": "",
+     "text": "+2% chance for Spirit Magi to use an Enhanced Skill"
+    },
+    {
+     "god": "Warlord",
+     "kind": "micro",
+     "name": "",
+     "text": "+3% chance to Ignite targets | +6% Ignite chance for Minions"
+    },
+    {
+     "god": "Artisan",
+     "kind": "legendary",
+     "name": "",
+     "text": "+8% additional Sentry Damage | -25% additional Sentry Start Time(Max Active Divinity: 1)"
+    },
+    {
+     "god": "Lich",
+     "kind": "legendary",
+     "name": "",
+     "text": "+10% additional damage when having both Sealed Mana and Life"
+    }
+   ],
+   "name": "Fallen Starlight",
+   "rotation": 1,
+   "shape": "Fallen Starlight",
+   "side": "",
+   "slate": "Fallen Starlight"
+  },
+  {
+   "cell": [
+    2,
+    4
+   ],
+   "flip": false,
+   "kind": "sparks",
+   "lines": [
+    "When Banishment is active, for every 1 non-adjacent Divinity Slate, gains:",
+    "+19.4052% additional Max Energy Shield (multiplies)"
+   ],
+   "name": "Sparks of Moth Fire",
+   "rotation": 0,
+   "shape": "1x1",
+   "side": "Left",
+   "slate": "Sparks of Moth Fire"
+  },
+  {
+   "cell": [
+    3,
+    3
+   ],
+   "flip": false,
+   "kind": "sparks",
+   "lines": [
+    "+8% additional damage if you have lost Life recently",
+    "+1 Erosion Skill Level",
+    "+10% additional damage when having both Sealed Mana and Life",
+    "+10% additional Sentry Damage if Sentry Skill is not used in the last 1 s"
+   ],
+   "name": "When Sparks Set the Prairie Ablaze",
+   "rotation": 0,
+   "shape": "1x1",
+   "side": "All",
+   "slate": "When Sparks Set the Prairie Ablaze"
+  },
+  {
+   "cell": [
+    2,
+    2
+   ],
+   "flip": false,
+   "kind": "legendary",
+   "lines": [
+    "+3% Max Energy Shield",
+    "+3% Max Life",
+    "+40% Skill Area if Main Skill is not used in the last 2 s(Max Active Divinity: 1)",
+    "+10% additional Sentry Damage if Sentry Skill is not used in the last 1 s"
+   ],
+   "mods": [
+    {
+     "god": "Druid",
+     "kind": "micro",
+     "name": "",
+     "text": "+3% Max Energy Shield"
+    },
+    {
+     "god": "The Brave",
+     "kind": "micro",
+     "name": "",
+     "text": "+3% Max Life"
+    },
+    {
+     "god": "Onslaughter",
+     "kind": "legendary",
+     "name": "",
+     "text": "+40% Skill Area if Main Skill is not used in the last 2 s(Max Active Divinity: 1)"
+    },
+    {
+     "god": "God of Machines",
+     "kind": "legendary",
+     "name": "",
+     "text": "+10% additional Sentry Damage if Sentry Skill is not used in the last 1 s"
+    }
+   ],
+   "name": "Fallen Starlight",
+   "rotation": 0,
+   "shape": "Fallen Starlight",
+   "side": "",
+   "slate": "Fallen Starlight"
+  },
+  {
+   "cell": [
+    1,
+    3
+   ],
+   "flip": false,
+   "kind": "sparks",
+   "lines": [
+    "When Banishment is active, for every 1 non-adjacent Divinity Slate, gains:",
+    "+19.4052% additional Max Energy Shield (multiplies)"
+   ],
+   "name": "Sparks of Moth Fire",
+   "rotation": 0,
+   "shape": "1x1",
+   "side": "Down",
+   "slate": "Sparks of Moth Fire"
+  },
+  {
+   "branded": [
+    "+20% chance to gain Blur when inflicting crowd control effects(Max Active Divinity: 1)",
+    "When Banishment is active, for every 1 non-adjacent Divinity Slate, gains: | +3% additional Max Energy Shield (multiplies)",
+    "When Banishment is active, for every 1 non-adjacent Divinity Slate, gains: | +3% additional Evasion (multiplies)"
+   ],
+   "cell": [
+    0,
+    3
+   ],
+   "divinity": "Banishment",
+   "effect": "Projection",
+   "fixed": [
+    "+1 Erosion Skill Level"
+   ],
+   "inactive_lines": [],
+   "kind": "netherking",
+   "lines": [
+    "+1 Erosion Skill Level",
+    "+20% chance to gain Blur when inflicting crowd control effects(Max Active Divinity: 1)",
+    "When Banishment is active, for every 1 non-adjacent Divinity Slate, gains:",
+    "+19.4052% additional Max Energy Shield (multiplies)",
+    "When Banishment is active, for every 1 non-adjacent Divinity Slate, gains:",
+    "+19.4052% additional Evasion (multiplies)",
+    "Gains 1 stack of Nether King: Projection for 4s when casting a Projectile Skill. Stacks up to 5 time(s)",
+    "When Nether King: Projection reaches max stacks, Horizontal Projectiles always Penetrate targets"
+   ],
+   "name": "Nether King's Divinity",
+   "rotation": 1,
+   "shape": "Nether King",
+   "slate": "Nether King's Divinity",
+   "status": "Banishment active. Touching slates: 3, not touching: 6. Effect applies."
+  },
+  {
+   "cell": [
+    0,
+    1
+   ],
+   "flip": false,
+   "kind": "legendary",
+   "lines": [
+    "100% chance to gain Agility Blessing on Critical Strike(Max Active Divinity: 1)",
+    "+1 Erosion Skill Level"
+   ],
+   "mods": [
+    {
+     "god": "Ranger",
+     "kind": "legendary",
+     "name": "",
+     "text": "100% chance to gain Agility Blessing on Critical Strike(Max Active Divinity: 1)"
+    },
+    {
+     "god": "Shadowmaster",
+     "kind": "legendary",
+     "name": "",
+     "text": "+1 Erosion Skill Level"
+    }
+   ],
+   "name": "A Corner of Divinity",
+   "rotation": 3,
+   "shape": "A Corner of Divinity",
+   "side": "",
+   "slate": "A Corner of Divinity"
+  }
+ ],
+ "talents": [
+  {
+   "board": "Goddess_of_Hunting",
+   "core": [
+    "Impermanence",
+    "Three Birds with One Stone"
+   ],
+   "nodes": [
+    [
+     0,
+     2,
+     3
+    ],
+    [
+     1,
+     1,
+     3
+    ],
+    [
+     2,
+     1,
+     3
+    ],
+    [
+     1,
+     3,
+     3
+    ],
+    [
+     2,
+     3,
+     3
+    ],
+    [
+     4,
+     0,
+     3
+    ],
+    [
+     5,
+     0,
+     3
+    ],
+    [
+     6,
+     0,
+     1
+    ],
+    [
+     5,
+     2,
+     3
+    ],
+    [
+     6,
+     2,
+     3
+    ]
+   ],
+   "slot": "main"
+  },
+  {
+   "board": "Marksman",
+   "core": [
+    "Gale"
+   ],
+   "nodes": [
+    [
+     0,
+     0,
+     3
+    ],
+    [
+     1,
+     1,
+     3
+    ],
+    [
+     2,
+     1,
+     2
+    ],
+    [
+     2,
+     0,
+     3
+    ],
+    [
+     3,
+     0,
+     3
+    ],
+    [
+     3,
+     1,
+     3
+    ],
+    [
+     4,
+     0,
+     1
+    ],
+    [
+     4,
+     1,
+     1
+    ],
+    [
+     4,
+     2,
+     3
+    ],
+    [
+     5,
+     2,
+     1
+    ],
+    [
+     6,
+     0,
+     1
+    ],
+    [
+     6,
+     1,
+     1
+    ],
+    [
+     6,
+     2,
+     1
+    ]
+   ],
+   "prism": {
+    "amplify": true,
+    "area": "3x3",
+    "base_text": "+75% to the effects of Random Affixes on this Prism",
+    "base_values": [],
+    "lines": [],
+    "name": "Ethereal Prism: Phantasmagoria",
+    "rarity": "legendary",
+    "slot": [
+     5,
+     1
+    ],
+    "slot2": "All Legendary Medium Talent within the area also gain: 10.5% Aura Effect",
+    "slot2_text": "All Legendary Medium Talent within the area also gain: 10.5% Aura Effect",
+    "slot2_values": [],
+    "slot3": "When activating 2 Legendary Medium Talent within the area, Immune to crowd control effects",
+    "slot3_text": "When activating 2 Legendary Medium Talent within the area, Immune to crowd control effects",
+    "slot3_values": []
+   },
+   "slot": "sub"
+  },
+  {
+   "board": "Artisan",
+   "core": [
+    "Co-resonance"
+   ],
+   "nodes": [
+    [
+     0,
+     0,
+     3
+    ],
+    [
+     1,
+     0,
+     3
+    ],
+    [
+     2,
+     2,
+     3
+    ],
+    [
+     3,
+     2,
+     3
+    ],
+    [
+     3,
+     1,
+     3
+    ],
+    [
+     4,
+     1,
+     3
+    ],
+    [
+     4,
+     2,
+     3
+    ],
+    [
+     5,
+     2,
+     1
+    ],
+    [
+     5,
+     0,
+     3
+    ],
+    [
+     6,
+     0,
+     1
+    ]
+   ],
+   "slot": "advanced"
+  },
+  {
+   "board": "Lich",
+   "core": [
+    "Off The Beaten Track"
+   ],
+   "nodes": [
+    [
+     0,
+     2,
+     3
+    ],
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     1,
+     3,
+     3
+    ],
+    [
+     2,
+     3,
+     3
+    ],
+    [
+     2,
+     2,
+     3
+    ],
+    [
+     3,
+     2,
+     1
+    ],
+    [
+     4,
+     0,
+     3
+    ],
+    [
+     5,
+     0,
+     3
+    ],
+    [
+     6,
+     0,
+     1
+    ],
+    [
+     5,
+     3,
+     3
+    ],
+    [
+     6,
+     3,
+     1
+    ],
+    [
+     4,
+     4,
+     3
+    ],
+    [
+     5,
+     4,
+     3
+    ],
+    [
+     6,
+     4,
+     1
+    ]
+   ],
+   "slot": "advanced"
+  }
+ ],
+ "traits": {
+  "nodes": [
+   {
+    "level": 3,
+    "name": "Wind Stalker"
+   },
+   {
+    "level": 3,
+    "name": "Have Fun"
+   },
+   {
+    "level": 3,
+    "name": "Cat's Vision"
+   },
+   {
+    "level": 3,
+    "name": "Cat's Punches"
+   }
+  ],
+  "picks": [
+   "Have Fun",
+   "Cat's Vision",
+   "Cat's Punches"
+  ],
+  "picks_b": [
+   "",
+   "",
+   ""
+  ],
+  "tree": "Wind_Stalker"
+ }
+}

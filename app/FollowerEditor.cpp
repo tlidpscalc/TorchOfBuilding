@@ -560,7 +560,7 @@ void FollowerEditor::writeLines(nlohmann::json& build, const nlohmann::json& fol
         f["ailments"] = ailments;
         if (e.amplificationStacks > 0) f["projectile_amplification_stacks"] = e.amplificationStacks;
         else f.erase("projectile_amplification_stacks");
-        if (const double held = amplificationStacks(f, followers, skills); held > 0.0) f["amplification_held"] = held;
+        if (const double held = e.amplificationStacks > 0 ? 0.0 : amplificationStacks(f, followers, skills); held > 0.0) f["amplification_held"] = held;
         else f.erase("amplification_held");
         // The follower's own Max Spell Burst (its letter, skills, supports and tempering: "+2 Max Spell Burst"), for the
         // Mystic Spread stacks its Arcane Circle grants. ASSUMED: every source counts for the follower as a whole.

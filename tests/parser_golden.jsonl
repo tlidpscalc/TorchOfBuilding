@@ -133,6 +133,7 @@
 {"in":"+10 Spell Skill Level","mods":[{"requiredTags":2,"stat":"SkillLevel","type":"Base","value":10.0}],"ok":true}
 {"in":"+10 to All Stats","mods":[{"stat":"Strength","type":"Base","value":10.0},{"stat":"Dexterity","type":"Base","value":10.0},{"stat":"Intelligence","type":"Base","value":10.0}],"ok":true}
 {"in":"+10 to Max Frostbite Rating","mods":[{"stat":"FrostbiteRating","type":"Base","value":10.0}],"ok":true}
+{"in":"+10% Affliction Effect","mods":[{"stat":"AfflictionEffect","type":"Increased","value":10.0}],"ok":true}
 {"in":"+10% Armor DMG Mitigation Penetration","mods":[{"stat":"ArmorPenetration","type":"Base","value":10.0}],"ok":true}
 {"in":"+10% Armor Mitigation Penetration","mods":[{"stat":"ArmorPenetration","type":"Base","value":10.0}],"ok":true}
 {"in":"+10% Attack Damage","mods":[{"requiredTags":1,"stat":"Damage","type":"Increased","value":10.0}],"ok":true}
@@ -188,6 +189,7 @@
 {"in":"+10% additional Life","mods":[{"stat":"MaxLife","type":"Additional","value":10.0}],"ok":true}
 {"in":"+10% additional Life Regain Interval","mods":[{"stat":"LifeRegainInterval","type":"Additional","value":10.0}],"ok":true}
 {"in":"+10% additional Lightning Damage per 10 Dexterity","mods":[{"damageTypes":8,"per":{"exact":true,"multiplies":false,"per":10.0,"var":"dexterity"},"stat":"Damage","type":"Additional","value":10.0}],"ok":true}
+{"in":"+10% additional Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Additional","value":10.0}],"ok":true}
 {"in":"+10% additional Max Life","mods":[{"stat":"MaxLife","type":"Additional","value":10.0}],"ok":true}
 {"in":"+10% additional Projectile Damage","mods":[{"requiredTags":16,"stat":"Damage","type":"Additional","value":10.0}],"ok":true}
 {"in":"+10% additional Regain Interval","mods":[{"stat":"RegainInterval","type":"Additional","value":10.0}],"ok":true}
@@ -347,7 +349,9 @@
 {"in":"+10000000 Armor","mods":[{"stat":"Armor","type":"Base","value":10000000.0}],"ok":true}
 {"in":"+100000000 Evasion","mods":[{"stat":"Evasion","type":"Base","value":100000000.0}],"ok":true}
 {"in":"+101 Intelligence","mods":[{"stat":"Intelligence","type":"Base","value":101.0}],"ok":true}
+{"in":"+101% additional damage for deployed Sentries when they Multistrike","mods":[{"requiredTags":1024,"stat":"MultistrikeExtraDamage","type":"Additional","value":101.0}],"ok":true}
 {"in":"+101% chance for the supported skill to trigger Multistrike","mods":[{"stat":"MultistrikeChance","type":"Base","value":101.0}],"ok":true,"supportScoped":true}
+{"in":"+103% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":103.0}],"ok":true}
 {"in":"+104% Attack Critical Strike Rating","mods":[{"requiredTags":1,"stat":"CritRating","type":"Increased","value":104.0}],"ok":true}
 {"in":"+104% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":104.0}],"ok":true}
 {"in":"+104% Spell Critical Strike Rating","mods":[{"requiredTags":2,"stat":"CritRating","type":"Increased","value":104.0}],"ok":true}
@@ -363,6 +367,7 @@
 {"in":"+11% Max Life","mods":[{"stat":"MaxLife","type":"Increased","value":11.0}],"ok":true}
 {"in":"+11% Sealed Mana Compensation for the supported skill","mods":[{"stat":"SealedManaCompensation","type":"Increased","value":11.0}],"ok":true,"supportScoped":true}
 {"in":"+11% additional Combo Skill Damage","mods":[{"requiredTags":134217728,"stat":"Damage","type":"Additional","value":11.0}],"ok":true}
+{"in":"+11% additional Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Additional","value":11.0}],"ok":true}
 {"in":"+11% additional Spacetime Illusion Damage","mods":[{"stat":"SpacetimeIllusionDamage","type":"Additional","value":11.0}],"ok":true}
 {"in":"+11% additional damage for each stack of Focus Blessing that God's Boon consumes. Lasts for 10 s. Stacks up to 5 time(s)","mods":[{"group":"Damage|stack|10|5","stat":"GodsBoonBuff","type":"Base","value":11.0}],"ok":true}
 {"in":"+11.2% Armor DMG Mitigation Penetration","mods":[{"stat":"ArmorPenetration","type":"Base","value":11.2}],"ok":true}
@@ -371,6 +376,7 @@
 {"in":"+11.2% Trauma Reaping Duration","mods":[{"group":"trauma","stat":"ReapingDuration","type":"Increased","value":11.2}],"ok":true}
 {"in":"+11.2% additional Physical Damage while having Fervor","mods":[{"conditions":[{"atLeast":0.0,"flag":"fervor","negate":false,"var":""}],"damageTypes":1,"stat":"Damage","type":"Additional","value":11.2}],"ok":true}
 {"in":"+11.2% additional Spell Damage(Max Active Divinity: 1)","mods":[{"requiredTags":2,"stat":"Damage","type":"Additional","value":11.2}],"ok":true}
+{"in":"+110 Dexterity","mods":[{"stat":"Dexterity","type":"Base","value":110.0}],"ok":true}
 {"in":"+110 Intelligence","mods":[{"stat":"Intelligence","type":"Base","value":110.0}],"ok":true}
 {"in":"+110 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":110.0}],"ok":true}
 {"in":"+110 Max Life","mods":[{"stat":"MaxLife","type":"Base","value":110.0}],"ok":true}
@@ -382,6 +388,7 @@
 {"in":"+113 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":113.0}],"ok":true}
 {"in":"+114% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":114.0}],"ok":true}
 {"in":"+115 Attack and Spell Critical Strike Rating","mods":[{"anyTags":3,"stat":"CritRating","type":"Base","value":115.0}],"ok":true}
+{"in":"+115 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":115.0}],"ok":true}
 {"in":"+116 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":116.0}],"ok":true}
 {"in":"+12 Cold Skill Level","mods":[{"requiredTags":65536,"stat":"SkillLevel","type":"Base","value":12.0}],"ok":true}
 {"in":"+12 Fire Skill Level","mods":[{"requiredTags":32768,"stat":"SkillLevel","type":"Base","value":12.0}],"ok":true}
@@ -433,6 +440,7 @@
 {"in":"+12% additional damage every 0.25s while standing still, up to +48% additional damage","mods":[{"conditions":[{"atLeast":0.0,"flag":"standing still while attacking","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":48.0}],"ok":true}
 {"in":"+12% additional damage for Sentries in the area while the skill lasts","mods":[{"requiredTags":1024,"stat":"Damage","type":"Additional","value":12.0}],"ok":true}
 {"in":"+12% additional damage for every type of Ailment on the enemy","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"ailment types"},"stat":"Damage","type":"Additional","value":12.0}],"ok":true}
+{"in":"+12% additional damage taken by enemies for 1s when a Projectile Skill lands a Critical Strike","mods":[{"stat":"DamageTaken","type":"Additional","value":12.0}],"ok":true}
 {"in":"+12% chance to avoid Elemental Ailments","mods":[{"stat":"AvoidElementalAilments","type":"Base","value":12.0}],"ok":true}
 {"in":"+12% damage","mods":[{"stat":"Damage","type":"Increased","value":12.0}],"ok":true}
 {"in":"+12% damage dealt when holding a Shield","mods":[{"conditions":[{"atLeast":0.0,"flag":"holding a shield","negate":false,"var":""}],"stat":"Damage","type":"Increased","value":12.0}],"ok":true}
@@ -441,6 +449,7 @@
 {"in":"+12.2% Minion Damage","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Increased","value":12.2}],"ok":true}
 {"in":"+12.6% Trauma Damage","mods":[{"stat":"TraumaDamage","type":"Increased","value":12.6}],"ok":true}
 {"in":"+12.6% damage","mods":[{"stat":"Damage","type":"Increased","value":12.6}],"ok":true}
+{"in":"+12.9% additional Multistrike Damage Increment for every 1 Sentry(ies) deployed by the supported skill","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"sentries"},"stat":"MultistrikeIncrement","type":"Additional","value":12.9}],"ok":true,"supportScoped":true}
 {"in":"+120 Fire Damage Reflection","inert":true,"ok":true}
 {"in":"+120 gear Energy Shield","mods":[{"stat":"GearEnergyShield","type":"Base","value":120.0}],"ok":true}
 {"in":"+120% Attack Damage when Attack Block Chance is greater than 60%","mods":[{"conditions":[{"atLeast":60.00000000000001,"flag":"","negate":false,"var":"attack block chance"}],"requiredTags":1,"stat":"Damage","type":"Increased","value":120.0}],"ok":true}
@@ -475,6 +484,7 @@
 {"in":"+13% additional damage for you and your Minions for every Elixir Skill cast recently. Stacks up to 5 time(s)","mods":[{"per":{"exact":false,"maxSteps":5.0,"multiplies":false,"per":1.0,"var":"elixir skills cast recently"},"stat":"Damage","type":"Additional","value":13.0},{"per":{"exact":false,"maxSteps":5.0,"multiplies":false,"per":1.0,"var":"elixir skills cast recently"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":13.0}],"ok":true}
 {"in":"+13% additional damage if the max stacks of Focus Blessing is not lower than the stacks of other Blessings","mods":[{"conditions":[{"atLeast":0.0,"flag":"focus blessing max highest","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":13.0}],"ok":true}
 {"in":"+130 gear Energy Shield","mods":[{"stat":"GearEnergyShield","type":"Base","value":130.0}],"ok":true}
+{"in":"+130% Melee Damage","mods":[{"requiredTags":4,"stat":"Damage","type":"Increased","value":130.0}],"ok":true}
 {"in":"+130% Steep Strike chance","mods":[{"stat":"SteepStrikeChance","type":"Base","value":130.0}],"ok":true}
 {"in":"+131% Cast Speed","mods":[{"stat":"CastSpeed","type":"Increased","value":131.0}],"ok":true}
 {"in":"+131% Elemental Damage","mods":[{"damageTypes":14,"stat":"Damage","type":"Increased","value":131.0}],"ok":true}
@@ -495,11 +505,13 @@
 {"in":"+14% Critical Strike Damage against enemies affected by Ailments","mods":[{"conditions":[{"atLeast":0.0,"flag":"affected by ailments","negate":false,"var":""}],"stat":"CritDamage","type":"Base","value":14.0}],"ok":true}
 {"in":"+14% Defense","mods":[{"stat":"Armor","type":"Increased","value":14.0},{"stat":"Evasion","type":"Increased","value":14.0},{"stat":"MaxEnergyShield","type":"Increased","value":14.0}],"ok":true}
 {"in":"+14% Elemental Resistance Penetration for Spell Skills","mods":[{"damageTypes":14,"requiredTags":2,"stat":"Penetration","type":"Base","value":14.0}],"ok":true}
+{"in":"+14% Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Increased","value":14.0}],"ok":true}
 {"in":"+14% Minion Attack and Cast Speed","mods":[{"requiredTags":35184372088832,"stat":"AttackSpeed","type":"Increased","value":14.0},{"requiredTags":35184372088832,"stat":"CastSpeed","type":"Increased","value":14.0}],"ok":true}
 {"in":"+14% Minion Critical Strike Damage","mods":[{"requiredTags":35184372088832,"stat":"CritDamage","type":"Base","value":14.0}],"ok":true}
 {"in":"+14% Minion Critical Strike Damage against enemies affected by Ailments","mods":[{"conditions":[{"atLeast":0.0,"flag":"affected by ailments","negate":false,"var":""}],"requiredTags":35184372088832,"stat":"CritDamage","type":"Base","value":14.0}],"ok":true}
 {"in":"+14% Minion Damage","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Increased","value":14.0}],"ok":true}
 {"in":"+14% Minion Max Life","mods":[{"requiredTags":35184372088832,"stat":"MaxLife","type":"Increased","value":14.0}],"ok":true}
+{"in":"+14% Projectile Damage","mods":[{"requiredTags":16,"stat":"Damage","type":"Increased","value":14.0}],"ok":true}
 {"in":"+14% Projectile Speed","mods":[{"stat":"ProjectileSpeed","type":"Increased","value":14.0}],"ok":true}
 {"in":"+14% Skill Effect Duration","mods":[{"stat":"SkillEffectDuration","type":"Increased","value":14.0}],"ok":true}
 {"in":"+14% additional Attack Damage dealt to Nearby enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"not nearby the enemy","negate":true,"var":""}],"requiredTags":1,"stat":"Damage","type":"Additional","value":14.0}],"ok":true}
@@ -515,6 +527,7 @@
 {"in":"+140% additional Overload Effect when a Minion gains Overload for the first time","mods":[{"stat":"OverloadFirstEffect","type":"Additional","value":140.0}],"ok":true}
 {"in":"+1420 Armor while Frost Shield is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"frost shield is active","negate":false,"var":""}],"stat":"Armor","type":"Base","value":1420.0}],"ok":true}
 {"in":"+144 Life Regeneration per second","mods":[{"stat":"LifeRegenFlat","type":"Base","value":144.0}],"ok":true}
+{"in":"+144% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":144.0}],"ok":true}
 {"in":"+146 gear Energy Shield","mods":[{"stat":"GearEnergyShield","type":"Base","value":146.0}],"ok":true}
 {"in":"+15 Defensive Skill Level","inert":true,"ok":true}
 {"in":"+15 Intelligence","mods":[{"stat":"Intelligence","type":"Base","value":15.0}],"ok":true}
@@ -535,6 +548,8 @@
 {"in":"+15% Life Regain","mods":[{"stat":"LifeRegain","type":"Base","value":15.0}],"ok":true}
 {"in":"+15% Life Regeneration Speed for this unit and nearby allies for 3s when this skill is used","mods":[{"stat":"LifeRegenSpeed","type":"Increased","value":15.0}],"ok":true}
 {"in":"+15% Main-Hand Weapon Attack Speed","mods":[{"conditions":[{"atLeast":0.0,"flag":"main hand","negate":false,"var":""}],"stat":"HandAttackSpeed","type":"Increased","value":15.0}],"ok":true}
+{"in":"+15% Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Increased","value":15.0}],"ok":true}
+{"in":"+15% Max Life and Max Energy Shield","mods":[{"stat":"MaxLife","type":"Increased","value":15.0},{"stat":"MaxEnergyShield","type":"Increased","value":15.0}],"ok":true}
 {"in":"+15% Max Life and Max Mana","mods":[{"stat":"MaxLife","type":"Increased","value":15.0},{"stat":"MaxMana","type":"Increased","value":15.0}],"ok":true}
 {"in":"+15% Minion Affliction Effect","mods":[{"requiredTags":35184372088832,"stat":"AfflictionEffect","type":"Increased","value":15.0}],"ok":true}
 {"in":"+15% Minion Critical Strike Damage","mods":[{"requiredTags":35184372088832,"stat":"CritDamage","type":"Base","value":15.0}],"ok":true}
@@ -560,6 +575,7 @@
 {"in":"+15% additional damage for Minions affected by Elixir Effect","mods":[{"conditions":[{"atLeast":0.0,"flag":"elixir skill active","negate":false,"var":""}],"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":15.0}],"ok":true}
 {"in":"+15% additional damage for the supported skill","mods":[{"stat":"Damage","type":"Additional","value":15.0}],"ok":true,"supportScoped":true}
 {"in":"+15% additional damage taken by enemies in Proximity","mods":[{"conditions":[{"atLeast":0.0,"flag":"not in proximity of the enemy","negate":true,"var":""}],"stat":"DamageTaken","type":"Additional","value":15.0}],"ok":true}
+{"in":"+15% attack Critical Strike Damage","mods":[{"requiredTags":1,"stat":"CritDamage","type":"Base","value":15.0}],"ok":true}
 {"in":"+15% chance to avoid Elemental Ailments","mods":[{"stat":"AvoidElementalAilments","type":"Base","value":15.0}],"ok":true}
 {"in":"+15% chance to inflict Trauma","mods":[{"group":"trauma","stat":"AilmentChance","type":"Base","value":15.0}],"ok":true}
 {"in":"+15% cold resistance penetration while this skill lasts","mods":[{"damageTypes":4,"stat":"Penetration","type":"Base","value":15.0}],"ok":true}
@@ -599,6 +615,7 @@
 {"in":"+16% additional Ailment Damage for Projectile and Beam Skills","mods":[{"anyTags":268435472,"stat":"AilmentDamage","type":"Additional","value":16.0}],"ok":true}
 {"in":"+16% additional Duration for the supported skill","mods":[{"stat":"SkillEffectDuration","type":"Additional","value":16.0}],"ok":true,"supportScoped":true}
 {"in":"+16% additional Minion Damage for each stack of Bond","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"stack of bond"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":16.0}],"ok":true}
+{"in":"+16% additional Projectile Skill Critical Strike Damage against Distant enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"distant","negate":false,"var":""}],"requiredTags":16,"stat":"CritHitDamage","type":"Additional","value":16.0}],"ok":true}
 {"in":"+16% additional Spell Damage","mods":[{"requiredTags":2,"stat":"Damage","type":"Additional","value":16.0}],"ok":true}
 {"in":"+16% additional damage for Projectile and Beam Skills","mods":[{"anyTags":268435472,"stat":"Damage","type":"Additional","value":16.0}],"ok":true}
 {"in":"+16% additional damage on Projectile Critical Strike","mods":[{"requiredTags":16,"stat":"CritHitDamage","type":"Additional","value":16.0}],"ok":true}
@@ -681,6 +698,8 @@
 {"in":"+19% additional damage for the supported skill when having at least 6 unfired Frost Bolt(s)","mods":[{"conditions":[{"atLeast":6.0,"flag":"","negate":false,"var":"unfired bolts"}],"stat":"Damage","type":"Additional","value":19.0}],"ok":true,"supportScoped":true}
 {"in":"+19% chance for Attacks to inflict Paralysis on hit","mods":[{"requiredTags":1,"stat":"InflictParalysis","type":"Flag","value":19.0}],"ok":true}
 {"in":"+19% chance for Synthetic Troop Minions to deal Double Damage","mods":[{"requiredTags":35184372088832,"stat":"DoubleDamageChance","type":"Base","value":19.0}],"ok":true}
+{"in":"+19.4052% additional Evasion (multiplies)","mods":[{"stat":"Evasion","type":"Additional","value":19.4052}],"multiplies":true,"ok":true}
+{"in":"+19.4052% additional Max Energy Shield (multiplies)","mods":[{"stat":"MaxEnergyShield","type":"Additional","value":19.4052}],"multiplies":true,"ok":true}
 {"in":"+1900% Cast Speed","mods":[{"stat":"CastSpeed","type":"Increased","value":1900.0}],"ok":true}
 {"in":"+1920 Gear Armor","mods":[{"stat":"Armor","type":"Base","value":1920.0}],"ok":true}
 {"in":"+1920 gear Evasion","mods":[{"stat":"Evasion","type":"Base","value":1920.0}],"ok":true}
@@ -763,6 +782,7 @@
 {"in":"+2% additional damage per 3 points of your lowest attribute among Strength, Dexterity, and Intelligence. (Up to 80%. If the lowest attributes are tied, the bonuses from each tied attribute multiply with one another)","mods":[{"group":"3|80","stat":"LowestAttributeDamage","type":"Base","value":2.0}],"ok":true}
 {"in":"+2% chance for Attack Skills to deal Double Damage","mods":[{"requiredTags":1,"stat":"DoubleDamageChance","type":"Base","value":2.0}],"ok":true}
 {"in":"+2% chance for Spells to deal Double Damage","mods":[{"requiredTags":2,"stat":"DoubleDamageChance","type":"Base","value":2.0}],"ok":true}
+{"in":"+2% chance for Spirit Magi to use an Enhanced Skill","mods":[{"requiredTags":36283883716608,"stat":"EnhancedSkillChance","type":"Base","value":2.0}],"ok":true}
 {"in":"+20 Attack Critical Strike Rating","mods":[{"requiredTags":1,"stat":"CritRating","type":"Base","value":20.0}],"ok":true}
 {"in":"+20 Dexterity","mods":[{"stat":"Dexterity","type":"Base","value":20.0}],"ok":true}
 {"in":"+20 Intelligence","mods":[{"stat":"Intelligence","type":"Base","value":20.0}],"ok":true}
@@ -772,6 +792,7 @@
 {"in":"+20 to Max Frostbite Rating for each damage type among Physical/Elemental/Erosion dealt recently","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"damage types dealt"},"stat":"FrostbiteRating","type":"Base","value":20.0}],"ok":true}
 {"in":"+20% Armor","mods":[{"stat":"Armor","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Attack Block Chance","mods":[{"stat":"AttackBlock","type":"Base","value":20.0}],"ok":true}
+{"in":"+20% Attack Horizontal Projectile Speed and +15% additional Attack Horizontal Projectile Damage within 5s after using a Mobility Skill","mods":[{"conditions":[{"atLeast":0.0,"flag":"used mobility skill recently","negate":false,"var":""}],"requiredTags":81,"stat":"ProjectileSpeed","type":"Increased","value":20.0},{"conditions":[{"atLeast":0.0,"flag":"used mobility skill recently","negate":false,"var":""}],"requiredTags":81,"stat":"Damage","type":"Additional","value":15.0}],"ok":true}
 {"in":"+20% Attack and Cast Speed","mods":[{"stat":"AttackSpeed","type":"Increased","value":20.0},{"stat":"CastSpeed","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Attack and Spell Block Chance","mods":[{"stat":"AttackBlock","type":"Base","value":20.0},{"stat":"SpellBlock","type":"Base","value":20.0}],"ok":true}
 {"in":"+20% Attack, Cast, and Movement Speed for Minions summoned by this skill","mods":[{"requiredTags":35184372088832,"stat":"AttackSpeed","type":"Increased","value":20.0},{"requiredTags":35184372088832,"stat":"CastSpeed","type":"Increased","value":20.0}],"ok":true}
@@ -797,6 +818,7 @@
 {"in":"+20% Erosion Resistance","mods":[{"stat":"ErosionResistance","type":"Base","value":20.0}],"ok":true}
 {"in":"+20% Fervor effect","mods":[{"stat":"FervorEffect","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Fire Damage per stack of Tenacity Blessing owned. Stacks up to 6 time(s)","mods":[{"damageTypes":2,"per":{"exact":false,"maxSteps":6.0,"multiplies":false,"per":1.0,"var":"tenacity blessing"},"stat":"Damage","type":"Increased","value":20.0}],"ok":true}
+{"in":"+20% Fire Resistance","mods":[{"stat":"FireResistance","type":"Base","value":20.0}],"ok":true}
 {"in":"+20% Focus Effect","mods":[{"stat":"FocusEffect","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Frostbite Effect","mods":[{"stat":"FrostbiteEffect","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Ignite chance for Minions","mods":[{"group":"ignite","stat":"MinionAilmentChance","type":"Base","value":20.0}],"ok":true}
@@ -806,6 +828,7 @@
 {"in":"+20% Life Regeneration Speed","mods":[{"stat":"LifeRegenSpeed","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Magic Shot Duration","mods":[{"stat":"MagicShotDuration","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Mark effect","mods":[{"stat":"MarkEffect","type":"Increased","value":20.0}],"ok":true}
+{"in":"+20% Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Max Life","mods":[{"stat":"MaxLife","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Minion Attack and Cast Speed for 4 s when your Synthetic Troops deal Double Damage","mods":[{"castBuffSeconds":4.0,"stat":"SpeedOnTroopDoubleDamage","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Minion Critical Strike Rating","mods":[{"requiredTags":35184372088832,"stat":"CritRating","type":"Increased","value":20.0}],"ok":true}
@@ -853,6 +876,7 @@
 {"in":"+20% additional Erosion Damage against Elites","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""}],"damageTypes":16,"stat":"Damage","type":"Additional","value":20.0}],"ok":true}
 {"in":"+20% additional Hit Damage for each remaining fork","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"remaining forks"},"stat":"HitDamage","type":"Additional","value":20.0}],"ok":true}
 {"in":"+20% additional Hit Damage taken by Cursed enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"cursed","negate":false,"var":""}],"stat":"HitDamageTaken","type":"Additional","value":20.0}],"ok":true}
+{"in":"+20% additional Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Additional","value":20.0}],"ok":true}
 {"in":"+20% additional Max Mana","mods":[{"stat":"MaxMana","type":"Additional","value":20.0}],"ok":true}
 {"in":"+20% additional Melee Physical Damage when the character is only affected by 1 Aura","mods":[{"conditions":[{"atLeast":1.0,"flag":"","negate":false,"var":"auras"},{"atLeast":2.0,"flag":"","negate":true,"var":"auras"}],"damageTypes":1,"requiredTags":4,"stat":"Damage","type":"Additional","value":20.0}],"ok":true}
 {"in":"+20% additional Minion Damage at Max Bond stacks","mods":[{"conditions":[{"atLeast":0.0,"flag":"bond at max","negate":false,"var":""}],"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":20.0}],"ok":true}
@@ -899,10 +923,13 @@
 {"in":"+21% Armor DMG Mitigation Penetration","mods":[{"stat":"ArmorPenetration","type":"Base","value":21.0}],"ok":true}
 {"in":"+21% Attack Block Chance","mods":[{"stat":"AttackBlock","type":"Base","value":21.0}],"ok":true}
 {"in":"+21% Attack Speed","mods":[{"stat":"AttackSpeed","type":"Increased","value":21.0}],"ok":true}
+{"in":"+21% Attack and Cast Speed","mods":[{"stat":"AttackSpeed","type":"Increased","value":21.0},{"stat":"CastSpeed","type":"Increased","value":21.0}],"ok":true}
 {"in":"+21% Critical Strike Damage","mods":[{"stat":"CritDamage","type":"Base","value":21.0}],"ok":true}
 {"in":"+21% Fire Resistance","mods":[{"stat":"FireResistance","type":"Base","value":21.0}],"ok":true}
 {"in":"+21% Fire Skill Critical Strike Damage","mods":[{"requiredTags":32768,"stat":"CritDamage","type":"Base","value":21.0}],"ok":true}
 {"in":"+21% Lightning Resistance","mods":[{"stat":"LightningResistance","type":"Base","value":21.0}],"ok":true}
+{"in":"+21% Max Life and Max Energy Shield","mods":[{"stat":"MaxLife","type":"Increased","value":21.0},{"stat":"MaxEnergyShield","type":"Increased","value":21.0}],"ok":true}
+{"in":"+21% Minion Attack and Cast Speed","mods":[{"requiredTags":35184372088832,"stat":"AttackSpeed","type":"Increased","value":21.0},{"requiredTags":35184372088832,"stat":"CastSpeed","type":"Increased","value":21.0}],"ok":true}
 {"in":"+21% Spell Block Chance","mods":[{"stat":"SpellBlock","type":"Base","value":21.0}],"ok":true}
 {"in":"+21% additional Armor","mods":[{"stat":"Armor","type":"Additional","value":21.0}],"ok":true}
 {"in":"+21% additional Projectile Skill Critical Strike Damage against Distant enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"distant","negate":false,"var":""}],"requiredTags":16,"stat":"CritHitDamage","type":"Additional","value":21.0}],"ok":true}
@@ -935,6 +962,7 @@
 {"in":"+23% Attack and Cast Speed for the supported skill","mods":[{"stat":"AttackSpeed","type":"Increased","value":23.0},{"stat":"CastSpeed","type":"Increased","value":23.0}],"ok":true,"supportScoped":true}
 {"in":"+23% Aura effect when affected by 5 or more Auras","mods":[{"conditions":[{"atLeast":5.0,"flag":"","negate":false,"var":"auras"}],"stat":"AuraEffect","type":"Increased","value":23.0}],"ok":true}
 {"in":"+23% Cast Speed","mods":[{"stat":"CastSpeed","type":"Increased","value":23.0}],"ok":true}
+{"in":"+23% Cold Resistance","mods":[{"stat":"ColdResistance","type":"Base","value":23.0}],"ok":true}
 {"in":"+23% Cooldown Recovery Speed for the supported skill","mods":[{"stat":"CooldownRecoverySpeed","type":"Increased","value":23.0}],"ok":true,"supportScoped":true}
 {"in":"+23% Duration for the supported skill","mods":[{"stat":"SkillEffectDuration","type":"Increased","value":23.0}],"ok":true,"supportScoped":true}
 {"in":"+23% Erosion Damage","mods":[{"damageTypes":16,"stat":"Damage","type":"Increased","value":23.0}],"ok":true}
@@ -953,12 +981,14 @@
 {"in":"+24 to Max Frostbite Rating","mods":[{"stat":"FrostbiteRating","type":"Base","value":24.0}],"ok":true}
 {"in":"+24% Affliction Effect","mods":[{"stat":"AfflictionEffect","type":"Increased","value":24.0}],"ok":true}
 {"in":"+24% Armor DMG Mitigation Penetration","mods":[{"stat":"ArmorPenetration","type":"Base","value":24.0}],"ok":true}
+{"in":"+24% Armor DMG Mitigation Penetration for Minions","mods":[{"requiredTags":35184372088832,"stat":"ArmorPenetration","type":"Base","value":24.0}],"ok":true}
 {"in":"+24% Attack Damage","mods":[{"requiredTags":1,"stat":"Damage","type":"Increased","value":24.0}],"ok":true}
 {"in":"+24% Attack Damage if you have Regained in the last 8s","mods":[{"conditions":[{"atLeast":0.0,"flag":"regained in the last 8s","negate":false,"var":""}],"requiredTags":1,"stat":"Damage","type":"Increased","value":24.0}],"ok":true}
 {"in":"+24% Critical Strike Damage","mods":[{"stat":"CritDamage","type":"Base","value":24.0}],"ok":true}
 {"in":"+24% Elemental Damage","mods":[{"damageTypes":14,"stat":"Damage","type":"Increased","value":24.0}],"ok":true}
 {"in":"+24% Erosion Resistance","mods":[{"stat":"ErosionResistance","type":"Base","value":24.0}],"ok":true}
 {"in":"+24% Lightning Damage","mods":[{"damageTypes":8,"stat":"Damage","type":"Increased","value":24.0}],"ok":true}
+{"in":"+24% Lightning Resistance","mods":[{"stat":"LightningResistance","type":"Base","value":24.0}],"ok":true}
 {"in":"+24% Max Life and Max Energy Shield","mods":[{"stat":"MaxLife","type":"Increased","value":24.0},{"stat":"MaxEnergyShield","type":"Increased","value":24.0}],"ok":true}
 {"in":"+24% Melee Damage","mods":[{"requiredTags":4,"stat":"Damage","type":"Increased","value":24.0}],"ok":true}
 {"in":"+24% Minion Damage","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Increased","value":24.0}],"ok":true}
@@ -1047,6 +1077,7 @@
 {"in":"+252 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":252.0}],"ok":true}
 {"in":"+255 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":255.0}],"ok":true}
 {"in":"+255 Max Life","mods":[{"stat":"MaxLife","type":"Base","value":255.0}],"ok":true}
+{"in":"+257 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":257.0}],"ok":true}
 {"in":"+259 gear Energy Shield","mods":[{"stat":"GearEnergyShield","type":"Base","value":259.0}],"ok":true}
 {"in":"+26% Cold Resistance","mods":[{"stat":"ColdResistance","type":"Base","value":26.0}],"ok":true}
 {"in":"+26% Cooldown Recovery Speed for the supported skill","mods":[{"stat":"CooldownRecoverySpeed","type":"Increased","value":26.0}],"ok":true,"supportScoped":true}
@@ -1106,6 +1137,7 @@
 {"in":"+28% chance to deal Double Damage when any Blessing is at least at 6 stack(s)","mods":[{"conditions":[{"atLeast":6.0,"flag":"","negate":false,"var":"highest blessing"}],"stat":"DoubleDamageChance","type":"Base","value":28.0}],"ok":true}
 {"in":"+280 Max Life","mods":[{"stat":"MaxLife","type":"Base","value":280.0}],"ok":true}
 {"in":"+281 Max Life","mods":[{"stat":"MaxLife","type":"Base","value":281.0}],"ok":true}
+{"in":"+2863 Evasion","mods":[{"stat":"Evasion","type":"Base","value":2863.0}],"ok":true}
 {"in":"+29% Attack and Cast Speed","mods":[{"stat":"AttackSpeed","type":"Increased","value":29.0},{"stat":"CastSpeed","type":"Increased","value":29.0}],"ok":true}
 {"in":"+29% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":29.0}],"ok":true}
 {"in":"+29% Minion Attack and Cast Speed","mods":[{"requiredTags":35184372088832,"stat":"AttackSpeed","type":"Increased","value":29.0},{"requiredTags":35184372088832,"stat":"CastSpeed","type":"Increased","value":29.0}],"ok":true}
@@ -1166,6 +1198,8 @@
 {"in":"+3% additional Spider Tank Damage for every Spider Tank summoned by this skill","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"troops summoned"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":3.0}],"ok":true}
 {"in":"+3% additional damage for every 8 m of movement made recently. Stacks up to 4 times.","mods":[{"per":{"exact":false,"maxSteps":4.0,"multiplies":false,"per":8.0,"var":"metres moved recently"},"stat":"Damage","type":"Additional","value":3.0}],"ok":true}
 {"in":"+3% additional movement speed for each enemy affected, stacking up to 10 time(s)","mods":[{"per":{"exact":false,"maxSteps":10.0,"multiplies":false,"per":1.0,"var":"enemy count"},"stat":"MovementSpeed","type":"Additional","value":3.0}],"ok":true}
+{"in":"+3% chance to Ignite targets","mods":[{"group":"ignite","stat":"AilmentChance","type":"Base","value":3.0}],"ok":true}
+{"in":"+3% chance to Ignite targets | +6% Ignite chance for Minions","inert":true,"ok":true}
 {"in":"+3% chance to avoid Elemental Ailments","mods":[{"stat":"AvoidElementalAilments","type":"Base","value":3.0}],"ok":true}
 {"in":"+3% chance to avoid damage","mods":[{"stat":"AvoidDamage","type":"Base","value":3.0}],"ok":true}
 {"in":"+3% chance to inflict Damaging Ailments","mods":[{"group":"ignite","stat":"AilmentChance","type":"Base","value":3.0},{"group":"wilt","stat":"AilmentChance","type":"Base","value":3.0},{"group":"trauma","stat":"AilmentChance","type":"Base","value":3.0}],"ok":true}
@@ -1323,7 +1357,9 @@
 {"in":"+34% Cold Resistance","mods":[{"stat":"ColdResistance","type":"Base","value":34.0}],"ok":true}
 {"in":"+34% Laceration Effect for each stack of Trauma","mods":[{"stat":"LacerationEffectPerTrauma","type":"Base","value":34.0}],"ok":true}
 {"in":"+34% chance to deal Double Damage","mods":[{"stat":"DoubleDamageChance","type":"Base","value":34.0}],"ok":true}
+{"in":"+346 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":346.0}],"ok":true}
 {"in":"+349 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":349.0}],"ok":true}
+{"in":"+35 Attack Projectile Skill Critical Strike Rating against Distant enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"distant","negate":false,"var":""}],"requiredTags":17,"stat":"CritRating","type":"Base","value":35.0}],"ok":true}
 {"in":"+35 Max Life","mods":[{"stat":"MaxLife","type":"Base","value":35.0}],"ok":true}
 {"in":"+35 gear Energy Shield","mods":[{"stat":"GearEnergyShield","type":"Base","value":35.0}],"ok":true}
 {"in":"+35% Armor if you have Blocked recently(Max Active Divinity: 1)","mods":[{"conditions":[{"atLeast":0.0,"flag":"blocked recently","negate":false,"var":""}],"stat":"Armor","type":"Increased","value":35.0}],"ok":true}
@@ -1408,6 +1444,8 @@
 {"in":"+4% Fervor effect","mods":[{"stat":"FervorEffect","type":"Increased","value":4.0}],"ok":true}
 {"in":"+4% Frostbite Effect","mods":[{"stat":"FrostbiteEffect","type":"Increased","value":4.0}],"ok":true}
 {"in":"+4% Max Elemental Resistance","mods":[{"stat":"MaxColdResistance","type":"Base","value":4.0},{"stat":"MaxFireResistance","type":"Base","value":4.0},{"stat":"MaxLightningResistance","type":"Base","value":4.0}],"ok":true}
+{"in":"+4% Max Elemental and Erosion Resistance","mods":[{"stat":"MaxColdResistance","type":"Base","value":4.0},{"stat":"MaxErosionResistance","type":"Base","value":4.0},{"stat":"MaxFireResistance","type":"Base","value":4.0},{"stat":"MaxLightningResistance","type":"Base","value":4.0}],"ok":true}
+{"in":"+4% Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Increased","value":4.0}],"ok":true}
 {"in":"+4% Max Life","mods":[{"stat":"MaxLife","type":"Increased","value":4.0}],"ok":true}
 {"in":"+4% Max Life, Max Mana, and Max Energy Shield","mods":[{"stat":"MaxLife","type":"Increased","value":4.0},{"stat":"MaxMana","type":"Increased","value":4.0},{"stat":"MaxEnergyShield","type":"Increased","value":4.0}],"ok":true}
 {"in":"+4% Max Mana","mods":[{"stat":"MaxMana","type":"Increased","value":4.0}],"ok":true}
@@ -1416,6 +1454,7 @@
 {"in":"+4% Movement Speed","mods":[{"stat":"MovementSpeed","type":"Increased","value":4.0}],"ok":true}
 {"in":"+4% Origin of Spirit Magus effect","mods":[{"stat":"OriginEffect","type":"Increased","value":4.0}],"ok":true}
 {"in":"+4% Reaping Duration for each recent Reaping. Stacks up to 4 time(s)","mods":[{"per":{"exact":false,"maxSteps":4.0,"multiplies":false,"per":1.0,"var":"recent reaping"},"stat":"ReapingDuration","type":"Increased","value":4.0}],"ok":true}
+{"in":"+4% Sentry Skill cast frequency","mods":[{"stat":"SentryCastFrequency","type":"Increased","value":4.0}],"ok":true}
 {"in":"+4% Skill Effect Duration","mods":[{"stat":"SkillEffectDuration","type":"Increased","value":4.0}],"ok":true}
 {"in":"+4% Spell Block Chance","mods":[{"stat":"SpellBlock","type":"Base","value":4.0}],"ok":true}
 {"in":"+4% additional Ailment Damage dealt by Area Skills when there are at least 5 enemies within 10 m","mods":[{"requiredTags":32,"stat":"AilmentDamage","type":"Additional","value":4.0}],"ok":true}
@@ -1438,11 +1477,13 @@
 {"in":"+4.2% Max Life","mods":[{"stat":"MaxLife","type":"Increased","value":4.2}],"ok":true}
 {"in":"+4.4% Attack and Cast Speed","mods":[{"stat":"AttackSpeed","type":"Increased","value":4.4},{"stat":"CastSpeed","type":"Increased","value":4.4}],"ok":true}
 {"in":"+4.6% Movement Speed for each activated Tangle(Max Active Divinity: 1)","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"activated tangles"},"stat":"MovementSpeed","type":"Increased","value":4.6}],"ok":true}
+{"in":"+40 Attack Projectile Skill Critical Strike Rating against Distant enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"distant","negate":false,"var":""}],"requiredTags":17,"stat":"CritRating","type":"Base","value":40.0}],"ok":true}
 {"in":"+40 initial Growth for Spirit Magi","mods":[{"requiredTags":36283883716608,"stat":"MagusGrowth","type":"Base","value":40.0}],"ok":true}
 {"in":"+40 to All Stats","mods":[{"stat":"Strength","type":"Base","value":40.0},{"stat":"Dexterity","type":"Base","value":40.0},{"stat":"Intelligence","type":"Base","value":40.0}],"ok":true}
 {"in":"+40 to Max Frostbite Rating","mods":[{"stat":"FrostbiteRating","type":"Base","value":40.0}],"ok":true}
 {"in":"+40% Armor DMG Mitigation Penetration for Minions","mods":[{"requiredTags":35184372088832,"stat":"ArmorPenetration","type":"Base","value":40.0}],"ok":true}
 {"in":"+40% Attack Block Chance","mods":[{"stat":"AttackBlock","type":"Base","value":40.0}],"ok":true}
+{"in":"+40% Attack Critical Strike Rating for this gear","mods":[{"stat":"WeaponCritRating","type":"Increased","value":40.0}],"ok":true}
 {"in":"+40% Attack Speed","mods":[{"stat":"AttackSpeed","type":"Increased","value":40.0}],"ok":true}
 {"in":"+40% Attack Speed while Berserk","mods":[{"conditions":[{"atLeast":0.0,"flag":"berserk","negate":false,"var":""}],"stat":"AttackSpeed","type":"Increased","value":40.0}],"ok":true}
 {"in":"+40% Beam Length","mods":[{"stat":"BeamLength","type":"Increased","value":40.0}],"ok":true}
@@ -1468,6 +1509,7 @@
 {"in":"+40% Physique for Minions summoned by the supported skill","inert":true,"ok":true}
 {"in":"+40% Projectile Speed","mods":[{"stat":"ProjectileSpeed","type":"Increased","value":40.0}],"ok":true}
 {"in":"+40% Skill Area","mods":[{"stat":"SkillArea","type":"Increased","value":40.0}],"ok":true}
+{"in":"+40% Skill Area if Main Skill is not used in the last 2 s(Max Active Divinity: 1)","inert":true,"ok":true}
 {"in":"+40% Spell Damage","mods":[{"requiredTags":2,"stat":"Damage","type":"Increased","value":40.0}],"ok":true}
 {"in":"+40% Steep Strike chance","mods":[{"stat":"SteepStrikeChance","type":"Base","value":40.0}],"ok":true}
 {"in":"+40% Torment Effect","mods":[{"stat":"TormentEffect","type":"Increased","value":40.0}],"ok":true}
@@ -1520,14 +1562,18 @@
 {"in":"+42% additional Projectile Damage","mods":[{"requiredTags":16,"stat":"Damage","type":"Additional","value":42.0}],"ok":true}
 {"in":"+42% additional Spell Damage","mods":[{"requiredTags":2,"stat":"Damage","type":"Additional","value":42.0}],"ok":true}
 {"in":"+420% additional Skill Area for the supported skill","mods":[{"stat":"SkillArea","type":"Additional","value":420.0}],"ok":true,"supportScoped":true}
+{"in":"+421 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":421.0}],"ok":true}
 {"in":"+43% Affliction Effect","mods":[{"stat":"AfflictionEffect","type":"Increased","value":43.0}],"ok":true}
 {"in":"+43% Cast Speed","mods":[{"stat":"CastSpeed","type":"Increased","value":43.0}],"ok":true}
 {"in":"+43% Minion Cast Speed","mods":[{"requiredTags":35184372088832,"stat":"CastSpeed","type":"Increased","value":43.0}],"ok":true}
 {"in":"+43% additional Cold Damage","mods":[{"damageTypes":4,"stat":"Damage","type":"Additional","value":43.0}],"ok":true}
 {"in":"+43% additional Spell Damage","mods":[{"requiredTags":2,"stat":"Damage","type":"Additional","value":43.0}],"ok":true}
+{"in":"+432 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":432.0}],"ok":true}
 {"in":"+433 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":433.0}],"ok":true}
 {"in":"+435% critical strike rating","mods":[{"stat":"CritRating","type":"Increased","value":435.0}],"ok":true}
+{"in":"+436 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":436.0}],"ok":true}
 {"in":"+438 Max Life","mods":[{"stat":"MaxLife","type":"Base","value":438.0}],"ok":true}
+{"in":"+438 gear Energy Shield","mods":[{"stat":"GearEnergyShield","type":"Base","value":438.0}],"ok":true}
 {"in":"+44 Strength","mods":[{"stat":"Strength","type":"Base","value":44.0}],"ok":true}
 {"in":"+44% Attack Critical Strike Rating","mods":[{"requiredTags":1,"stat":"CritRating","type":"Increased","value":44.0}],"ok":true}
 {"in":"+44% Attack Critical Strike Rating for this gear","mods":[{"stat":"WeaponCritRating","type":"Increased","value":44.0}],"ok":true}
@@ -1587,6 +1633,7 @@
 {"in":"+5 to the Min Channeled Stacks","mods":[{"stat":"MinChanneledStacks","type":"Base","value":5.0}],"ok":true}
 {"in":"+5% Armor DMG Mitigation Penetration","mods":[{"stat":"ArmorPenetration","type":"Base","value":5.0}],"ok":true}
 {"in":"+5% Attack Speed for Melee Skills","mods":[{"requiredTags":4,"stat":"AttackSpeed","type":"Increased","value":5.0}],"ok":true}
+{"in":"+5% Attack Speed, Cast Speed, and Movement Speed when having Hasten","mods":[{"conditions":[{"atLeast":0.0,"flag":"hasten","negate":false,"var":""}],"stat":"AttackSpeed","type":"Increased","value":5.0},{"conditions":[{"atLeast":0.0,"flag":"hasten","negate":false,"var":""}],"stat":"CastSpeed","type":"Increased","value":5.0},{"conditions":[{"atLeast":0.0,"flag":"hasten","negate":false,"var":""}],"stat":"MovementSpeed","type":"Increased","value":5.0}],"ok":true}
 {"in":"+5% Aura Effect for each ally affected by the supported skill, stacking up to 7 time(s)","mods":[{"per":{"exact":false,"maxSteps":7.0,"multiplies":false,"per":1.0,"var":"allies affected"},"stat":"AuraEffect","type":"Increased","value":5.0}],"ok":true}
 {"in":"+5% Block Ratio","mods":[{"stat":"BlockRatio","type":"Base","value":5.0}],"ok":true}
 {"in":"+5% Block Ratio Upper Limit","mods":[{"stat":"MaxBlockRatio","type":"Base","value":5.0}],"ok":true}
@@ -1606,6 +1653,7 @@
 {"in":"+5% Minion Damage","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Increased","value":5.0}],"ok":true}
 {"in":"+5% Skill Area for this skill's Combo Finisher for every 1 Combo Point(s) consumed","mods":[{"conditions":[{"atLeast":0.0,"flag":"combo finisher","negate":false,"var":""}],"per":{"exact":false,"multiplies":false,"per":1.0,"var":"combo points consumed"},"stat":"SkillArea","type":"Increased","value":5.0}],"ok":true,"selfScoped":true}
 {"in":"+5% Skill Effect Duration","mods":[{"stat":"SkillEffectDuration","type":"Increased","value":5.0}],"ok":true}
+{"in":"+5% Skill Effect Duration and +5% Cooldown Recovery Speed for allies for 4s when casting this skill","mods":[{"stat":"SkillEffectDuration","type":"Increased","value":5.0},{"stat":"CooldownRecoverySpeed","type":"Increased","value":5.0}],"ok":true}
 {"in":"+5% Spell Critical Strike Damage","mods":[{"requiredTags":2,"stat":"CritDamage","type":"Base","value":5.0}],"ok":true}
 {"in":"+5% Spell Critical Strike Damage per stack of Focus Blessing owned","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"focus blessing"},"requiredTags":2,"stat":"CritDamage","type":"Base","value":5.0}],"ok":true}
 {"in":"+5% Spell Critical Strike Damage per stack of Focus Blessing owned(Max Active Divinity: 1)","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"focus blessing"},"requiredTags":2,"stat":"CritDamage","type":"Base","value":5.0}],"ok":true}
@@ -1774,12 +1822,14 @@
 {"in":"+52 Dexterity","mods":[{"stat":"Dexterity","type":"Base","value":52.0}],"ok":true}
 {"in":"+52 Intelligence","mods":[{"stat":"Intelligence","type":"Base","value":52.0}],"ok":true}
 {"in":"+52% Origin of Spirit Magus effect for the supported skill","mods":[{"stat":"OriginEffect","type":"Increased","value":52.0}],"ok":true,"supportScoped":true}
+{"in":"+52% Projectile Speed","mods":[{"stat":"ProjectileSpeed","type":"Increased","value":52.0}],"ok":true}
 {"in":"+52% Spell Aggression Effect","mods":[{"stat":"SpellAggressionEffect","type":"Increased","value":52.0}],"ok":true}
 {"in":"+52% additional damage if God's Boon consumes max stacks of Focus Blessing. Lasts for 10 s","mods":[{"group":"Damage|max|10|0","stat":"GodsBoonBuff","type":"Base","value":52.0}],"ok":true}
 {"in":"+52% chance to trigger Lv. 30 Bull's Rage and Burst of Anger on hit. Cooldown: 4s","mods":[{"group":"bull's rage","stat":"TriggeredSkill","type":"Base","value":30.0},{"group":"bull's rage","stat":"TriggeredSkillInterval","type":"Base","value":4.0},{"group":"burst of anger","stat":"TriggeredSkill","type":"Base","value":30.0},{"group":"burst of anger","stat":"TriggeredSkillInterval","type":"Base","value":4.0}],"ok":true}
 {"in":"+52% damage","mods":[{"stat":"Damage","type":"Increased","value":52.0}],"ok":true}
 {"in":"+525 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":525.0}],"ok":true}
 {"in":"+5280 Armor","mods":[{"stat":"Armor","type":"Base","value":5280.0}],"ok":true}
+{"in":"+53 Dexterity","mods":[{"stat":"Dexterity","type":"Base","value":53.0}],"ok":true}
 {"in":"+53% Origin of Spirit Magus effect for the supported skill","mods":[{"stat":"OriginEffect","type":"Increased","value":53.0}],"ok":true,"supportScoped":true}
 {"in":"+53% Physical Skill Critical Strike Damage","mods":[{"requiredTags":16384,"stat":"CritDamage","type":"Base","value":53.0}],"ok":true}
 {"in":"+53% Spell Critical Strike Damage","mods":[{"requiredTags":2,"stat":"CritDamage","type":"Base","value":53.0}],"ok":true}
@@ -1798,6 +1848,7 @@
 {"in":"+56% attack Critical Strike Damage","mods":[{"requiredTags":1,"stat":"CritDamage","type":"Base","value":56.0}],"ok":true}
 {"in":"+56% chance to Multistrike","mods":[{"stat":"MultistrikeChance","type":"Base","value":56.0}],"ok":true}
 {"in":"+56% damage","mods":[{"stat":"Damage","type":"Increased","value":56.0}],"ok":true}
+{"in":"+57 Dexterity","mods":[{"stat":"Dexterity","type":"Base","value":57.0}],"ok":true}
 {"in":"+57 Intelligence","mods":[{"stat":"Intelligence","type":"Base","value":57.0}],"ok":true}
 {"in":"+57% Critical Strike Damage","mods":[{"stat":"CritDamage","type":"Base","value":57.0}],"ok":true}
 {"in":"+57% damage","mods":[{"stat":"Damage","type":"Increased","value":57.0}],"ok":true}
@@ -1828,10 +1879,12 @@
 {"in":"+6% Cast Speed","mods":[{"stat":"CastSpeed","type":"Increased","value":6.0}],"ok":true}
 {"in":"+6% Cold Resistance","mods":[{"stat":"ColdResistance","type":"Base","value":6.0}],"ok":true}
 {"in":"+6% Elemental and Erosion Resistance Penetration","mods":[{"damageTypes":30,"stat":"Penetration","type":"Base","value":6.0}],"ok":true}
+{"in":"+6% Energy Shield Charge Speed","mods":[{"stat":"EnergyShieldChargeSpeed","type":"Increased","value":6.0}],"ok":true}
 {"in":"+6% Energy Shield Regain","mods":[{"stat":"ShieldRegain","type":"Base","value":6.0}],"ok":true}
 {"in":"+6% Erosion Resistance","mods":[{"stat":"ErosionResistance","type":"Base","value":6.0}],"ok":true}
 {"in":"+6% Fire Penetration against Ignited enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"ignited","negate":false,"var":""}],"damageTypes":2,"stat":"Penetration","type":"Base","value":6.0}],"ok":true}
 {"in":"+6% Fire Resistance","mods":[{"stat":"FireResistance","type":"Base","value":6.0}],"ok":true}
+{"in":"+6% Ignite chance for Minions","mods":[{"group":"ignite","stat":"MinionAilmentChance","type":"Base","value":6.0}],"ok":true}
 {"in":"+6% Life Regain","mods":[{"stat":"LifeRegain","type":"Base","value":6.0}],"ok":true}
 {"in":"+6% Lightning Resistance","mods":[{"stat":"LightningResistance","type":"Base","value":6.0}],"ok":true}
 {"in":"+6% Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Increased","value":6.0}],"ok":true}
@@ -1882,6 +1935,7 @@
 {"in":"+6000 Armor","mods":[{"stat":"Armor","type":"Base","value":6000.0}],"ok":true}
 {"in":"+60000 Armor","mods":[{"stat":"Armor","type":"Base","value":60000.0}],"ok":true}
 {"in":"+60000 gear Evasion","mods":[{"stat":"Evasion","type":"Base","value":60000.0}],"ok":true}
+{"in":"+61% Gear Attack Speed. -11% additional Attack Damage","mods":[{"stat":"WeaponAttackSpeed","type":"Increased","value":61.0},{"requiredTags":1,"stat":"Damage","type":"Additional","value":-11.0}],"ok":true}
 {"in":"+61% Melee Damage","mods":[{"requiredTags":4,"stat":"Damage","type":"Increased","value":61.0}],"ok":true}
 {"in":"+61% Spell Block Chance","mods":[{"stat":"SpellBlock","type":"Base","value":61.0}],"ok":true}
 {"in":"+61% chance to avoid Elemental Ailments","mods":[{"stat":"AvoidElementalAilments","type":"Base","value":61.0}],"ok":true}
@@ -1907,6 +1961,7 @@
 {"in":"+65% additional damage when there is only 1 enemy nearby","mods":[{"conditions":[{"atLeast":0.0,"flag":"not nearby the enemy","negate":true,"var":""}],"stat":"Damage","type":"Additional","value":65.0}],"ok":true}
 {"in":"+66 Cold Damage Reflection","inert":true,"ok":true}
 {"in":"+663 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":663.0}],"ok":true}
+{"in":"+67% Attack Damage","mods":[{"requiredTags":1,"stat":"Damage","type":"Increased","value":67.0}],"ok":true}
 {"in":"+68 Fire Damage Reflection","inert":true,"ok":true}
 {"in":"+68% additional Numbed Effect","mods":[{"stat":"NumbedEffect","type":"Additional","value":68.0}],"ok":true}
 {"in":"+68% additional Spirit Magus Enhanced Skill Damage and Ailment Damage dealt by Enhanced Skills","mods":[{"requiredTags":38482906972160,"stat":"Damage","type":"Additional","value":68.0}],"ok":true}
@@ -1950,6 +2005,7 @@
 {"in":"+72% Lightning Resistance","mods":[{"stat":"LightningResistance","type":"Base","value":72.0}],"ok":true}
 {"in":"+74% chance for Attack Skills to deal Double Damage if you have consumed more than +100% of Max Life recently","mods":[{"conditions":[{"atLeast":100.000001,"flag":"","negate":false,"var":"life consumed recently"}],"requiredTags":1,"stat":"DoubleDamageChance","type":"Base","value":74.0}],"ok":true}
 {"in":"+75 Strength","mods":[{"stat":"Strength","type":"Base","value":75.0}],"ok":true}
+{"in":"+75% Critical Strike Damage","mods":[{"stat":"CritDamage","type":"Base","value":75.0}],"ok":true}
 {"in":"+75% Fire Resistance","mods":[{"stat":"FireResistance","type":"Base","value":75.0}],"ok":true}
 {"in":"+75% Skill Area","mods":[{"stat":"SkillArea","type":"Increased","value":75.0}],"ok":true}
 {"in":"+75% additional damage taken by enemies affected by Crimson Tide","mods":[{"conditions":[{"atLeast":0.0,"flag":"crimson tide","negate":false,"var":""}],"stat":"DamageTaken","type":"Additional","value":75.0}],"ok":true}
@@ -1960,8 +2016,11 @@
 {"in":"+77 Intelligence","mods":[{"stat":"Intelligence","type":"Base","value":77.0}],"ok":true}
 {"in":"+77 Strength","mods":[{"stat":"Strength","type":"Base","value":77.0}],"ok":true}
 {"in":"+77% Critical Strike Damage","mods":[{"stat":"CritDamage","type":"Base","value":77.0}],"ok":true}
+{"in":"+78% Critical Strike Damage","mods":[{"stat":"CritDamage","type":"Base","value":78.0}],"ok":true}
 {"in":"+78% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":78.0}],"ok":true}
 {"in":"+78% Spell Critical Strike Damage","mods":[{"requiredTags":2,"stat":"CritDamage","type":"Base","value":78.0}],"ok":true}
+{"in":"+79% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":79.0}],"ok":true}
+{"in":"+79% gear Energy Shield","mods":[{"stat":"GearEnergyShield","type":"Increased","value":79.0}],"ok":true}
 {"in":"+8 Affliction inflicted per second","mods":[{"stat":"AfflictionPerSecond","type":"Base","value":8.0}],"ok":true}
 {"in":"+8 Affliction inflicted per second by Minions","mods":[{"requiredTags":35184372088832,"stat":"AfflictionPerSecond","type":"Base","value":8.0}],"ok":true}
 {"in":"+8 Dexterity","mods":[{"stat":"Dexterity","type":"Base","value":8.0}],"ok":true}
@@ -1989,6 +2048,7 @@
 {"in":"+8% Frostbite Effect","mods":[{"stat":"FrostbiteEffect","type":"Increased","value":8.0}],"ok":true}
 {"in":"+8% Injury Buffer if you have triggered Life Regain in the last 8s","mods":[{"conditions":[{"atLeast":0.0,"flag":"triggered life regain in the last 8s","negate":false,"var":""}],"stat":"InjuryBuffer","type":"Base","value":8.0}],"ok":true}
 {"in":"+8% Life Regain and Energy Shield Regain","mods":[{"stat":"LifeRegain","type":"Base","value":8.0},{"stat":"ShieldRegain","type":"Base","value":8.0}],"ok":true}
+{"in":"+8% Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Increased","value":8.0}],"ok":true}
 {"in":"+8% Max Life","mods":[{"stat":"MaxLife","type":"Increased","value":8.0}],"ok":true}
 {"in":"+8% Melee Attack Speed","mods":[{"requiredTags":4,"stat":"AttackSpeed","type":"Increased","value":8.0}],"ok":true}
 {"in":"+8% Minion Attack and Cast Speed","mods":[{"requiredTags":35184372088832,"stat":"AttackSpeed","type":"Increased","value":8.0},{"requiredTags":35184372088832,"stat":"CastSpeed","type":"Increased","value":8.0}],"ok":true}
@@ -2007,7 +2067,9 @@
 {"in":"+8% additional Damage for every +1 Projectile Quantity of this skill","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"own projectile quantity"},"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"+8% additional Hit Damage (multiplies) for the supported skill for every Jump","mods":[{"per":{"exact":false,"multiplies":true,"per":1.0,"var":"jumps"},"stat":"HitDamage","type":"Additional","value":8.0}],"multiplies":true,"ok":true,"supportScoped":true}
 {"in":"+8% additional Physical Damage while having Fervor","mods":[{"conditions":[{"atLeast":0.0,"flag":"fervor","negate":false,"var":""}],"damageTypes":1,"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
+{"in":"+8% additional Sentry Damage","mods":[{"requiredTags":1024,"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"+8% additional Sentry Damage (multiplies) for every stack of buffs","mods":[{"per":{"exact":false,"multiplies":true,"per":1.0,"var":"skill buff stacks"},"requiredTags":1024,"stat":"Damage","type":"Additional","value":8.0}],"multiplies":true,"ok":true}
+{"error":"no matching pattern for '+8% additional sentry damage | -25% additional sentry start time'","in":"+8% additional Sentry Damage | -25% additional Sentry Start Time(Max Active Divinity: 1)","ok":false}
 {"in":"+8% additional Spell Damage","mods":[{"requiredTags":2,"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"+8% additional Spell Damage when having Night Feather Entanglement","mods":[{"conditions":[{"atLeast":0.0,"flag":"night feather","negate":false,"var":""}],"requiredTags":2,"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"+8% additional Spell Damage(Max Active Divinity: 1)","mods":[{"requiredTags":2,"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
@@ -2016,6 +2078,7 @@
 {"in":"+8% additional damage and Minion Damage while an Elixir Skill is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"elixir skill active","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"+8% additional damage for every Aura affecting you and your Minions","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"auras"},"stat":"Damage","type":"Additional","value":8.0},{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"auras"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"+8% additional damage for the supported skill","mods":[{"stat":"Damage","type":"Additional","value":8.0}],"ok":true,"supportScoped":true}
+{"in":"+8% additional damage if you have lost Life recently","mods":[{"conditions":[{"atLeast":0.0,"flag":"lost life recently","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"+8% additional damage while an Elixir Skill is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"elixir skill active","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"+8% chance to Ignite targets","mods":[{"group":"ignite","stat":"AilmentChance","type":"Base","value":8.0}],"ok":true}
 {"in":"+8% damage against Cursed enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"cursed","negate":false,"var":""}],"stat":"Damage","type":"Increased","value":8.0}],"ok":true}
@@ -2026,6 +2089,7 @@
 {"in":"+80 Affliction inflicted per second","mods":[{"stat":"AfflictionPerSecond","type":"Base","value":80.0}],"ok":true}
 {"in":"+80 Armor and Evasion","mods":[{"stat":"Armor","type":"Base","value":80.0},{"stat":"Evasion","type":"Base","value":80.0}],"ok":true}
 {"in":"+80 Attack Critical Strike Rating","mods":[{"requiredTags":1,"stat":"CritRating","type":"Base","value":80.0}],"ok":true}
+{"in":"+80 Attack and Spell Critical Strike Rating","mods":[{"anyTags":3,"stat":"CritRating","type":"Base","value":80.0}],"ok":true}
 {"in":"+80 Critical Strike Rating against Frozen enemies for the supported skill","mods":[{"conditions":[{"atLeast":0.0,"flag":"frozen","negate":false,"var":""}],"stat":"CritRating","type":"Base","value":80.0}],"ok":true,"supportScoped":true}
 {"in":"+80 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":80.0}],"ok":true}
 {"in":"+80 Max Life","mods":[{"stat":"MaxLife","type":"Base","value":80.0}],"ok":true}
@@ -2035,6 +2099,7 @@
 {"in":"+80% Combo Damage Enhancement if the Combo Finisher cast recently consumes at least 8 Combo Point(s)","mods":[{"conditions":[{"atLeast":8.0,"flag":"","negate":false,"var":"combo points consumed"}],"group":"combo damage enhancement","requiredTags":134217728,"stat":"Damage","type":"Bucket","value":80.0}],"ok":true}
 {"in":"+80% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":80.0}],"ok":true}
 {"in":"+80% Critical Strike Rating for Melee Skills","mods":[{"requiredTags":4,"stat":"CritRating","type":"Increased","value":80.0}],"ok":true}
+{"in":"+80% Minion Critical Strike Rating","mods":[{"requiredTags":35184372088832,"stat":"CritRating","type":"Increased","value":80.0}],"ok":true}
 {"in":"+80% Spell Block Chance","mods":[{"stat":"SpellBlock","type":"Base","value":80.0}],"ok":true}
 {"in":"+80% Spell Critical Strike Rating","mods":[{"requiredTags":2,"stat":"CritRating","type":"Increased","value":80.0}],"ok":true}
 {"in":"+80% Spell Damage","mods":[{"requiredTags":2,"stat":"Damage","type":"Increased","value":80.0}],"ok":true}
@@ -2050,6 +2115,7 @@
 {"in":"+82% Spell Critical Strike Damage","mods":[{"requiredTags":2,"stat":"CritDamage","type":"Base","value":82.0}],"ok":true}
 {"in":"+82% additional damage when consuming ammo","mods":[{"conditions":[{"atLeast":0.0,"flag":"blank firing","negate":true,"var":""}],"stat":"Damage","type":"Additional","value":82.0}],"ok":true}
 {"in":"+832 Max Life","mods":[{"stat":"MaxLife","type":"Base","value":832.0}],"ok":true}
+{"in":"+84 Dexterity","mods":[{"stat":"Dexterity","type":"Base","value":84.0}],"ok":true}
 {"in":"+84% Focus Speed for the supported skill","mods":[{"stat":"FocusSpeed","type":"Increased","value":84.0}],"ok":true,"supportScoped":true}
 {"in":"+84% Spell Critical Strike Damage","mods":[{"requiredTags":2,"stat":"CritDamage","type":"Base","value":84.0}],"ok":true}
 {"in":"+85 Max Mana","mods":[{"stat":"MaxMana","type":"Base","value":85.0}],"ok":true}
@@ -2073,6 +2139,7 @@
 {"in":"+9% Erosion Resistance","mods":[{"stat":"ErosionResistance","type":"Base","value":9.0}],"ok":true}
 {"in":"+9% Fire Damage","mods":[{"damageTypes":2,"stat":"Damage","type":"Increased","value":9.0}],"ok":true}
 {"in":"+9% Fire Damage Over Time","mods":[{"damageTypes":2,"stat":"DotDamage","type":"Increased","value":9.0}],"ok":true}
+{"in":"+9% Fire Resistance","mods":[{"stat":"FireResistance","type":"Base","value":9.0}],"ok":true}
 {"in":"+9% Melee Damage","mods":[{"requiredTags":4,"stat":"Damage","type":"Increased","value":9.0}],"ok":true}
 {"in":"+9% Minion Cold Damage","mods":[{"damageTypes":4,"requiredTags":35184372088832,"stat":"Damage","type":"Increased","value":9.0}],"ok":true}
 {"in":"+9% Minion Damage","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Increased","value":9.0}],"ok":true}
@@ -2088,6 +2155,7 @@
 {"in":"+9% additional damage for every 1 s spent channeling, up to 3 time(s)","mods":[{"per":{"exact":false,"maxSteps":3.0,"multiplies":false,"per":1.0,"var":"seconds channeling"},"stat":"Damage","type":"Additional","value":9.0}],"ok":true}
 {"in":"+9% damage","mods":[{"stat":"Damage","type":"Increased","value":9.0}],"ok":true}
 {"in":"+9% damage for Triggered Skills","mods":[{"conditions":[{"atLeast":0.0,"flag":"skill triggered","negate":false,"var":""}],"stat":"Damage","type":"Increased","value":9.0}],"ok":true}
+{"in":"+9% damage | +9% Minion Damage","inert":true,"ok":true}
 {"in":"+9.8% additional Cold Damage on Critical Strike","mods":[{"damageTypes":4,"stat":"CritHitDamage","type":"Additional","value":9.8}],"ok":true}
 {"in":"+90 Dexterity","mods":[{"stat":"Dexterity","type":"Base","value":90.0}],"ok":true}
 {"in":"+90 Intelligence","mods":[{"stat":"Intelligence","type":"Base","value":90.0}],"ok":true}
@@ -2103,6 +2171,7 @@
 {"in":"+96% Critical Strike Damage","mods":[{"stat":"CritDamage","type":"Base","value":96.0}],"ok":true}
 {"in":"+97% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":97.0}],"ok":true}
 {"in":"+97% Spell Damage","mods":[{"requiredTags":2,"stat":"Damage","type":"Increased","value":97.0}],"ok":true}
+{"in":"+98 Dexterity","mods":[{"stat":"Dexterity","type":"Base","value":98.0}],"ok":true}
 {"in":"- 30% additional Mana restoration for Realm of Mercury","mods":[{"stat":"RealmManaRestored","type":"Additional","value":-30.0}],"ok":true}
 {"in":"- 5% Frostbite Effect for nearby allies for each Sweep Slash launched by this skill recently. Stacks up to 4 time(s)","mods":[{"per":{"exact":true,"maxSteps":4.0,"multiplies":false,"per":1.0,"var":"follower sweep slashes recently"},"stat":"FrostbiteEffect","type":"Increased","value":-5.0}],"ok":true}
 {"in":"-1 Focus Skill Level","mods":[{"requiredTags":536870912,"stat":"SkillLevel","type":"Base","value":-1.0}],"ok":true}
@@ -2154,6 +2223,7 @@
 {"in":"-25% Erosion Resistance","mods":[{"stat":"ErosionResistance","type":"Base","value":-25.0}],"ok":true}
 {"in":"-25% additional Cooldown Recovery Speed for God's Boon","mods":[{"stat":"GodsBoonRecovery","type":"Additional","value":-25.0}],"ok":true}
 {"in":"-25% additional Explosion Area for the supported skill","inert":true,"ok":true,"supportScoped":true}
+{"in":"-25% additional Sentry Start Time(Max Active Divinity: 1)","mods":[{"stat":"SentryStartTime","type":"Additional","value":-25.0}],"ok":true}
 {"in":"-25% additional damage when this skill is triggered","mods":[{"conditions":[{"atLeast":0.0,"flag":"skill triggered","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":-25.0}],"ok":true}
 {"in":"-27% additional Bomb Throwing Speed while moving","mods":[{"conditions":[{"atLeast":0.0,"flag":"moving while attacking","negate":false,"var":""}],"stat":"BombThrowSpeed","type":"Additional","value":-27.0}],"ok":true}
 {"in":"-29% additional Fire Damage taken while the skill lasts","mods":[{"damageTypes":2,"stat":"IncomingDamage","type":"Additional","value":-29.0}],"ok":true}
@@ -2202,6 +2272,7 @@
 {"in":"-45% Slow Effect received","mods":[{"group":"slow","stat":"EffectReceived","type":"Base","value":-45.0}],"ok":true}
 {"in":"-45% additional damage taken if more than 15000 Life has been consumed recently","mods":[{"conditions":[{"atLeast":15000.000001,"flag":"","negate":false,"var":"life points consumed recently"}],"stat":"IncomingDamage","type":"Additional","value":-45.0}],"ok":true}
 {"in":"-48% Weaken Effect received","mods":[{"group":"weaken","stat":"EffectReceived","type":"Base","value":-48.0}],"ok":true}
+{"in":"-5% Energy Shield Regain","mods":[{"stat":"ShieldRegain","type":"Base","value":-5.0}],"ok":true}
 {"in":"-5% Physique and +8% additional damage","mods":[{"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"-5.05% additional damage taken while Frost Shield is active if there are Elites within 10 m","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""},{"atLeast":0.0,"flag":"frost shield is active","negate":false,"var":""},{"atLeast":0.0,"flag":"not nearby the enemy","negate":true,"var":""}],"stat":"IncomingDamage","type":"Additional","value":-5.05}],"ok":true}
 {"in":"-5.09% additional damage taken while Frost Shield is active if there are Elites within 10 m","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""},{"atLeast":0.0,"flag":"frost shield is active","negate":false,"var":""},{"atLeast":0.0,"flag":"not nearby the enemy","negate":true,"var":""}],"stat":"IncomingDamage","type":"Additional","value":-5.09}],"ok":true}
@@ -2249,6 +2320,7 @@
 {"effectStat":"OriginEffect","in":"-8.05% additional Hit Damage taken, up to -50% additional damage","mods":[{"stat":"OriginHitMitigation","type":"Base","value":8.05}],"ok":true}
 {"effectStat":"OriginEffect","in":"-8.85% additional Damage Over Time taken, up to -50% additional damage","mods":[{"stat":"OriginDotMitigation","type":"Base","value":8.85}],"ok":true}
 {"in":"-80% Demolisher Charge Restoration Speed","mods":[{"stat":"DemolisherRestorationSpeed","type":"Increased","value":-80.0}],"ok":true}
+{"in":"-80% Energy Shield Charge Speed","mods":[{"stat":"EnergyShieldChargeSpeed","type":"Increased","value":-80.0}],"ok":true}
 {"in":"-80% additional damage for manually used Main Skills while Incisive is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"skill triggered","negate":true,"var":""}],"per":{"exact":true,"multiplies":false,"per":1.0,"var":"incisive uptime"},"requiredTags":70368744177664,"stat":"Damage","type":"Additional","value":-80.0}],"ok":true}
 {"in":"-80% additional damage for non-Burst skills","mods":[{"conditions":[{"atLeast":0.0,"flag":"burst skill","negate":true,"var":""}],"stat":"Damage","type":"Additional","value":-80.0}],"ok":true}
 {"in":"-80% additional damage taken by Spirit Magi","mods":[{"requiredTags":36283883716608,"stat":"IncomingDamage","type":"Additional","value":-80.0}],"ok":true}
@@ -2263,10 +2335,14 @@
 {"in":"-95% Curse effect against you","inert":true,"ok":true}
 {"in":"-98% additional Elemental and Erosion Damage","mods":[{"damageTypes":30,"stat":"Damage","type":"Additional","value":-98.0}],"ok":true}
 {"in":"-99% additional damage for Minions summoned by the supported skill","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":-99.0}],"ok":true}
+{"in":"0% Max Elemental Resistance","mods":[{"stat":"MaxColdResistance","type":"Base","value":0.0},{"stat":"MaxFireResistance","type":"Base","value":0.0},{"stat":"MaxLightningResistance","type":"Base","value":0.0}],"ok":true}
 {"in":"0.017% additional damage for every 1 point(s) of Growth Minions summoned by the supported skill have","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"spirit magus growth"},"requiredTags":36283883716608,"stat":"Damage","type":"Additional","value":0.017}],"ok":true,"supportScoped":true}
 {"in":"0.02% additional damage for every 1 point(s) of Growth Minions summoned by the supported skill have","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"spirit magus growth"},"requiredTags":36283883716608,"stat":"Damage","type":"Additional","value":0.02}],"ok":true,"supportScoped":true}
+{"in":"0.1% additional Detonation Skill Area for every 1% Multistrike chance of the Sentry deployed by the supported skill","inert":true,"ok":true,"supportScoped":true}
 {"in":"0.2% additional damage for this skill for every +1% attack speed","mods":[{"per":{"exact":true,"multiplies":false,"per":1.0,"var":"attack speed"},"stat":"Damage","type":"Additional","value":0.2}],"ok":true,"selfScoped":true}
 {"in":"0.22% additional damage and 0.1% Movement Speed for every 1 Rage you have","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"rage"},"stat":"Damage","type":"Additional","value":0.22},{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"rage"},"stat":"MovementSpeed","type":"Increased","value":0.1}],"ok":true}
+{"in":"0.29% additional Detonation Hit Damage for every 1% Multistrike chance of the Sentry deployed by the supported skill. Stacks up to 200 time(s)","mods":[{"group":"200","stat":"DetonationDamagePerChance","type":"Base","value":0.29}],"ok":true,"supportScoped":true}
+{"in":"0.3% Attack Speed for every 1% of Life lost(Max Active Divinity: 1)","mods":[{"per":{"exact":true,"multiplies":false,"per":1.0,"var":"life lost"},"stat":"AttackSpeed","type":"Increased","value":0.3}],"ok":true}
 {"in":"0.3% additional Detonation Hit Damage for every 1% Multistrike chance of the Sentry deployed by the supported skill. Stacks up to 200 time(s)","mods":[{"group":"200","stat":"DetonationDamagePerChance","type":"Base","value":0.3}],"ok":true,"supportScoped":true}
 {"in":"0.4% additional Attack Damage for every 1% Missing Life","mods":[{"per":{"exact":true,"multiplies":false,"per":1.0,"var":"missing life"},"requiredTags":1,"stat":"Damage","type":"Additional","value":0.4}],"ok":true}
 {"in":"0.4% additional damage for this skill for every 1 Fervor Rating. This skill is affected by Fervor Effect","mods":[{"effectStat":"FervorEffect","per":{"exact":false,"multiplies":false,"per":1.0,"var":"fervor rating"},"stat":"Damage","type":"Additional","value":0.4}],"ok":true,"selfScoped":true}
@@ -2571,6 +2647,7 @@
 {"in":"Adds 30% of Physical Damage as Fire Damage during Multistrike","mods":[{"group":"physical>fire","stat":"MultistrikeGainAs","type":"Base","value":30.0}],"ok":true}
 {"in":"Adds 30% of Physical Damage as Fire Damage to the supported skill","mods":[{"group":"physical>fire","stat":"GainAs","type":"Base","value":30.0}],"ok":true,"supportScoped":true}
 {"in":"Adds 40 - 60 Physical Damage to the gear","mods":[{"damageTypes":1,"stat":"WeaponAddedMin","type":"Base","value":40.0},{"damageTypes":1,"stat":"WeaponAddedMax","type":"Base","value":60.0}],"ok":true}
+{"in":"Adds 49 - 272 Elemental Damage to the gear","mods":[{"damageTypes":14,"stat":"WeaponAddedMin","type":"Base","value":49.0},{"damageTypes":14,"stat":"WeaponAddedMax","type":"Base","value":272.0}],"ok":true}
 {"in":"Adds 5 - 10 Cold and Fire Damage to Spells","mods":[{"damageTypes":4,"requiredTags":2,"stat":"AddedDamageMin","type":"Base","value":5.0},{"damageTypes":4,"requiredTags":2,"stat":"AddedDamageMax","type":"Base","value":10.0},{"damageTypes":2,"requiredTags":2,"stat":"AddedDamageMin","type":"Base","value":5.0},{"damageTypes":2,"requiredTags":2,"stat":"AddedDamageMax","type":"Base","value":10.0}],"ok":true}
 {"in":"Adds 5 - 10 Cold, Fire, Lightning, and Physical Damage to Spells","mods":[{"damageTypes":4,"requiredTags":2,"stat":"AddedDamageMin","type":"Base","value":5.0},{"damageTypes":4,"requiredTags":2,"stat":"AddedDamageMax","type":"Base","value":10.0},{"damageTypes":2,"requiredTags":2,"stat":"AddedDamageMin","type":"Base","value":5.0},{"damageTypes":2,"requiredTags":2,"stat":"AddedDamageMax","type":"Base","value":10.0},{"damageTypes":8,"requiredTags":2,"stat":"AddedDamageMin","type":"Base","value":5.0},{"damageTypes":8,"requiredTags":2,"stat":"AddedDamageMax","type":"Base","value":10.0},{"damageTypes":1,"requiredTags":2,"stat":"AddedDamageMin","type":"Base","value":5.0},{"damageTypes":1,"requiredTags":2,"stat":"AddedDamageMax","type":"Base","value":10.0}],"ok":true}
 {"in":"Adds 5 - 5 Base Trauma Damage","mods":[{"group":"trauma","stat":"AilmentBaseMin","type":"Base","value":5.0},{"group":"trauma","stat":"AilmentBaseMax","type":"Base","value":5.0}],"ok":true}
@@ -2585,9 +2662,11 @@
 {"in":"Adds 6 - 9 Cold Damage to your and your Minions' Attacks and Spells","mods":[{"damageTypes":4,"stat":"AddedDamageMin","type":"Base","value":6.0},{"damageTypes":4,"stat":"AddedDamageMax","type":"Base","value":9.0}],"ok":true}
 {"in":"Adds 60% of the damage of the Off-Hand Weapon to the final damage of the Main-Hand Weapon","mods":[{"stat":"OffHandMerge","type":"Base","value":60.0}],"ok":true}
 {"in":"Adds 64 - 358 Elemental Damage to the gear","mods":[{"damageTypes":14,"stat":"WeaponAddedMin","type":"Base","value":64.0},{"damageTypes":14,"stat":"WeaponAddedMax","type":"Base","value":358.0}],"ok":true}
+{"in":"Adds 7% of Physical Damage to Cold Damage","mods":[{"group":"physical>cold","stat":"GainAs","type":"Base","value":7.0}],"ok":true}
 {"in":"Adds 83 - 125 Cold Damage to the supported skill","mods":[{"damageTypes":4,"stat":"AddedDamageMin","type":"Base","value":83.0},{"damageTypes":4,"stat":"AddedDamageMax","type":"Base","value":125.0}],"ok":true,"supportScoped":true}
 {"in":"Adds 92 - 122 Physical Damage to the Main-Hand Weapon","mods":[{"conditions":[{"atLeast":0.0,"flag":"main hand","negate":false,"var":""}],"damageTypes":1,"stat":"HandAddedMin","type":"Base","value":92.0},{"conditions":[{"atLeast":0.0,"flag":"main hand","negate":false,"var":""}],"damageTypes":1,"stat":"HandAddedMax","type":"Base","value":122.0}],"ok":true}
 {"in":"Adds Elemental Damage equal to 1% of Max Energy Shield to Attacks and Spells","mods":[{"damageTypes":2,"per":{"exact":true,"multiplies":false,"per":1.0,"var":"max energy shield"},"stat":"AddedDamageMin","type":"Base","value":0.01},{"damageTypes":2,"per":{"exact":true,"multiplies":false,"per":1.0,"var":"max energy shield"},"stat":"AddedDamageMax","type":"Base","value":0.01},{"damageTypes":4,"per":{"exact":true,"multiplies":false,"per":1.0,"var":"max energy shield"},"stat":"AddedDamageMin","type":"Base","value":0.01},{"damageTypes":4,"per":{"exact":true,"multiplies":false,"per":1.0,"var":"max energy shield"},"stat":"AddedDamageMax","type":"Base","value":0.01},{"damageTypes":8,"per":{"exact":true,"multiplies":false,"per":1.0,"var":"max energy shield"},"stat":"AddedDamageMin","type":"Base","value":0.01},{"damageTypes":8,"per":{"exact":true,"multiplies":false,"per":1.0,"var":"max energy shield"},"stat":"AddedDamageMax","type":"Base","value":0.01}],"ok":true}
+{"in":"Adds Elemental Damage equal to 1.3% of Max Energy Shield to Attacks and Spells","mods":[{"damageTypes":2,"per":{"exact":true,"multiplies":false,"per":1.0,"var":"max energy shield"},"stat":"AddedDamageMin","type":"Base","value":0.013000000000000001},{"damageTypes":2,"per":{"exact":true,"multiplies":false,"per":1.0,"var":"max energy shield"},"stat":"AddedDamageMax","type":"Base","value":0.013000000000000001},{"damageTypes":4,"per":{"exact":true,"multiplies":false,"per":1.0,"var":"max energy shield"},"stat":"AddedDamageMin","type":"Base","value":0.013000000000000001},{"damageTypes":4,"per":{"exact":true,"multiplies":false,"per":1.0,"var":"max energy shield"},"stat":"AddedDamageMax","type":"Base","value":0.013000000000000001},{"damageTypes":8,"per":{"exact":true,"multiplies":false,"per":1.0,"var":"max energy shield"},"stat":"AddedDamageMin","type":"Base","value":0.013000000000000001},{"damageTypes":8,"per":{"exact":true,"multiplies":false,"per":1.0,"var":"max energy shield"},"stat":"AddedDamageMax","type":"Base","value":0.013000000000000001}],"ok":true}
 {"in":"Adds Intimidated when you or Minions deal damage","mods":[{"stat":"InflictIntimidated","type":"Flag","value":1.0}],"ok":true}
 {"in":"Affected allies take -5% additional Elemental Damage while this skill lasts","inert":true,"ok":true}
 {"in":"Affliction gains an additional effect: + 29% additional Hit Fire Damage taken, up to +160%","mods":[{"damageTypes":2,"group":"hit|160","stat":"AfflictionExtraTaken","type":"Base","value":29.0}],"ok":true}
@@ -2646,6 +2725,7 @@
 {"in":"Base Skill: Shattered Stone","inert":true,"ok":true}
 {"in":"Base Traits gain additional affixes upon reaching max level","inert":true,"ok":true}
 {"in":"Base Traits now have Base Trait slots that can be installed with a Rare or lower Origin Memory. Base Stats and the value of Random Affixes of the Memory installed in this slot: -32%","inert":true,"ok":true}
+{"in":"Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Discipline Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by 60%","inert":true,"ok":true}
 {"in":"Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Origin Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by 60%","inert":true,"ok":true}
 {"in":"Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Progress Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by 60%","inert":true,"ok":true}
 {"in":"Base condensation time: 1s","inert":true,"ok":true}
@@ -2760,6 +2840,7 @@
 {"in":"Converts 15.75% of Physical Damage taken to random Elemental Damage","mods":[{"group":"physical>random elemental","stat":"TakenConversion","type":"Base","value":15.75}],"ok":true}
 {"in":"Converts 30% of Physical Damage taken to random Elemental Damage","mods":[{"group":"physical>random elemental","stat":"TakenConversion","type":"Base","value":30.0}],"ok":true}
 {"in":"Converts 36% of Erosion Damage taken to Fire Damage","mods":[{"group":"erosion>fire","stat":"TakenConversion","type":"Base","value":36.0}],"ok":true}
+{"in":"Converts 38% of Erosion Damage taken to Cold Damage","mods":[{"group":"erosion>cold","stat":"TakenConversion","type":"Base","value":38.0}],"ok":true}
 {"in":"Converts 40% of Physical Damage taken to Fire Damage","mods":[{"group":"physical>fire","stat":"TakenConversion","type":"Base","value":40.0}],"ok":true}
 {"in":"Converts 41% of Erosion Damage taken to Fire Damage","mods":[{"group":"erosion>fire","stat":"TakenConversion","type":"Base","value":41.0}],"ok":true}
 {"in":"Converts 50% of Cold Damage to Fire Damage","mods":[{"group":"cold>fire","stat":"ConvertDamage","type":"Base","value":50.0}],"ok":true}
@@ -2987,6 +3068,7 @@
 {"in":"Focus energy to create an ice prison Near yourself and the Pact Holder, which debuffs Frostbitten enemies inside every second and makes them take +13% additional Cold Damage, up to 4 stacks, for 6s. Cooldown: 10s","mods":[{"group":"4|6|10","stat":"IceCage","type":"Base","value":13.0}],"ok":true}
 {"in":"Follower reaps 0.1s of Damage Over Time when dealing Damage Over Time. The effect has a 1s Recovery Time against the same target","mods":[{"group":"1","stat":"FollowerReapSource","type":"Base","value":0.1}],"ok":true}
 {"in":"For each Attack Horizontal Projectile Skill used recently, +10% Storm Effect. Stacks up to 10 time(s)","mods":[{"group":"10","stat":"StormEffectPerUse","type":"Base","value":10.0}],"ok":true}
+{"in":"For each Attack Horizontal Projectile Skill used recently, +6% Storm Effect. Stacks up to 10 time(s)","mods":[{"group":"10","stat":"StormEffectPerUse","type":"Base","value":6.0}],"ok":true}
 {"in":"For each Minion on the field, all Minions +4% additional Movement Speed.","inert":true,"ok":true}
 {"in":"For each Minion on the field, all Minions +4.25% additional damage.","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"minions on the field"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":4.25}],"ok":true}
 {"in":"For each Minion on the field, all Minions +4.4% additional damage.","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"minions on the field"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":4.4}],"ok":true}
@@ -3066,6 +3148,7 @@
 {"in":"Gains 1 stack of Focus Blessing upon inflicting damage. Interval: 1 s","interval":1.0,"mods":[{"group":"hit|1|1","stat":"FocusBlessingSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Hercules for each Corrosion affix on equipped Legendary Gear. Gains Hercules Flash when having at least 8 stack(s) of Hercules","mods":[{"group":"hercules","stat":"Constellation","type":"Base","value":8.0}],"ok":true}
 {"in":"Gains 1 stack of Laceration when inflicting Trauma","mods":[{"stat":"LacerationSource","type":"Flag","value":1.0}],"ok":true}
+{"in":"Gains 1 stack of Nether King: Projection for 4s when casting a Projectile Skill. Stacks up to 5 time(s)","mods":[{"per":{"exact":false,"maxStacks":5.0,"maxSteps":5.0,"multiplies":false,"per":1.0,"var":"nether king: projection"},"requiredTags":16,"stat":"Damage","type":"Additional","value":10.0},{"conditions":[{"atLeast":0.0,"flag":"not in proximity of the enemy","negate":true,"var":""}],"per":{"exact":false,"maxStacks":5.0,"maxSteps":5.0,"multiplies":false,"per":1.0,"var":"nether king: projection"},"stat":"IncomingDamage","type":"Additional","value":5.0}],"ok":true}
 {"in":"Gains 1 stack of Night Feather Entanglement for every 1 active Tangle","mods":[{"stat":"NightFeatherSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Pure Heart when using an Attack Mobility Skill","mods":[{"stat":"PureHeartSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Renown every 1 s while inside the Arena. Renown lasts for 10 s","mods":[{"stat":"RenownSource","type":"Flag","value":1.0}],"ok":true}
@@ -3106,6 +3189,7 @@
 {"in":"Gains 5 points of Blur Rating for every 5 m of movement","inert":true,"ok":true}
 {"in":"Gains 7 Focus Pts for each enemy defeated","mods":[{"stat":"FocusPtsOnDefeat","type":"Base","value":7.0}],"ok":true}
 {"in":"Gains Attack Aggression on hit","mods":[{"stat":"GainAttackAggression","type":"Flag","value":1.0}],"ok":true}
+{"in":"Gains Attack Aggression when casting an Attack Skill","mods":[{"stat":"GainAttackAggression","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains Blazing Sun","mods":[{"per":{"exact":true,"multiplies":false,"per":6.0,"var":"steep strike chance"},"requiredTags":137438953472,"stat":"SkillArea","type":"Increased","value":1.0},{"per":{"exact":true,"multiplies":false,"per":6.0,"var":"steep strike chance"},"stat":"SteepStrikeDamage","type":"Additional","value":1.0}],"ok":true}
 {"in":"Gains Blur for 1 s after losing Blur","mods":[{"stat":"BlurRegainAfterLoss","type":"Base","value":1.0}],"ok":true}
 {"in":"Gains Blur per 5 stacks of Wilt inflicted","mods":[{"conditions":[{"atLeast":5.0,"flag":"","negate":false,"var":"wilt stacks recently"}],"stat":"BlurSource","type":"Flag","value":1.0}],"ok":true}
@@ -3406,7 +3490,9 @@
 {"in":"Prepares the supported skill every 6 s","mods":[{"stat":"PrepareInterval","type":"Base","value":6.0}],"ok":true,"supportScoped":true}
 {"in":"Prepares the supported skill every 7 s","mods":[{"stat":"PrepareInterval","type":"Base","value":7.0}],"ok":true,"supportScoped":true}
 {"in":"Prepares the supported skill every 8 s","mods":[{"stat":"PrepareInterval","type":"Base","value":8.0}],"ok":true,"supportScoped":true}
+{"in":"Projectile Damage increases with the distance traveled, dealing up to +100% damage to Distant enemies","mods":[{"per":{"exact":true,"maxSteps":1.0,"multiplies":false,"per":6.0,"var":"metres from the dummy"},"requiredTags":16,"stat":"Damage","type":"Increased","value":100.0}],"ok":true}
 {"in":"Projectile Damage increases with the distance traveled, dealing up to +48% damage to Distant enemies","mods":[{"per":{"exact":true,"maxSteps":1.0,"multiplies":false,"per":6.0,"var":"metres from the dummy"},"requiredTags":16,"stat":"Damage","type":"Increased","value":48.0}],"ok":true}
+{"in":"Projectile Damage increases with the distance traveled, increasing the Critical Strike Rating by up to +100% against distant enemies","mods":[{"per":{"exact":true,"maxSteps":1.0,"multiplies":false,"per":6.0,"var":"metres from the dummy"},"requiredTags":16,"stat":"CritRating","type":"Increased","value":100.0}],"ok":true}
 {"in":"Projectile Duration: 2s","inert":true,"ok":true}
 {"in":"Projectile Quantity +2","mods":[{"stat":"ProjectileQuantity","type":"Base","value":2.0}],"ok":true}
 {"in":"Projectile Quantity bonuses also apply to Target Quantity.","inert":true,"ok":true}
@@ -3460,6 +3546,7 @@
 {"in":"Regenerates (2–3)% Life per second","mods":[{"stat":"LifeRegenPct","type":"Base","value":3.0}],"ok":true}
 {"in":"Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)","mods":[{"conditions":[{"atLeast":0.0,"flag":"focus blessing active","negate":false,"var":""}],"stat":"ManaRegenPct","type":"Base","value":0.4}],"ok":true}
 {"in":"Regenerates 0.6% Life per second","mods":[{"stat":"LifeRegenPct","type":"Base","value":0.6}],"ok":true}
+{"in":"Regenerates 0.75% Life per second","mods":[{"stat":"LifeRegenPct","type":"Base","value":0.75}],"ok":true}
 {"in":"Regenerates 1% Life per second","mods":[{"stat":"LifeRegenPct","type":"Base","value":1.0}],"ok":true}
 {"in":"Regenerates 30 Life per second","mods":[{"stat":"LifeRegenFlat","type":"Base","value":30.0}],"ok":true}
 {"in":"Regenerates 4 Mana per second","mods":[{"stat":"ManaRegenFlat","type":"Base","value":4.0}],"ok":true}
@@ -3480,6 +3567,7 @@
 {"in":"Replaces the Main Skill with Lv. 23 True Flame Immolation","mods":[{"group":"true flame immolation","stat":"ReplaceMainSkill","type":"Base","value":23.0}],"ok":true}
 {"in":"Restoration Skills: +20% Restoration Effect","mods":[{"stat":"RestorationEffect","type":"Increased","value":20.0}],"ok":true}
 {"in":"Restores 1% Missing Life and Energy Shield when Blocking(Max Active Divinity: 1)","mods":[{"stat":"MissingPoolsRestoreOnBlock","type":"Base","value":1.0}],"ok":true}
+{"in":"Restores 2.8% Life and Energy Shield when a Sentry lands a Critical Strike. Interval: 0.5 s","mods":[{"group":"life|max|SentryCrit|0.5","stat":"Restore","type":"Base","value":2.8},{"group":"shield|max|SentryCrit|0.5","stat":"Restore","type":"Base","value":2.8}],"ok":true}
 {"in":"Restores 292 Mana in 2 s","inert":true,"ok":true}
 {"in":"Restores 3% of Life on defeat(Max Active Divinity: 1)","mods":[{"group":"life|max|Defeat|0","stat":"Restore","type":"Base","value":3.0}],"ok":true}
 {"in":"Restores 385 Mana in 2 s","inert":true,"ok":true}
@@ -3495,6 +3583,7 @@
 {"in":"Secondary Projectiles launched by this skill cannot return or be Recalled.","inert":true,"ok":true}
 {"in":"Seething Spirit consumes 30% of current Life when using skills","mods":[{"conditions":[{"atLeast":0.0,"flag":"seething spirit","negate":false,"var":""}],"stat":"LifeConsumedPerCast","type":"Base","value":30.0}],"ok":true}
 {"in":"Sentries can activate Spell Burst","mods":[{"stat":"SentrySpellBurst","type":"Flag","value":1.0}],"ok":true}
+{"in":"Sentries can perform Multistrike","mods":[{"stat":"SentryMultistrike","type":"Flag","value":1.0}],"ok":true}
 {"in":"Sentries deployed by the supported skill no longer stop after performing a Multistrike and no longer cause explosions","mods":[{"stat":"SentryUnbroken","type":"Flag","value":1.0}],"ok":true,"supportScoped":true}
 {"in":"Sentries placed by this skill can Multistrike","mods":[{"stat":"SentryMultistrike","type":"Flag","value":1.0}],"ok":true}
 {"in":"Sentries placed by this skill can only attack again 1 s after launching a Multistrike","mods":[{"stat":"SentryMultistrikeLockout","type":"Base","value":1.0}],"ok":true}
@@ -4017,6 +4106,7 @@
 {"in":"[Affliction] +30 Affliction inflicted per second","mods":[{"stat":"AfflictionPerSecond","type":"Base","value":30.0}],"ok":true}
 {"in":"[Ambition] +100% chance to gain 10 Fervor rating on hit","mods":[{"stat":"FervorRatingGain","type":"Flag","value":1.0}],"ok":true}
 {"in":"[Arcane] Converts 100% of Mana Cost to Life Cost","mods":[{"stat":"ManaCostToLife","type":"Flag","value":1.0}],"ok":true}
+{"in":"[Artificial Moon: Discipline] Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Discipline Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by 60% | Base Traits gain additional affixes upon reaching max level","inert":true,"ok":true}
 {"in":"[Beacon] +2 Max Spell Burst","mods":[{"stat":"MaxSpellBurst","type":"Base","value":2.0}],"ok":true}
 {"in":"[Bing's Big Bang Pack] When bombs deal damage, they can generate 3 additional Spare Bomb(s), with a chance equal to 35% of the bomb's Critical Strike Chance. -60% additional Spare Bomb Damage","mods":[{"conditions":[{"atLeast":0.0,"flag":"throws bombs","negate":false,"var":""}],"group":"35|-60","stat":"SpareBombs","type":"Base","value":3.0}],"ok":true}
 {"in":"[Bunch] +1 to Max Focus Blessing Stacks","mods":[{"stat":"MaxFocusBlessing","type":"Base","value":1.0}],"ok":true}

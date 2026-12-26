@@ -2,6 +2,7 @@
 #include "tob/Netherrealm.h"
 
 #include "DpsOnly.h"
+#include "NetherrealmMobs.h"
 #include "tob/Build.h"
 #include "tob/Constants.h"
 #include "tob/Dummy.h"
@@ -707,6 +708,8 @@ MapLine readMapLine(const std::string& given) {
     static const std::regex kRare(R"(\brare monsters?\b|^elites take\b)", kFlags), kDefeated(R"(\b(?:are defeated|defeating)\b)", kFlags);
     MapLine line = withReason(readLine(given));
     line.elites = line.kind == Kind::Counted && has(given, kRare) && !has(given, kDefeated);
+    if (line.elites) line.ranks = ranksOf(given);
+    if (line.kind == Kind::NotCounted) line.mobs = mobsOf(given);
     return line;
 }
 
@@ -744,33 +747,49 @@ nlohmann::json withoutCaps(nlohmann::json build) {
 // unknown, so it is the average over the six starts. The share kept scales the exact average, so an uncapped build keeps
 // its DPS to the digit. Ill Omen's and Onset of Depravity's True Damage is not capped (withDamageCap, SkillDps.cpp).
 // ASSUMED: skills that share your time in a rotation are spread evenly over it.
-void capDps(MapSide& side, const FullDpsResult& full, const Config& config, double damageFactor) {
-    using namespace constants;
-    side.dps = side.uncappedDps = full.dps * damageFactor;
-    constexpr double kSeconds = 300.0;
-    if (side.uncappedDps * kSeconds <= kDamageCapPerWindow) return;   // all of it together would not fill one window
-    std::vector<double> frames;
-    double free = 0.0;
+struct Played {
+    double dps = 0.0, free = 0.0;   // `free`: what the cap does not touch
+    std::vector<double> frames;     // the rest, frame by frame
+};
+
+constexpr double kPlayedSeconds = 300.0;
+
+Played play(const FullDpsResult& full, const Config& config) {
+    Played played{full.dps};
+    std::vector<double>& frames = played.frames;
+    double& free = played.free;
     for (const FullDpsPart& part : full.parts) {
-        const double scale = part.result.dps > 0.0 ? part.dps / part.result.dps * damageFactor : 0.0;
+        const double scale = part.result.dps > 0.0 ? part.dps / part.result.dps : 0.0;
         if (scale <= 0.0) continue;
         const double open = std::min(part.result.dps, (config.flag("ill omen") ? part.result.illOmenDps : 0.0) +
                                                           (config.flag("onset of depravity") ? part.result.depravityDps : 0.0));
         free += open * scale;
         DummySettings settings;
-        settings.seconds = kSeconds;
+        settings.seconds = kPlayedSeconds;
         const std::vector<double> own = simulateDummyRun({&part.result}, settings, 0).frames;
         frames.resize(std::max(frames.size(), own.size()), 0.0);
         const double capped = scale * (1.0 - open / part.result.dps);
         for (std::size_t f = 0; f < own.size(); ++f) frames[f] += own[f] * capped;
     }
+    return played;
+}
+
+// Whether the cap can touch it at all: all of the damage together would fill a window.
+bool nearCap(double dps) { return dps * kPlayedSeconds > constants::kDamageCapPerWindow; }
+
+void capDps(MapSide& side, const Played& played, double damageFactor) {
+    using namespace constants;
+    side.dps = side.uncappedDps = played.dps * damageFactor;
+    if (!nearCap(side.uncappedDps)) return;
+    const std::vector<double>& frames = played.frames;
+    const double free = played.free * damageFactor;
     double kept = 0.0, total = 0.0;
     long windows = 0, over = 0;
     const auto size = static_cast<std::size_t>(kDamageCapFrames);
     for (std::size_t start = 0; start < size; ++start)
         for (std::size_t f = start; f + size <= frames.size(); f += size) {
             double sum = 0.0;
-            for (std::size_t k = f; k < f + size; ++k) sum += frames[k];
+            for (std::size_t k = f; k < f + size; ++k) sum += frames[k] * damageFactor;
             total += sum;
             kept += std::min(sum, kDamageCapPerWindow);
             over += sum >= kDamageCapPerWindow;
@@ -794,9 +813,65 @@ MapSide sideOf(const GameData& data, const nlohmann::json& given, double damageF
     const SkillDpsResult main = calculateMainSkillDps(state);
     side.defences = main.defences;
     const FullDpsResult full = calculateFullDps(data, build, &main);
-    if (cap) capDps(side, full, state.config, damageFactor);
+    if (cap && nearCap(full.dps * damageFactor)) capDps(side, play(full, state.config), damageFactor);
     else side.dps = side.uncappedDps = full.dps * damageFactor;
     return side;
+}
+
+// DPS against each rank of the map's own monsters and of each activity's: a calculation for each different set of lines, and the
+// lines on all damage as factors after it. The map's lines are taken to reach an activity's monsters too ("In Netherrealm stages").
+std::vector<MapReport::Mobs> mobTable(const GameData& data, const nlohmann::json& build, const MapSetup& setup, const std::vector<MapReport::Row>& rows) {
+    std::vector<MapReport::Mobs> table{{}};
+    for (const std::string& activity : setup.activities) table.push_back({activity});
+    std::map<std::string, Played> done;
+    for (std::size_t r = 0; r < 4; ++r) {
+        const unsigned rank = 1u << r;
+        std::vector<const MapLine*> mods;
+        std::vector<MapLine> extra;
+        extra.reserve(rows.size());
+        double everywhere = 1.0;
+        for (const MapReport::Row& row : rows) {
+            if (row.line.mobs && (row.line.mobs->ranks & rank)) {
+                const MapLine::Mobs& mobs = *row.line.mobs;
+                if (!mobs.lines.empty()) mods.push_back(&extra.emplace_back(MapLine{.lines = mobs.lines}));
+                for (MapReport::Mobs& m : table)
+                    if (!mobs.activity.empty() && mobs.activity == m.activity) m.factor[r] *= mobs.damageFactor;
+                if (mobs.activity.empty()) everywhere *= mobs.damageFactor;
+            }
+            if (!(row.line.ranks & rank)) continue;
+            everywhere *= row.line.damageFactor;
+            if (!row.line.lines.empty()) mods.push_back(&row.line);
+        }
+        nlohmann::json at = withoutCaps(onMap(build, setup.level, mods));
+        // The Config's Elite switch is the dummy's: here the column says it.
+        nlohmann::json flags = nlohmann::json::array();
+        if (at.contains("config") && at["config"].is_object() && at["config"].contains("flags"))
+            for (const auto& flag : at["config"]["flags"])
+                if (flag != "not fighting an elite" && flag != "a boss is nearby") flags.push_back(flag);
+        if (rank & (kNormalRank | kMagicRank)) flags.push_back("not fighting an elite");
+        if (rank == kBossRank) flags.push_back("a boss is nearby");
+        at["config"]["flags"] = std::move(flags);
+        const std::string key = nlohmann::json{at["config"]["flags"], at["extra_lines"]}.dump();
+        auto played = done.find(key);
+        if (played == done.end()) {
+            const BuildState state = loadBuild(data, at);
+            Played p;
+            if (!state.main.name.empty()) {
+                const DpsOnly dpsOnly;
+                const SkillDpsResult main = calculateMainSkillDps(state);
+                const FullDpsResult full = calculateFullDps(data, at, &main);
+                p = nearCap(full.dps * 10.0) ? play(full, state.config) : Played{full.dps};   // x10: lines may add damage too
+            }
+            played = done.emplace(key, std::move(p)).first;
+        }
+        for (MapReport::Mobs& m : table) {
+            MapSide side;
+            capDps(side, played->second, everywhere * m.factor[r]);
+            m.dps[r] = side.dps;
+            m.uncapped[r] = side.uncappedDps;
+        }
+    }
+    return table;
 }
 
 // The worst change of a damage type's max hit, the same with the monsters' crits averaged in, or damage over time survived.
@@ -857,6 +932,7 @@ MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, c
     if (report.town.dps > 0.0)
         report.killTime = report.map.dps > 0.0 ? report.lifeFactor * report.town.dps / report.map.dps
                                                : std::numeric_limits<double>::infinity();
+    report.mobs = mobTable(data, build, setup, report.rows);
     // Each line on its own, on the map's level.
     if (mods.empty()) {
         for (MapReport::Row& row : report.rows) row.damage = row.line.damageFactor - 1.0;

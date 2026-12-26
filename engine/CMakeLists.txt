@@ -38,6 +38,8 @@ add_library(tob_engine_objects OBJECT
     src/Upgrades.cpp
     src/UpgradeSets.cpp
     src/Netherrealm.cpp
+    src/NetherrealmMobs.cpp
+    src/VoidChart.cpp
     src/Loadouts.cpp
     src/Pactspirits.cpp
     src/SkillCopies.cpp

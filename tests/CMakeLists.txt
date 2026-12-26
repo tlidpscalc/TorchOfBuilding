@@ -43,6 +43,7 @@ add_executable(tob_tests
     test_build_damage.cpp
     test_build_defences.cpp
     test_build_netherrealm.cpp
+    test_void_chart.cpp
     test_build_heroes.cpp
     test_build_minions.cpp
     test_build_legendaries.cpp

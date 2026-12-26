@@ -1537,6 +1537,53 @@ def cmd_netherrealm(f: Fetcher) -> None:
     _netherrealm_pictures(f, pictures)
 
 
+# A constellation's activity, where a Compass names it otherwise (netherrealm.json "activity"); these are no activity.
+CHART_ACTIVITIES = {"Machine": "Mechanical", "Clockwork Ballet": "Doll", "The Frozen Canvas": "Frozen Canvas"}
+CHART_GENERAL = {"Gear", "Legendary Gear", "Compass", "Commodities", "Beacon", "Profound"}
+CHART_SUFFIX = " Talent Constellation"
+
+
+def chart_nodes(html: str) -> dict[int, dict]:
+    """A Talent Constellation's nodes by the game's id, from the tree tlidb draws: where each is, its picture and its lines
+    ("lines" are the map's, which the game's log lists on entering one; "own" are the rest, which it does not)."""
+    nodes = {}
+    for image in BeautifulSoup(html, "html.parser").select("#passive_skill_tree image[data-node-id]"):
+        tip = BeautifulSoup(image["data-bs-title"], "html.parser")
+        size = float(image["width"])
+        lines = {kind: [ln for div in tip.select(f'[data-src="{kind}"] > div') for ln in text_lines(div)]
+                 for kind in ("map_modifier", "function_modifier")}
+        nodes[int(image["data-node-id"])] = {
+            "kind": tip.select_one(".sp-node-name").get_text(" ", strip=True), "size": int(size),
+            "x": round(float(image["x"]) + size / 2), "y": round(float(image["y"]) + size / 2),
+            "lines": lines["map_modifier"], "own": lines["function_modifier"], "url": image.get("xlink:href") or image.get("href")}
+    return nodes
+
+
+def cmd_voidchart(f: Fetcher) -> None:
+    """void_chart.json: the Void Chart's Talent Constellations with their nodes and links, and the talents there are to spend."""
+    soup = BeautifulSoup(f.get("Void_Chart"), "html.parser").select_one("#VoidChart")
+    talents = dict(re.findall(r"(Prime Star Talent|Star Talent): (\d+)", soup.select_one(".card-body").get_text(" ")))
+    chart, pictures = [], {}
+    for link in soup.select('a[href$="_Talent_Constellation"]'):
+        name = link.get_text(" ", strip=True).removesuffix(CHART_SUFFIX)
+        html = f.get(link["href"])
+        nodes = chart_nodes(html)
+        for node in nodes.values():
+            url = node.pop("url")
+            node["image"] = "voidchart/" + re.sub(r"\.\w+$", "", url.rsplit("/", 1)[-1]) + ".png"
+            pictures[node["image"]] = url
+        links = [[int(i) for i in line["data-link-id"].split("-")]
+                 for line in BeautifulSoup(html, "html.parser").select("#passive_skill_tree line[data-link-id]")]
+        entry = {"name": name, "slug": link["href"], "nodes": [{"id": i, **node} for i, node in nodes.items()], "links": links}
+        if name not in CHART_GENERAL:
+            entry["activity"] = CHART_ACTIVITIES.get(name, name)
+        chart.append(entry)
+    write_json("void_chart.json", {
+        "_comment": "tlidb: the Netherrealm's Void Chart (scraper: voidchart). x, y: a node's centre; own: lines the game's log does not list",
+        "star_talents": int(talents["Star Talent"]), "prime_star_talents": int(talents["Prime Star Talent"]), "constellations": chart})
+    _netherrealm_pictures(f, pictures)
+
+
 # Words tlidb links on fewer lines than KEYWORD_SHARE asks for, but which mean the same wherever they stand.
 KEYWORD_ALWAYS = {"Elemental", "Nearby", "nearby", "Shadow", "Shadows"}
 # Words that link now and then but usually mean something else: "Damage Penetrates 5% Elemental Resistance" is not a
@@ -1907,6 +1954,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("modules")
     sub.add_parser("minions")
     sub.add_parser("netherrealm")
+    sub.add_parser("voidchart")
     sub.add_parser("keywords")
     sub.add_parser("images")
     ic = sub.add_parser("icons"); ic.add_argument("--size", type=int, default=96, help="icon size in px (default 96)")
@@ -1949,6 +1997,8 @@ def main(argv: list[str] | None = None) -> int:
         cmd_minions(f)
     elif args.cmd == "netherrealm":
         cmd_netherrealm(f)
+    elif args.cmd == "voidchart":
+        cmd_voidchart(f)
     elif args.cmd == "keywords":
         cmd_keywords(f)
     elif args.cmd == "slates":

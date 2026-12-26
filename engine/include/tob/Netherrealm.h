@@ -5,6 +5,8 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include <string>
+#include <array>
+#include <optional>
 #include <vector>
 
 namespace tob {
@@ -15,6 +17,9 @@ struct GameData;
 // Probes do to DPS and defences. The build itself is never changed: each side is a copy worked out by the usual calculation.
 // The enemy's resistances and Armor stay the Config's (owner: assumed the same on maps); monsters' Life is not known, so
 // more Life only says how many times as long a kill takes.
+
+// The game's ranks of monsters, as bits. tlidb: "Elite monsters include rare monsters and bosses", so Normal and Magic are none.
+inline constexpr unsigned kNormalRank = 1, kMagicRank = 2, kRareRank = 4, kBossRank = 8, kEveryRank = 15;
 
 // One map line, as the game writes it ("-30% additional Cold Damage for you") and what it does here.
 struct MapLine {
@@ -47,13 +52,24 @@ struct MapLine {
     double perCurse = 0.0;            // "-17% additional damage for each Curse effect you have received"
     std::string damageKind;           // counts only on a build whose main skill deals this damage: "Attack" or "Spell"
     bool elites = false;              // counted, but only Rare (or Magic and Rare) monsters do it
+    unsigned ranks = kEveryRank;      // the monsters a counted line is about
+    // What it does to some of the monsters only, a rank's or an activity's: not in the map's own numbers (its kind is NotCounted),
+    // but in the table by monster.
+    struct Mobs {
+        unsigned ranks = kEveryRank;
+        std::string activity;         // as in netherrealm.json ("Vorax"); empty: whoever has the rank
+        double damageFactor = 1.0;
+        std::vector<std::string> lines;
+    };
+    std::optional<Mobs> mobs;
     std::string note;
 };
 MapLine readMapLine(const std::string& text);
 
 struct MapSetup {
     int level = 0;                    // the monsters' level; 0 leaves the Config's
-    std::vector<std::string> lines;   // every line of the map, its Compasses and its Probes
+    std::vector<std::string> lines;   // every line of the map, its Compasses, its Probes and the Void Chart
+    std::vector<std::string> activities;   // for the table by monster, as in netherrealm.json; the map's own monsters are always in it
 };
 
 struct MapSide {
@@ -77,6 +93,14 @@ struct MapReport {
         double toughness = 0.0;       // the worst change of max hit or damage over time survived, the same way
     };
     std::vector<Row> rows;            // in the setup's order
+    // DPS against each rank, Normal to Boss, of the map's own monsters (no activity) and then of each activity's (owner,
+    // 2026-12-26). Their resistances and Armor are the Config's for every rank; Rare and Boss are Elites, Normal and Magic not.
+    struct Mobs {
+        std::string activity;
+        std::array<double, 4> dps{}, uncapped{};
+        std::array<double, 4> factor{1.0, 1.0, 1.0, 1.0};   // the activity's own lines alone
+    };
+    std::vector<Mobs> mobs;
 };
 MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, const MapSetup& setup);
 

@@ -1122,7 +1122,7 @@
 {"in":"+3 Fire Skill Level","mods":[{"requiredTags":32768,"stat":"SkillLevel","type":"Base","value":3.0}],"ok":true}
 {"in":"+3 Intelligence","mods":[{"stat":"Intelligence","type":"Base","value":3.0}],"ok":true}
 {"in":"+3 Main Skill Level","mods":[{"requiredTags":70368744177664,"stat":"SkillLevel","type":"Base","value":3.0}],"ok":true}
-{"in":"+3 Max Mobility Skill Charges","inert":true,"ok":true}
+{"in":"+3 Max Mobility Skill Charges","mods":[{"requiredTags":128,"stat":"MaxCharges","type":"Base","value":3.0}],"ok":true}
 {"in":"+3 Max Restoration Skill Charges","mods":[{"stat":"MaxRestorationCharges","type":"Base","value":3.0}],"ok":true}
 {"in":"+3 Max Spell Burst","mods":[{"stat":"MaxSpellBurst","type":"Base","value":3.0}],"ok":true}
 {"in":"+3 Max Warcry Skill Charges","inert":true,"ok":true}
@@ -1190,7 +1190,7 @@
 {"in":"+30% Cold Resistance","mods":[{"stat":"ColdResistance","type":"Base","value":30.0}],"ok":true}
 {"in":"+30% Combo Finisher Amplification for this skill","mods":[{"stat":"ComboFinisherAmplification","type":"Base","value":30.0}],"ok":true,"selfScoped":true}
 {"in":"+30% Cooldown Recovery Speed","mods":[{"stat":"CooldownRecoverySpeed","type":"Increased","value":30.0}],"ok":true}
-{"in":"+30% Cooldown Recovery Speed for Mobility Skills","inert":true,"ok":true}
+{"in":"+30% Cooldown Recovery Speed for Mobility Skills","mods":[{"requiredTags":128,"stat":"CooldownRecoverySpeed","type":"Increased","value":30.0}],"ok":true}
 {"in":"+30% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":30.0}],"ok":true}
 {"in":"+30% Crowd Control Effects for you and Followers","mods":[{"stat":"CrowdControlEffect","type":"Increased","value":30.0}],"ok":true}
 {"in":"+30% Damage for this unit and nearby allies for 3s when this skill is used","mods":[{"stat":"Damage","type":"Increased","value":30.0}],"ok":true}
@@ -1464,7 +1464,7 @@
 {"in":"+40% Minion Cast Speed","mods":[{"requiredTags":35184372088832,"stat":"CastSpeed","type":"Increased","value":40.0}],"ok":true}
 {"in":"+40% Minion Critical Strike Rating","mods":[{"requiredTags":35184372088832,"stat":"CritRating","type":"Increased","value":40.0}],"ok":true}
 {"in":"+40% Movement Speed","mods":[{"stat":"MovementSpeed","type":"Increased","value":40.0}],"ok":true}
-{"in":"+40% Movement Speed if you haven't been hit recently","inert":true,"ok":true}
+{"in":"+40% Movement Speed if you haven't been hit recently","mods":[{"conditions":[{"atLeast":0.0,"flag":"been hit recently","negate":true,"var":""}],"stat":"MovementSpeed","type":"Increased","value":40.0}],"ok":true}
 {"in":"+40% Physique for Minions summoned by the supported skill","inert":true,"ok":true}
 {"in":"+40% Projectile Speed","mods":[{"stat":"ProjectileSpeed","type":"Increased","value":40.0}],"ok":true}
 {"in":"+40% Skill Area","mods":[{"stat":"SkillArea","type":"Increased","value":40.0}],"ok":true}
@@ -1623,7 +1623,7 @@
 {"in":"+5% additional damage for Minions summoned by this skill for every 20 Command","mods":[{"per":{"exact":false,"multiplies":false,"per":20.0,"var":"command"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
 {"in":"+5% additional damage for every +1 projectile quantity of this skill","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"own projectile quantity"},"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
 {"in":"+5% additional damage for every Special Ammo consumed","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"special ammo consumed"},"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
-{"in":"+5% additional damage for the next Focus Skill triggered for each enemy defeated. Stacks up to 10 time(s)","inert":true,"ok":true}
+{"in":"+5% additional damage for the next Focus Skill triggered for each enemy defeated. Stacks up to 10 time(s)","mods":[{"per":{"exact":true,"maxSteps":10.0,"multiplies":false,"per":1.0,"var":"enemies defeated a focus strike"},"requiredTags":536870912,"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
 {"in":"+5% chance to deal Triple Damage for Attack Skills when holding a Two-Handed Weapon","mods":[{"conditions":[{"atLeast":0.0,"flag":"holding a two-handed weapon","negate":false,"var":""}],"requiredTags":1,"stat":"TripleDamageChance","type":"Base","value":5.0}],"ok":true}
 {"in":"+5% chance to gain 1 stack of Tenacity Blessing on defeat","mods":[{"stat":"TenacityBlessingSourceOffDummy","type":"Flag","value":1.0}],"ok":true}
 {"in":"+5% chance to inflict Slow on hit","mods":[{"stat":"InflictSlow","type":"Flag","value":1.0}],"ok":true}
@@ -1923,7 +1923,7 @@
 {"in":"+7% Lightning Resistance","mods":[{"stat":"LightningResistance","type":"Base","value":7.0}],"ok":true}
 {"in":"+7% Projectile Speed","mods":[{"stat":"ProjectileSpeed","type":"Increased","value":7.0}],"ok":true}
 {"in":"+7% Reaping Duration for each Reap dealt, stacking up to 4 times.","mods":[{"per":{"exact":false,"maxSteps":4.0,"multiplies":false,"per":1.0,"var":"reap dealt"},"stat":"ReapingDuration","type":"Increased","value":7.0}],"ok":true}
-{"in":"+7% Sentry Skill Area","inert":true,"ok":true}
+{"in":"+7% Sentry Skill Area","mods":[{"requiredTags":1024,"stat":"SkillArea","type":"Increased","value":7.0}],"ok":true}
 {"in":"+7% Spell Block Chance","mods":[{"stat":"SpellBlock","type":"Base","value":7.0}],"ok":true}
 {"in":"+7% additional Cold Damage for each stack of Tenacity Blessing. Stacks up to 8 time(s)","mods":[{"damageTypes":4,"per":{"exact":false,"maxSteps":8.0,"multiplies":false,"per":1.0,"var":"tenacity blessing"},"stat":"Damage","type":"Additional","value":7.0}],"ok":true}
 {"in":"+7% additional Duration for the supported skill","mods":[{"stat":"SkillEffectDuration","type":"Additional","value":7.0}],"ok":true,"supportScoped":true}
@@ -2435,7 +2435,7 @@
 {"in":"339.7 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":339.7}],"ok":true}
 {"in":"34.5% additional Ailment Damage dealt by Area Skills","mods":[{"requiredTags":32,"stat":"AilmentDamage","type":"Additional","value":34.5}],"ok":true}
 {"in":"34.5% additional Area Damage","mods":[{"conditions":[{"atLeast":0.0,"flag":"ailment damage","negate":true,"var":""}],"requiredTags":32,"stat":"Damage","type":"Additional","value":34.5}],"ok":true}
-{"in":"35% of the bonuses for Movement Speed is also applied to the Cooldown Recovery Speed of Mobility skills","inert":true,"ok":true}
+{"in":"35% of the bonuses for Movement Speed is also applied to the Cooldown Recovery Speed of Mobility skills","mods":[{"requiredTags":128,"stat":"MovementSpeedMobilityRecoveryShare","type":"Base","value":35.0}],"ok":true}
 {"in":"35.1% additional Hit Damage for the supported skill","mods":[{"stat":"HitDamage","type":"Additional","value":35.1}],"ok":true,"supportScoped":true}
 {"in":"35.5% Cooldown Recovery Speed for the supported skill","mods":[{"stat":"CooldownRecoverySpeed","type":"Increased","value":35.5}],"ok":true,"supportScoped":true}
 {"in":"35.7% additional Hit Damage for the supported skill","mods":[{"stat":"HitDamage","type":"Additional","value":35.7}],"ok":true,"supportScoped":true}
@@ -3104,7 +3104,7 @@
 {"in":"Gains 5 Fervor Rating when this skill hits","mods":[{"group":"5","stat":"FervorRatingGain","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 5 Growth for 25s when Minions land a Critical Strike, up to 50.","mods":[{"stat":"MagusGrowth","type":"Base","value":50.0}],"ok":true}
 {"in":"Gains 5 points of Blur Rating for every 5 m of movement","inert":true,"ok":true}
-{"in":"Gains 7 Focus Pts for each enemy defeated","inert":true,"ok":true}
+{"in":"Gains 7 Focus Pts for each enemy defeated","mods":[{"stat":"FocusPtsOnDefeat","type":"Base","value":7.0}],"ok":true}
 {"in":"Gains Attack Aggression on hit","mods":[{"stat":"GainAttackAggression","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains Blazing Sun","mods":[{"per":{"exact":true,"multiplies":false,"per":6.0,"var":"steep strike chance"},"requiredTags":137438953472,"stat":"SkillArea","type":"Increased","value":1.0},{"per":{"exact":true,"multiplies":false,"per":6.0,"var":"steep strike chance"},"stat":"SteepStrikeDamage","type":"Additional","value":1.0}],"ok":true}
 {"in":"Gains Blur for 1 s after losing Blur","mods":[{"stat":"BlurRegainAfterLoss","type":"Base","value":1.0}],"ok":true}
@@ -3703,7 +3703,7 @@
 {"in":"The supported skill gains 0.875 Charging Progress every second.","mods":[{"stat":"ElixirChargingProgress","type":"Base","value":0.875}],"ok":true,"supportScoped":true}
 {"in":"The supported skill gains 0.95 Charging Progress every second.","mods":[{"stat":"ElixirChargingProgress","type":"Base","value":0.95}],"ok":true,"supportScoped":true}
 {"in":"The supported skill gains 1.025 Charging Progress every second.","mods":[{"stat":"ElixirChargingProgress","type":"Base","value":1.025}],"ok":true,"supportScoped":true}
-{"in":"The supported skill gains 7 Focus Pts upon defeating an enemy. Interval: 0.1 s","inert":true,"interval":0.1,"ok":true,"supportScoped":true}
+{"in":"The supported skill gains 7 Focus Pts upon defeating an enemy. Interval: 0.1 s","interval":0.1,"mods":[{"stat":"FocusPtsOnDefeat","type":"Base","value":7.0}],"ok":true,"supportScoped":true}
 {"critBuffSeconds":2.0,"in":"The supported skill gains a buff on Critical Strike: +66% Numbed Effect for 2 s","mods":[{"critBuffSeconds":2.0,"stat":"NumbedEffect","type":"Increased","value":66.0}],"ok":true,"supportScoped":true}
 {"in":"The supported skill gains the Cold Tag","inert":true,"ok":true,"supportScoped":true}
 {"in":"The supported skill gains the Erosion Tag","inert":true,"ok":true,"supportScoped":true}

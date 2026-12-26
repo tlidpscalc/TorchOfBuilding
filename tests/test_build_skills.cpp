@@ -4619,3 +4619,63 @@ TEST_CASE("Canvas supports' debuffs on the enemy: Scorched Earth, Feud, Infectio
     CHECK(gain("Path of Flames", "Path of Flames: Spontaneous Combustion (Magnificent)", combustion,
                {"Reaps 0.5 s of Damage Over Time when dealing Damage Over Time. The effect has a 2 s Recovery Time against the same target"}) == Approx(1.21));
 }
+
+TEST_CASE("Mobility Skills worked out themselves take their own lines (coverage, 2026-12-26)") {
+    const auto phantom = [](std::initializer_list<const char*> lines) { return quickSupport("Speed Phantom", nullptr, 0, {}, lines); };
+    const SkillDpsResult plain = phantom({});
+    REQUIRE(plain.castsPerSecond == Approx(1.0 / 3.0));
+    CHECK(phantom({"+100% Cooldown Recovery Speed for Mobility Skills"}).castsPerSecond == Approx(2.0 / 3.0));
+    // Bladerunner: 35% of +100% Movement Speed.
+    const char* share = "35% of the bonuses for Movement Speed is also applied to the Cooldown Recovery Speed of Mobility skills";
+    CHECK(phantom({share, "+100% Movement Speed"}).castsPerSecond / phantom({"+100% Movement Speed"}).castsPerSecond > 1.3);
+    // Elegy of Immortality: two more casts held, for a Cold Start only.
+    const SkillDpsResult charged = phantom({"+2 Max Mobility Skill Charges"});
+    CHECK(charged.castsPerSecond == Approx(plain.castsPerSecond));
+    CHECK(charged.openingCasts == 2);
+    // Other skills take none of it.
+    const SkillDpsResult hole = quickSupport("Black Hole", nullptr, 0, {});
+    CHECK(quickSupport("Black Hole", nullptr, 0, {}, {"+100% Cooldown Recovery Speed for Mobility Skills"}).castsPerSecond == Approx(hole.castsPerSecond));
+
+    // Dual Kismet: Star-Chasing Arrow, while the enemy is Distant.
+    const char* arrow = "+5% additional Attack Speed for Mobility Skills if Attack Horizontal Projectiles have dealt damage to distant enemies recently";
+    const ParseResult parsed = parseModLine(arrow);
+    REQUIRE(parsed.mods.size() == 1);
+    CHECK(parsed.mods[0].conditions.at(0).flag == "distant");
+    CHECK(parsed.mods[0].requiredTags == bit(SkillTag::Mobility));
+}
+
+TEST_CASE("Focus Pts and Focus damage for enemies defeated (Grandmaster's Hands; Config enemies defeated per second)") {
+    const auto run = [](const char* focus, std::vector<const char*> lines, double defeats) {
+        std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
+        nlohmann::json build = nlohmann::json::parse(in);
+        build["skills"]["main"] = "True Flame Immolation";
+        build["skills"]["passive"][3] = {{"name", focus}, {"supports", nlohmann::json::array()}};
+        nlohmann::json ring = {{"slot", "Belt"}, {"name", "Test"}, {"lines", nlohmann::json::array()}};
+        for (const char* l : lines) ring["lines"].push_back(l);
+        build["items"].push_back(ring);
+        if (defeats > 0.0) build["config"]["vars"]["enemies defeated per second"] = defeats;
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const auto said = [](const SkillDpsResult& r, const std::string& text) {
+        return std::ranges::any_of(r.breakdown.sections.at("DPS"), [&](const std::string& l) { return l.find(text) != std::string::npos; });
+    };
+    const char* pts = "Gains 5 Focus Pts for each enemy defeated";
+    const char* next = "+5% additional damage for the next Focus Skill triggered for each enemy defeated. Stacks up to 8 time(s)";
+    const SkillDpsResult plain = run("Corrosion Focus", {}, 0.0);
+    CHECK(run("Corrosion Focus", {pts, next}, 0.0).focusDps == Approx(plain.focusDps));   // the dummy is never defeated
+    // 65 Pts a second, and 5 x 3.
+    CHECK(said(run("Corrosion Focus", {pts}, 3.0), "Corrosion Focus: 80 Focus Pts a second, 1.6 strikes a second"));
+    // 1.3 strikes a second, 2.6 defeats: two of them before each strike. The cap: 8.
+    CHECK(run("Corrosion Focus", {next}, 2.6).focusDps == Approx(run("Corrosion Focus", {}, 2.6).focusDps * 1.10).epsilon(1e-6));
+    CHECK(run("Corrosion Focus", {next}, 100.0).focusDps == Approx(run("Corrosion Focus", {}, 100.0).focusDps * 1.40).epsilon(1e-6));
+}
+
+TEST_CASE("Costs of Attack and Terra Skills, and Frozen Lotus's none") {
+    const auto spent = [](const char* skill, std::initializer_list<const char*> lines) { return quickSupport(skill, nullptr, 0, {}, lines).manaConsumedPerSecond; };
+    const double strike = spent("Berserking Blade", {});
+    REQUIRE(strike > 0.0);
+    CHECK(spent("Berserking Blade", {"+100% Attack Skill Mana Cost"}) == Approx(strike * 2.0));
+    CHECK(spent("Berserking Blade", {"-4 Attack Skill Cost"}) == Approx(spent("Berserking Blade", {"-4 Skill Cost"})));
+    CHECK(spent("Berserking Blade", {"-99% Terra Skill Cost"}) == Approx(strike));
+    CHECK(spent("Berserking Blade", {"Skills no longer cost Mana"}) == 0.0);
+}

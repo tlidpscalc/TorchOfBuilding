@@ -238,9 +238,67 @@ static void checkFervorNote(windowcheck::Run& run) {
     tabs->setCurrentIndex(before);
 }
 
+// Eternity (owner, 2026-12-26): every Eternal buff its lines give is listed, those that change no DPS too, capped at the roll.
+static void checkEternity(windowcheck::Run& run) {
+    auto* page = run.w.findChild<ConfigPage*>();
+    auto* tabs = run.w.findChild<QTabWidget*>("editTabs");
+    if (!page || !tabs) return run.check(false, "the Config tab exists");
+    const int before = tabs->currentIndex();
+    tabs->setCurrentIndex(tabs->indexOf(page));
+    auto settle = [page] {
+        windowcheck::wait(700);
+        QElapsedTimer clock;
+        clock.start();
+        while (clock.elapsed() < 20000 && page->relevanceBusy()) QApplication::processEvents(QEventLoop::AllEvents, 50);
+    };
+    auto row = [page](const std::string& name) -> ConfigRow* {
+        for (ConfigRow* r : page->findChildren<ConfigRow*>())
+            if (r->name() == name && !r->isHidden()) return r;
+        return nullptr;
+    };
+    auto type = [&](const std::string& name, const QString& text) {
+        ConfigRow* r = row(name);
+        auto* edit = r ? r->findChild<QLineEdit*>() : nullptr;
+        if (!edit) return;
+        edit->setText(text);
+        emit edit->editingFinished();
+        settle();
+    };
+    const QString text = run.box->toPlainText();
+    const QStringList kNames{"morale", "nightmare", "shadow", "guard", "reign"};
+    run.check(!row("eternal morale stacks") && !row("eternal guard stacks"), "no Eternal buffs without Eternity");
+    QString worn = text;
+    for (int i = 0; i < 4; ++i)
+        worn += QString("\n+50% chance to gain 1 stack(s) of Eternal %1 on defeat. Stacks up to %2 time(s)").arg(kNames[i]).arg(156 + i);
+    run.box->setPlainText(worn + "\n+50% chance to gain 1 stack(s) of Eternal Reign upon defeating an Elite, up to 10 stacks");
+    settle();
+    bool all = true;
+    for (int i = 0; i < 5; ++i) {
+        ConfigRow* r = row("eternal " + kNames[i].toStdString() + " stacks");
+        all = all && r && r->value() == 0.0 && r->entry().max == (i < 4 ? 156.0 + i : 10.0) && !r->note().isEmpty();
+    }
+    run.check(all, "Config lists all five Eternal buffs at 0, each with its line's roll as the cap");
+    if (const QString dir = qEnvironmentVariable("TOB_UITEST_CONFIG_SHOT"); !dir.isEmpty()) run.w.grab().save(QDir(dir).filePath("config_eternity.png"));
+    type("eternal morale stacks", "999");
+    ConfigRow* morale = row("eternal morale stacks");
+    run.check(morale && morale->value() == 156.0, "999 stacks become the roll's 156");
+    for (QToolButton* b : morale ? morale->findChildren<QToolButton*>("step") : QList<QToolButton*>{})
+        if (b->text() == "+") b->click();
+    settle();
+    morale = row("eternal morale stacks");
+    run.check(morale && morale->value() == 156.0, "and + stays there");
+    for (int i = 0; i < 6 && run.box->toPlainText() != text; ++i) {
+        run.undo->trigger();
+        settle();
+    }
+    run.check(run.box->toPlainText() == text && !row("eternal guard stacks"), "Undo takes the Eternal buffs away");
+    tabs->setCurrentIndex(before);
+}
+
 void windowcheck::config(Run& run) {
     checkConfigTab(run.w, run.check, run.lines);
     checkFervorNote(run);
+    checkEternity(run);
 }
 
 // TOB_UITEST_CONFIG_EXIT (with a build named by TOB_OPEN, issue #3): the Config steps on that build, then the window

@@ -157,7 +157,7 @@ bool isModelledStat(std::string_view stat) {
         "BlurSourceReaping", "WeakenOnBlurEnd", "ScorchIgnite", "BaseProjectilesFixed", "CannotInflictWilt",
         "CannotInflictTrauma", "CannotInflictNumbed", "NoCritDamage", "NoPhysicalConversion", "NoEmpowerSkills", "SelfIgnited",
         "WiltDurationBelow", "WeaponFixedAttackSpeed", "WeaponFixedCritRating",
-        "FocusSpeed", "FocusEffect", "FocusPtsRequired", "TranscendencePer", "TranscendenceRetrigger", "MeltingStrike", "FocusOnHit", "GrantFocusBuff", "GrantOrigin", "SupportPassiveSlots", "SupportTaggedSkills", "TripleDamageChance", "QuadrupleFromOverflow", "BlessingConsumePerCast", "WaveSpellBurst",
+        "FocusSpeed", "FocusEffect", "FocusPtsRequired", "FocusPtsOnDefeat", "MovementSpeedOnEvent", "MovementSpeedPerOrigin", "MinionMaxCurses", "NoManaCost", "MovementSpeedMobilityRecoveryShare", "TranscendencePer", "TranscendenceRetrigger", "MeltingStrike", "FocusOnHit", "GrantFocusBuff", "GrantOrigin", "SupportPassiveSlots", "SupportTaggedSkills", "TripleDamageChance", "QuadrupleFromOverflow", "BlessingConsumePerCast", "WaveSpellBurst",
         // Escapist: Whimsy and Ingenuity (owner, 2026-11-07).
         "WhimsySignalSource", "WhimsySignalBase", "WhimsySignalEffect", "WhimsyEffect", "IngenuityOverload", "WhimsyEssenceRegen", "WhimsyEssenceRecovery",
         "WhimsyOnBurst", "WhimsyPerBurstCharges", "FlashWhimsyChance", "IngenuityKeepChance", "IngenuityRestoration", "HyperResonance", "ContingencyMachines",
@@ -933,6 +933,12 @@ SkillDpsResult calc::calculateMainOnly(const BuildState& build) {
     std::size_t limit = 1 + static_cast<std::size_t>(std::max(0.0, build.mods.sum(ModType::Base, {"MaxCurses"}, character)));
     // "You can only cast 1 Curses" (Hekate's Vision, owner, 2026-11-06).
     if (const double cap = build.mods.sum(ModType::Base, {"CurseCap"}, character); cap > 0.0) limit = std::min(limit, static_cast<std::size_t>(cap));
+    // Vorax: "Minions can cast 1 additional Curse(s)". ASSUMED: on top of yours, and only a Curse your Minions trigger fills it.
+    const auto byMinions = [&](const std::string& c) { return std::ranges::find(build.minionCurses, c) != build.minionCurses.end(); };
+    const std::size_t minions = static_cast<std::size_t>(std::ranges::count_if(build.curses, byMinions));
+    const std::size_t yours = limit, others = build.curses.size() - minions;
+    const auto extra = static_cast<std::size_t>(std::max(0.0, build.mods.sum(ModType::Base, {"MinionMaxCurses"}, character)));
+    limit = std::min(yours + extra, std::min(yours, others) + minions);
     if (build.curses.size() > limit && build.curses.size() < 16) {
         std::optional<SkillDpsResult> best;
         std::vector<std::string> bestKept;
@@ -941,6 +947,7 @@ SkillDpsResult calc::calculateMainOnly(const BuildState& build) {
             if (static_cast<std::size_t>(std::popcount(mask)) != limit) continue;
             std::vector<std::string> kept, dropped;
             for (std::size_t i = 0; i < n; ++i) (mask & (1u << i) ? kept : dropped).push_back(build.curses[i]);
+            if (kept.size() - static_cast<std::size_t>(std::ranges::count_if(kept, byMinions)) > yours) continue;
             const BuildState trial = withoutCurses(build, dropped);
             SkillDpsResult r = calculateMainOnly(trial);
             if (!best || r.dps > best->dps) {
@@ -1019,7 +1026,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
                      m.stat == "NumbedFromAgility" || m.stat.ends_with("BlessingSourceNonCrit") ||
                      m.stat == "BlessingCastBonus" || m.stat == "BlessingPeriodicConsume" || m.stat == "BlessingLostEvery" || m.stat == "BlessingGainLost" ||
                      m.stat == "BlessingDurationOnMap" || m.stat == "DevourBlessings" || m.stat == "GodsBoon" ||
-                     m.stat == "BlessingConsumePerCast" || m.stat == "BlessingLostPerBurst" || m.stat == "LeapBuffDamage" || m.stat == "BlessingVeryLucky" || m.stat == "MultistrikeMaxSpeed" ||
+                     m.stat == "BlessingConsumePerCast" || m.stat == "BlessingLostPerBurst" || m.stat == "LeapBuffDamage" || m.stat == "MovementSpeedOnEvent" || m.stat == "BlessingVeryLucky" || m.stat == "MultistrikeMaxSpeed" ||
                      // Prophecy of Revelation's sources: on an ailing enemy, Regain, Mana spent, Warcries, chains.
                      (m.stat.find("BlessingSource") != std::string::npos && !m.group.empty()) ||
                      m.stat == "ThrillOnAilment" || m.stat == "DeflectionOnReap" || m.stat == "ExcessToTemporaryMana" ||
@@ -2498,6 +2505,12 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
         else if (f.gain == "moving") gains = build.config.varOr("metres moved per second", 0.0) / f.per;
         // Flame Focus: 15 Pts per Ignite inflicted (the main skill's hits x its Ignite chance).
         else if (f.gain == "ignite") gains = hitsPerSecond * r.igniteChance;
+        // Focus Pts for enemies defeated (Grandmaster's Hands), Config "enemies defeated per second" (0 on the dummy).
+        const double defeats = build.config.varOr("enemies defeated per second", 0.0);
+        double pts = f.pts * gains;   // a second, before Focus Speed
+        for (const Mod& m : own.mods.mods())
+            if (m.stat == "FocusPtsOnDefeat" && own.mods.applies(m, ctx))
+                pts += m.value * (m.group.empty() ? defeats : std::min(defeats, 1.0 / std::stod(m.group)));
         // "+30 Focus Pts required to trigger the supported skill" (owner, 2026-11-03): what a strike that spends them
         // all spends (Acuteness, Thunder, Flint's Flame Focus); Ice's and Corrosion's spends are their own.
         const FocusStorm storm = focusStorm(f, ctx);
@@ -2505,16 +2518,16 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
         if (f.trigger == "melee hit" || f.trigger == "attack" || f.trigger == "hit")
             cost = std::max(1.0, cost + own.mods.sum(ModType::Base, {"FocusPtsRequired"}, ctx));
         auto rate = [&](double gainSpeed) {
-            double strikes = f.pts * gains * gainSpeed / cost;
+            double strikes = pts * gainSpeed / cost;
             if (f.trigger == "melee hit" || f.trigger == "hit") strikes = std::min(strikes, hitsPerSecond);
             else if (f.trigger == "cast") strikes = std::min(strikes, r.castsPerSecond);
             else if (f.trigger == "attack")
                 strikes = (mainTags & bit(SkillTag::Attack)) && !(mainTags & bit(SkillTag::Mobility)) ? std::min(strikes, r.castsPerSecond) : 0.0;
-            else if (f.trigger == "defeat") strikes = 0.0;
+            else if (f.trigger == "defeat") strikes = std::min(strikes, defeats);
             if (storm.interval > 0.0) strikes = std::min(strikes, 1.0 / storm.interval);
             return strikes;
         };
-        const double ptsPerSecond = f.pts * gains * speed;
+        const double ptsPerSecond = pts * speed;
         const double strikes = rate(speed);
         if (strikes <= 0.0) {
             r.breakdown.add("DPS", std::format("{}: no strikes ({:.3g} Focus Pts a second)", f.name, ptsPerSecond));
@@ -2529,6 +2542,8 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
                 triggered.config.vars.try_emplace("recent hit with thunder focus", count * constants::kRecentlySeconds);
             triggered.config.vars.try_emplace("focus pts gained recently", gained * constants::kRecentlySeconds);
             triggered.config.vars.try_emplace("focus pts consumed", cost);
+            // ASSUMED: evenly spread defeats, and each Focus skill's strikes take their own.
+            if (defeats > 0.0 && count > 0.0) triggered.config.vars.try_emplace("enemies defeated a focus strike", defeats / count);
             if (f.trigger == "storm") {
                 double most = 0.0;   // Frigid Wind's stacks
                 for (const Mod& m : own.mods.mods())
@@ -2567,7 +2582,7 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
             const double denominator = 1.0 - k * (s1 - strikes);
             const double uptime = denominator > 0.0 ? std::clamp(k * strikes / denominator, 0.0, 1.0) : 1.0;
             const double again = std::clamp(retrigger + retriggerShare * inc / 100.0, 0.0, 1.0);
-            const SkillDpsResult boosted = strikeDps(s1 * (1.0 + again), f.pts * gains * insideSpeed, true);
+            const SkillDpsResult boosted = strikeDps(s1 * (1.0 + again), pts * insideSpeed, true);
             dps = (1.0 - uptime) * strike.dps + uptime * boosted.dps;
             shown = (1.0 - uptime) * strikes + uptime * s1 * (1.0 + again);
             r.breakdown.add("DPS", std::format("{}: Transcendence up {:.0f}% ({:g} s per {:g} Pts spent), {:.3g} strikes a "

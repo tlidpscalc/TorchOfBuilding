@@ -241,14 +241,14 @@ TEST_CASE("Infiltration on damage in either word order; farming lines have no DP
         CHECK(taunt.mods.at(0).stat == "InflictTaunt");
         CHECK(taunt.mods.at(0).requiredTags == bit(SkillTag::Attack));
     }
-    // Defensive skills triggered by moving, kills, self damage and mobility charges do nothing on the dummy.
+    // Defensive skills triggered by moving, kills and self damage do nothing on the dummy.
     for (const char* line : {"Triggers Lv. 21 Brisk Wind upon starting to move. Interval: 1 s",
                              "Triggers Lv. 20 Stoneskin when moving. Interval: 1 s", "1500 damaged absorbed damage.",
                              "Gains a stack of buff for each Evasion while the skill lasts",
                              "75% chance to eliminate Non-Elite enemies within 10m when defeating Elite enemies",
                              "When defeating a Frostbitten enemy, - 25% current cooldown of potion and Mobility skills",
                              "Takes 15 True Damage every 0.1s if you haven't used a Main Skill recently",
-                             "+3 Max Mobility Skill Charges", "Mobility Skills gain 1 Charge for every 4 time(s) you channel",
+                             "Mobility Skills gain 1 Charge for every 4 time(s) you channel",
                              "27% chance to double the effect of the Seal Whisper revealed when defeating Void Pirates"})
         CHECK(parseModLine(line).inert);
     // Prism allocation rules and labels: the Talents tab and the loader act on them.
@@ -1742,8 +1742,6 @@ TEST_CASE("Skill Area for a kind of skill: Raging Warcry's Attack Skill Area for
 TEST_CASE("Lines the dummy rules settle have no DPS effect") {
     for (const char* line : {
           "+100% additional damage for the explosions generated when the supported skill defeats an enemy",
-          "+5% additional damage for the next Focus Skill triggered for each enemy defeated. Stacks up to 10 time(s)",
-          "Gains 7 Focus Pts for each enemy defeated",
           "25% chance to gain Attack Aggression on defeat",
           "25% chance to gain Attack Aggression on defeat(Max Active Divinity: 1)",
           "+100% chance to gain Blur on defeat",
@@ -1753,7 +1751,6 @@ TEST_CASE("Lines the dummy rules settle have no DPS effect") {
           "For every +1 Max Frostbite Rating, 0.8% chance for the supported skill to trigger the supported skill upon defeating an enemy",
           "+1 Jump(s) for the skill when the supported skill defeats an enemy",
           "Loses 1 point(s) of Order on defeat",
-          "The supported skill gains 7 Focus Pts upon defeating an enemy. Interval: 0.1 s",
           "When defeating an enemy, this skill spreads Serpent Bind from the enemy to other enemies within 5m",
           "When defeating the enemies, +20% chance to be triggered again where the enemy is; Each icy ring may only trigger once",
           "When the supported skill defeats an enemy, refreshes the supported skill's channeled stacks",
@@ -1902,7 +1899,7 @@ TEST_CASE("Owner's rulings of 2026-11-03: the lines they settle") {
     CHECK(stat("Gains a stack of Agility Blessing per 0.5 s when moving").conditions.at(0).flag == "moved recently");
     CHECK(stat("Every 1m moved adds +20% damage to the next auto used supported skill, up to +65% . During Multistrike, the "
                "bonus persists until the multistrike ends").value == Approx(65));
-    inert("+30% Cooldown Recovery Speed for Mobility Skills");
+    CHECK(stat("+30% Cooldown Recovery Speed for Mobility Skills").requiredTags == bit(SkillTag::Mobility));   // for the skill worked out only (2026-12-26)
     // 2. Returning Projectiles.
     CHECK(stat("After reaching their max range, Projectiles will return and travel an additional 75% of that distance, "
                "hitting the enemies on their path again").stat == "ReturningProjectiles");

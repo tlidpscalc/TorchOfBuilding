@@ -550,6 +550,10 @@ Defences calculateDefences(const BuildState& build) {
     // (Context.cpp); they read 0 here before (Killer_Sage_forking's sheet, 2026-11-11).
     Config config = withAttributes(db, build.config);
     setReach(config, db);
+    if (!config.var("enemies nearby"))   // as the DPS counts them (Context.cpp)
+        config.vars["enemies nearby"] = config.flag("not nearby the enemy")
+                                            ? 0.0
+                                            : config.varOr("enemy count", config.flag("not fighting an elite") ? 1.0 : constants::kEliteEnemyCount);
     // Lone Walker's "+2% Aura Effect per +3% Sealed Mana Compensation" is asked as each aura (its effect scope): that
     // aura's own compensation, as the DPS reads it (Context.cpp). Without it the line scaled no aura's defences.
     if (const auto spent = config.var("mana consumed per second"); spent && !config.var("mana consumed recently"))   // the first pass's

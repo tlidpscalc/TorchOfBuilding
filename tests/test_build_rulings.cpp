@@ -699,3 +699,79 @@ TEST_CASE("Set 2 rulings: granted buffs, Triple and Quadruple Damage, Spell Burs
     CHECK(ticked.hitDps == Approx(jet * (10.0 + 200.0 * (1.0 + terra + 3.0 * (share(ticked, bolt) - share(ticked, 0.0)))) / 210.0));
     CHECK(ticked.hitDps > alone.hitDps);
 }
+
+TEST_CASE("Conditional Movement Speed and Skill Area lines (coverage, 2026-12-26)") {
+    const auto speed = [](std::initializer_list<const char*> lines, const nlohmann::json& vars = nlohmann::json::object(), const char* skill = "Test Spark") {
+        return skillWith(skill, lines, vars).defences.movementSpeed;
+    };
+    CHECK(speed({"+35% Movement Speed for Nearby allies and you"}) == Approx(35.0));
+    CHECK(speed({"+30% Movement Speed when there are no enemies nearby"}) == Approx(0.0));   // the dummy is
+    CHECK(speed({"+4% Movement Speed when at least 2 enemies are Nearby"}) == Approx(4.0));   // an Elite counts as 5
+    CHECK(speed({"+30% Movement Speed if you haven't been hit recently"}) == Approx(30.0));
+    CHECK(speed({"+30% Movement Speed if you haven't been hit recently"}, {{"seconds between enemy hits", 1.0}}) == Approx(0.0));
+    CHECK(speed({"+20% Movement Speed for 2 s when a Terra Skill is cast"}) == Approx(0.0));
+    CHECK(speed({"Every 4 s, gain following effects in turn: +40% Skill Area, +15% Movement Speed"}) == Approx(7.5));
+    // Standing on a Terra: yes by default with a Terra Skill, and Config sets it (owner, 2026-12-26).
+    const char* onTerra = "+35% Movement Speed when standing on a Terra Skill. The effect lasts 2s.";
+    CHECK(speed({onTerra}) == Approx(0.0));
+    CHECK(speed({onTerra}, nlohmann::json::object(), "Test Terra") == Approx(35.0));
+    nlohmann::json terraBuild = attackBuild(false, false);
+    terraBuild["skills"]["main"] = "Test Terra";
+    terraBuild["skills"]["active"] = {{{"name", "Test Terra"}}};
+    terraBuild["items"].push_back({{"slot", "Ring 1"}, {"name", "Test"}, {"lines", {onTerra}}});
+    terraBuild["config"]["flags_off"] = {"standing on a terra"};
+    CHECK(calculateMainSkillDps(loadBuild(attackData(), terraBuild)).defences.movementSpeed == Approx(0.0));
+    // Wind Chasers: no other bonus counts (owner, 2026-12-26).
+    const char* fixed = "Movement Speed is fixed to 130% of the base value";
+    CHECK(speed({fixed}) == Approx(30.0));
+    CHECK(speed({fixed, "+80% Movement Speed", "+20% additional Movement Speed"}) == Approx(30.0));
+    const char* fromSpeed = "36% of the increase/decrease on Movement Speed is also applied to additional Attack Damage, up to +54%";
+    CHECK(skillWith("Test Strike", {fixed, "+80% Movement Speed", fromSpeed}).hitDps == Approx(skillWith("Test Strike", {"+30% Movement Speed", fromSpeed}).hitDps));
+    // One defeated every 6 s: 3 of them.
+    CHECK(speed({"+25% Movement Speed for 3 s on defeat"}) == Approx(0.0));
+    CHECK(speed({"+25% Movement Speed for 3 s on defeat"}, {{"enemies defeated per second", 1.0 / 6.0}}) == Approx(12.5));
+    CHECK(speed({"+20% Movement Speed when defeating Wilted enemies recently"}, {{"enemies defeated per second", 1.0}}) == Approx(20.0));
+    // Two Origins from gear.
+    const char* origins = "For every Origin of Spirit Magus that affects you, +12% Movement Speed";
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["main"] = "Berserking Blade";
+    build["skills"]["active"] = {{{"name", "Berserking Blade"}}};
+    build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test"}, {"lines", {origins, "Has Lv. 20 Thunder Magus Origin of Spirit Magus Effect",
+                                                                            "Has Lv. 20 Fire Magus Origin of Spirit Magus Effect"}}});
+    const SkillDpsResult two = calculateMainSkillDps(loadBuild(gameData(), build));
+    build["items"].back()["lines"].erase(0);
+    const SkillDpsResult none = calculateMainSkillDps(loadBuild(gameData(), build));
+    CHECK(two.defences.movementSpeed == Approx(none.defences.movementSpeed + 24.0));
+
+    // It feeds what reads Movement Speed.
+    const char* share = "36% of the increase/decrease on Movement Speed is also applied to additional Attack Damage, up to +54%";
+    CHECK(skillWith("Test Strike", {share, "+35% Movement Speed for Nearby allies and you"}).hitDps ==
+          Approx(skillWith("Test Strike", {share, "+35% Movement Speed"}).hitDps));
+
+    // Skill Area of one kind of skill only.
+    const char* damage = "50% of the increase/decrease on Skill Area is also applied to Area Damage, up to + 100%";
+    CHECK(parseModLine("+60% Fire Skill Area").mods.at(0).requiredTags == bit(SkillTag::Fire));
+    CHECK(parseModLine("+50% Shadow Strike Skill Area").mods.at(0).requiredTags == bit(SkillTag::ShadowStrike));
+    CHECK(parseModLine("+70% Skill Area for Projectile Skills if Agility Blessing was consumed recently").mods.at(0).requiredTags == bit(SkillTag::Projectile));
+    CHECK(parseModLine(damage).ok);
+}
+
+TEST_CASE("Movement Speed that falls off after each Demolisher Charge consumed") {
+    // Groundshaker: `per` consumptions a second; within 2 s the bonus falls evenly to 0.
+    const auto run = [](std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Groundshaker";
+        build["skills"]["active"] = {{{"name", "Groundshaker"}}};
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test"}, {"lines", nlohmann::json::array()}};
+        for (const char* l : lines) ring["lines"].push_back(l);
+        build["items"].push_back(ring);
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const SkillDpsResult plain = run({});
+    const SkillDpsResult fast = run({"Gains 100% Movement Speed when consuming Demolisher Charge. The effect gradually falls off to 0 within 2 s."});
+    REQUIRE(plain.demolisherEvery > 0.0);
+    const double every = plain.demolisherEvery;
+    const double gained = fast.defences.movementSpeed - plain.defences.movementSpeed;
+    INFO("every " << every << " s, gained " << gained);
+    CHECK(gained == Approx(every >= 2.0 ? 100.0 / every : 100.0 * (1.0 - every / 4.0)).epsilon(0.12));   // a whole use late at most
+}

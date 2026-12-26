@@ -258,7 +258,14 @@ double ModDB::auraReceivedScale(const Mod& mod, const EvalContext& ctx) const {
     return more({"AuraEffectReceived"}, ectx);
 }
 
+// Wind Chasers' "Movement Speed is fixed to 130% of the base value": every other Movement Speed bonus does nothing (owner,
+// 2026-12-26). The line, or null; its value is the whole Movement Speed, so the bonus is what it has past 100%.
+const Mod* ModDB::fixedMovement(std::initializer_list<std::string_view> stats, const EvalContext& ctx) const {
+    return stats.size() == 1 && *stats.begin() == "MovementSpeed" ? findOverride("MovementSpeed", ctx) : nullptr;
+}
+
 double ModDB::sum(ModType type, std::initializer_list<std::string_view> stats, const EvalContext& ctx) const {
+    if (const Mod* fixed = fixedMovement(stats, ctx)) return type == ModType::Increased ? fixed->value - 100.0 : 0.0;
     double total = 0.0;
     for (const Mod& m : mods_) {
         if (m.type == type && statMatches(m, stats) && applies(m, ctx)) total += effectiveValue(m, ctx);
@@ -291,6 +298,7 @@ static double turnsFactor(const TurnSums& byTurns, const Config* cfg) {
 
 double ModDB::more(std::initializer_list<std::string_view> stats, const EvalContext& ctx,
                    const std::function<bool(const Mod&)>& only) const {
+    if (fixedMovement(stats, ctx)) return 1.0;
     double product = 1.0;
     std::map<std::string, double> additionalGroups;
     std::map<std::string, double> buckets;
@@ -339,6 +347,10 @@ const Mod* ModDB::findOverride(std::string_view stat, const EvalContext& ctx) co
 
 std::vector<ModDB::Contribution> ModDB::contributions(ModType type, std::initializer_list<std::string_view> stats,
                                                       const EvalContext& ctx) const {
+    if (const Mod* fixed = fixedMovement(stats, ctx)) {
+        if (type == ModType::Increased) return {{fixed, fixed->value - 100.0}};
+        return {};
+    }
     std::vector<Contribution> out;
     for (const Mod& m : mods_) {
         if (m.type != type || !statMatches(m, stats) || !applies(m, ctx)) continue;

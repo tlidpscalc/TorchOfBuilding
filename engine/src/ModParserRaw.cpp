@@ -366,9 +366,19 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
     }
     static const Re kLifeCost = re(R"(^(?:\[arcane\] )?converts 100% of mana cost to life cost$)");
     if (rxMatch(whole, nm, kLifeCost)) return single(make("ManaCostToLife", ModType::Flag, 1.0));
-    static const Re kSkillCostShare = re(R"(^([+-]?[\d.]+)% (additional )?skill cost$)");
+    // "+100% Attack Skill Mana Cost" (Oathkeeper), "-4 Attack Skill Cost", "-99% Terra Skill Cost": those skills' cost only.
+    const auto costOf = [](ModType type, const std::string& value, const std::string& kind) {
+        Mod mod = make("SkillCost", type, std::stod(value));
+        if (kind == "attack ") mod.requiredTags = bit(SkillTag::Attack);
+        else if (kind == "terra ") mod.requiredTags = bit(SkillTag::Terra);
+        return mod;
+    };
+    static const Re kSkillCostShare = re(R"(^([+-]?[\d.]+)% (additional )?(attack |terra )?skill (?:mana )?cost$)");
     if (rxMatch(whole, nm, kSkillCostShare))
-        return single(make("SkillCost", nm[2].matched ? ModType::Additional : ModType::Increased, std::stod(nm[1].str())));
+        return single(costOf(nm[2].matched ? ModType::Additional : ModType::Increased, nm[1].str(), nm[3].str()));
+    // Frozen Lotus: the Mana a skill costs, not what other lines consume (Context.cpp skillCostPerCast).
+    static const Re kNoManaCost = re(R"(^skills no longer cost mana(?: ?\(max active divinity: \d+\))?$)");
+    if (rxMatch(whole, nm, kNoManaCost)) return single(make("NoManaCost", ModType::Flag, 1.0));
     static const Re kManaRestoreEvent = re(
         R"(^restores \(?(?:\d+(?:\.\d+)?–)?(\d+(?:\.\d+)?)\)?(%)? mana (on hit|when using skills|when casting a spell skill)\. interval: (\d+(?:\.\d+)?) ?s\.?$)");
     if (rxMatch(whole, nm, kManaRestoreEvent)) {
@@ -388,8 +398,8 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         mod.conditions.push_back({"focus blessing active"});
         return single(std::move(mod));
     }
-    static const Re kSkillCostFlat = re(R"(^([+-]?[\d.]+) skill cost$)");
-    if (rxMatch(whole, nm, kSkillCostFlat)) return single(make("SkillCost", ModType::Base, std::stod(nm[1].str())));
+    static const Re kSkillCostFlat = re(R"(^([+-]?[\d.]+) (attack |terra )?skill (?:mana )?cost$)");
+    if (rxMatch(whole, nm, kSkillCostFlat)) return single(costOf(ModType::Base, nm[1].str(), nm[2].str()));
     // Archmage's Hands (owner, 2026-12-09): "The skill cost is fixed at N" sets every skill's cost; Mana consumed some other
     // way ("Consumes X% of current Mana", Rosa's Mystic Mercury) comes on top of it (CalcContext::skillCostPerCast).
     static const Re kSkillCostFixed = re(R"(^the skill cost is fixed at ([\d.]+)$)");

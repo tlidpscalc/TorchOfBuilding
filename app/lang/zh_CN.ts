@@ -2353,6 +2353,46 @@
         <source>Summon Skills cast recently</source>
         <translation type="unfinished">最近施放召唤技能的次数</translation>
     </message>
+    <message>
+        <source>Minions moved more than 10 m recently</source>
+        <translation type="unfinished">召唤物最近移动超过 10 米</translation>
+    </message>
+    <message>
+        <source>Been hit recently</source>
+        <translation type="unfinished">最近被击中过</translation>
+    </message>
+    <message>
+        <source>A Spirit Magus is Nearby</source>
+        <translation type="unfinished">附近有魔灵</translation>
+    </message>
+    <message>
+        <source>Are you standing on a Terra?</source>
+        <translation type="unfinished">你是否站在地面技能上？</translation>
+    </message>
+    <message>
+        <source>Eternal Morale stacks</source>
+        <translation type="unfinished">永恒斗志层数</translation>
+    </message>
+    <message>
+        <source>Eternal Nightmare stacks</source>
+        <translation type="unfinished">永恒梦魇层数</translation>
+    </message>
+    <message>
+        <source>Eternal Shadow stacks</source>
+        <translation type="unfinished">永恒虚影层数</translation>
+    </message>
+    <message>
+        <source>Eternal Guard stacks</source>
+        <translation type="unfinished">永恒守护层数</translation>
+    </message>
+    <message>
+        <source>Eternal Reign stacks</source>
+        <translation type="unfinished">永恒主宰层数</translation>
+    </message>
+    <message>
+        <source>Up to %1</source>
+        <translation type="unfinished">上限 %1</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>

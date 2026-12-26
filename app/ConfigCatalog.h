@@ -2,6 +2,7 @@
 
 #include <QString>
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -25,6 +26,7 @@ struct ConfigEntry {
     double step = 1.0;
     bool known = false;   // in the table (else worded from the name)
     int order = 1 << 20;  // the table's order within a box; names it lacks come after, by label
+    std::optional<double> max = {};   // the build's own cap (an Eternity line's roll)
 };
 
 QString configGroupTitle(ConfigGroup group);

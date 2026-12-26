@@ -1947,6 +1947,136 @@ static void addFortifyAndMinionBlessingRules(std::vector<Rule>& r) {
 }
 
 // Damage lines once passed over as "no effect" (coverage, ninth set, 2026-12-26).
+// Mobility Skills as the skill worked out (Speed Phantom, Leap Attack, Blink Arrow), a Module's Power Surge, a Vorax graft's
+// second Curse, and lines that need enemies to be defeated (Config "enemies defeated per second").
+static void addMobilityAndDefeatRules(std::vector<Rule>& r) {
+    const auto mobility = [](const char* stat, ModType type, const std::string& value) {
+        Mod mod = make(stat, type, std::stod(value));
+        mod.requiredTags = bit(SkillTag::Mobility);
+        return mod;
+    };
+    r.push_back(Rule{re(R"(^([+-]?[\d.]+)% cooldown recovery speed for mobility skills$)"),
+                     [mobility](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(mobility("CooldownRecoverySpeed", ModType::Increased, m[1].str()));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^([\d.]+)% of the bonuses for movement speed is also applied to the cooldown recovery speed of mobility skills$)"),
+                     [mobility](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(mobility("MovementSpeedMobilityRecoveryShare", ModType::Base, m[1].str()));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?(\d+) max mobility skill charges$)"), [mobility](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(mobility("MaxCharges", ModType::Base, m[1].str()));
+                         return true;
+                     }});
+    // Dual Kismet: Star-Chasing Arrow. ASSUMED: while the enemy is Distant (Config), an Attack Horizontal Projectile hits it.
+    r.push_back(Rule{re(R"(^([+-]?[\d.]+)% additional attack speed for mobility skills if attack horizontal projectiles have dealt damage to distant enemies recently$)"),
+                     [mobility](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(mobility("AttackSpeed", ModType::Additional, m[1].str()));
+                         out.back().conditions.push_back({"distant"});
+                         return true;
+                     }});
+    // Source Code: Power Surge: yours and, as allies, your Minions'.
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% additional lightning damage to you and allies if minions summoned by this skill have recently moved more than ([\d.]+) ?m$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (TagMask tags : {TagMask{0}, bit(SkillTag::Minion)}) {
+                             Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                             mod.damageTypes = bit(DamageType::Lightning);
+                             mod.requiredTags = tags;
+                             mod.conditions.push_back({"minions moved recently"});
+                             out.push_back(std::move(mod));
+                         }
+                         return true;
+                     }});
+    // The Vorax Rod graft (SkillDps.cpp curseChoice).
+    r.push_back(Rule{re(R"(^minions can cast (\d+) additional curses?(?:\(s\))?$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MinionMaxCurses", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Grandmaster's Hands and the support that gives Focus Pts for defeats (SkillDps.cpp's Focus strikes; group: the interval).
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% additional damage for the next focus skill triggered for each enemy defeated\. stacks up to (\d+) times?(?:\(s\))?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                         mod.requiredTags = bit(SkillTag::Focus);
+                         mod.per = PerStat{.var = "enemies defeated a focus strike", .maxSteps = std::stod(m[2].str()), .exact = true};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^(?:the supported skill )?gains ([\d.]+) focus pts (?:for each enemy defeated|upon defeating an enemy)(?:\. interval: ?([\d.]+) ?s)?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("FocusPtsOnDefeat", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+}
+
+// Movement Speed and Skill Area lines with a condition of their own: builds turn both into damage and Attack Speed.
+static void addMovementRules(std::vector<Rule>& r) {
+    const auto speed = [&r](const char* pattern, Condition when = {}) {
+        r.push_back(Rule{re(pattern), [when](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             Mod mod = make("MovementSpeed", ModType::Increased, std::stod(m[1].str()));
+                             if (!when.flag.empty() || !when.var.empty()) mod.conditions.push_back(when);
+                             out.push_back(std::move(mod));
+                             return true;
+                         }});
+    };
+    speed(R"(^\+?([\d.]+)% movement speed for nearby allies and you$)");   // Mind Infusion
+    speed(R"(^\+?([\d.]+)% movement speed when there are no enemies nearby$)", {kNotNearby});
+    speed(R"(^\+?([\d.]+)% movement speed when at least 2 enemies are nearby$)", {"", false, "enemies nearby", 2.0});
+    speed(R"(^\+?([\d.]+)% movement speed when a spirit magus is nearby$)", {"spirit magus nearby"});
+    speed(R"(^\+?([\d.]+)% movement speed if you haven't been hit recently$)", {"been hit recently", true});
+    // A Terra Skill in an active slot is cast often enough, and you stand on it (owner, 2026-12-26; Config "standing on a terra").
+    speed(R"(^\+?([\d.]+)% movement speed for [\d.]+ ?s when a terra skill is cast$)", {"used terra skill recently"});
+    speed(R"(^\+?([\d.]+)% movement speed when standing on a terra skill(?:\. the effect lasts [\d.]+ ?s)?\.?$)", {"standing on a terra"});
+    r.push_back(Rule{re(R"(^movement speed is fixed to ([\d.]+)% of the base value$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MovementSpeed", ModType::Override, std::stod(m[1].str())));   // ModDB::fixedMovement
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% skill area when standing on a terra skill(?:\. lasts for [\d.]+ ?s)?\.?$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("SkillArea", ModType::Increased, std::stod(m[1].str()));
+                         mod.conditions.push_back({"standing on a terra"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% skill area when there are no elites within [\d.]+ ?m nearby$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("SkillArea", ModType::Increased, std::stod(m[1].str()));
+                         mod.conditions.push_back({"not fighting an elite"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% skill area for projectile skills(?: if (focus|agility|tenacity) blessing was consumed recently)?$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("SkillArea", ModType::Increased, std::stod(m[1].str()));
+                         mod.requiredTags = bit(SkillTag::Projectile);
+                         if (m[2].matched) mod.conditions.push_back({m[2].str() + " blessing consumed recently"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^for every origin of spirit magus that affects you, \+?([\d.]+)% movement speed$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MovementSpeedPerOrigin", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Context.cpp movementFrom. "When defeating Wilted enemies recently": ASSUMED each enemy defeated is Wilted.
+    const auto event = [&r](const char* pattern, const std::string& name, const std::string& seconds) {
+        r.push_back(Rule{re(pattern), [name, seconds](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             Mod mod = make("MovementSpeedOnEvent", ModType::Base, std::stod(m[1].str()));
+                             mod.group = name + "|" + (seconds.empty() ? m[2].str() : seconds) + (name == "demolisher" ? "|falls" : "");
+                             out.push_back(std::move(mod));
+                             return true;
+                         }});
+    };
+    event(R"(^\+?([\d.]+)% movement speed for ([\d.]+) ?s on defeat$)", "defeat", "");
+    event(R"(^\+?([\d.]+)% movement speed when defeating wilted enemies recently$)", "defeat", "4");
+    event(R"(^\+?([\d.]+)% movement speed for ([\d.]+) ?s when blur is lost$)", "blur", "");
+    event(R"(^gains \+?([\d.]+)% movement speed when consuming demolisher charge\. (?:the|this) effect gradually falls off to 0 within ([\d.]+) ?s\.?$)", "demolisher", "");
+    // One buff at a time, in equal turns; both are increased bonuses, so their average is exact for what reads them in proportion.
+    r.push_back(Rule{re(R"(^every [\d.]+ ?s, gain following effects in turn: \+?([\d.]+)% skill area, \+?([\d.]+)% movement speed$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("SkillArea", ModType::Increased, std::stod(m[1].str()) / 2.0));
+                         out.push_back(make("MovementSpeed", ModType::Increased, std::stod(m[2].str()) / 2.0));
+                         return true;
+                     }});
+}
+
 static void addPassedOverRules(std::vector<Rule>& r) {
     // The core talent on the Arcanist panel and its slate: each Focus Blessing stack adds that share of Max Mana as Physical
     // Damage in place of its +5% additional damage (Blessings.cpp blessingEffects).
@@ -2364,6 +2494,8 @@ void addMinionLineRules(std::vector<Rule>& r) {
     addMinionGapRules(r);
     addFortifyAndMinionBlessingRules(r);
     addPassedOverRules(r);
+    addMobilityAndDefeatRules(r);
+    addMovementRules(r);
     addFollowerDebuffRules(r);
     addCoverageRules12(r);
     addCoverageRules11(r);

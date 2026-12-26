@@ -6,8 +6,8 @@
 namespace tob::calc {
 
 // Icemirror's Mirrored Shade (owner, 2026-12-07): a stack every N s while standing on a Terra Skill, 3 at most by default
-// plus "+N to Max Mirrored Shade Stacks". The dummy run stands on the main skill's Terra, so a Terra main skill holds the
-// most; Config "mirrored shade stacks" sets the count, and a Cold Start builds them up. Its lines read "while having
+// plus "+N to Max Mirrored Shade Stacks". You stand on a Terra while the build uses a Terra Skill, unless Config "standing on a
+// terra" says otherwise (owner, 2026-12-26), and then hold the most; Config "mirrored shade stacks" sets the count, and a Cold Start builds them up. Its lines read "while having
 // Mirrored Shade" and "when Mirrored Shade reaches max stacks".
 // ASSUMED: standing on the Terra the whole fight (the Terra is up whenever the skill is recast before it ends).
 void CalcContext::mirroredShade() {
@@ -17,7 +17,7 @@ void CalcContext::mirroredShade() {
         if (m.stat == "MirroredShadeInterval") interval = interval > 0.0 ? std::min(interval, m.value) : m.value;
     if (interval <= 0.0) return;
     const double most = 3.0 + base("MaxMirroredShadeStacks");
-    const bool onTerra = (s.tags & bit(SkillTag::Terra)) != 0;
+    const bool onTerra = cfg.flag("standing on a terra");
     const double held = std::clamp(cfg.varOr("mirrored shade stacks", onTerra ? most : 0.0), 0.0, most);
     cfg.vars["mirrored shade stacks"] = held;
     cfg.flags.try_emplace("having mirrored shade", held >= 1.0);

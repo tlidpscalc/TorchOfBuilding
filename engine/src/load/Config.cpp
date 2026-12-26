@@ -83,6 +83,7 @@ void LoadContext::situationFlags() {
     }
     // A build with a source of a Barrier has it up (owner, 2026-12-25), for damage lines "while Barrier is active" too. ASSUMED: also
     // with a New God devouring it every 4 s, and Guard's (every 5 uses, at most once 6 s) lasts until the next.
+    b.config.flags.try_emplace("been hit recently", b.config.varOr("seconds between enemy hits", 0.0) > 0.0);   // the dummy never hits you
     const bool defeats = b.config.varOr("enemies defeated per second", 0.0) > 0.0;
     if ((hasStat("BarrierSource") || (defeats && hasStat("BarrierOnDefeat"))) && !hasStat("BarrierAbsorbsNothing")) b.config.flags.try_emplace("barrier is active", true);
     if (hasStat("IceSpikeWaveDamage")) b.config.vars.try_emplace("frost impact waves hitting", 3.0);
@@ -138,6 +139,11 @@ void LoadContext::situationFlags() {
         return (m.per && m.per->var == "metres moved recently") ||
                std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "moved recently"; });
     });
+    // A Module's Power Surge: off, since Minions only walk into range of the dummy and then stay (owner, 2026-12-26). The Config turns it on.
+    if (std::ranges::any_of(b.mods.mods(), [](const Mod& m) {
+            return std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "minions moved recently"; });
+        }))
+        b.config.flags.try_emplace("minions moved recently", false);
     if (readsMoving) b.config.flags.try_emplace("moved recently", true);
 }
 
@@ -161,6 +167,16 @@ void LoadContext::recentlyLines() {
         for (const Mod& m : b.mods.mods())
             for (const Condition& k : m.conditions)
                 if (!k.flag.empty() && done.contains(k.flag)) b.config.flags.try_emplace(k.flag, true);
+    }
+    // "When standing on a Terra Skill", Mirrored Shade: yes while the build uses a Terra Skill (owner, 2026-12-26).
+    if (std::ranges::any_of(b.mods.mods(), [](const Mod& m) {
+            return m.stat == "MirroredShadeInterval" || std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "standing on a terra"; });
+        })) {
+        bool terra = (b.main.tags & bit(SkillTag::Terra)) != 0;
+        for (const auto& s : arr(skills, "active"))
+            if (const nlohmann::json* card = s.is_object() && s.value("enabled", true) ? data.skill(s.value("name", "")) : nullptr)
+                terra = terra || (cardTags(*card) & bit(SkillTag::Terra));
+        b.config.flags.try_emplace("standing on a terra", terra);
     }
     for (const auto& f : arr(cfg, "flags_off")) b.config.flags[f.get<std::string>()] = false;
     b.config.flags["moving while attacking"] = !b.config.flag("standing still while attacking");

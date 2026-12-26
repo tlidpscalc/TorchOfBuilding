@@ -288,6 +288,7 @@ void CalcContext::blur() {
         added.push_back(builtin("Damage", ModType::Additional, m.value * uptime, m.source));
     }
     db.add(added);
+    movementFrom("blur", cycle > 0.0 ? 1.0 / cycle : 0.0);
     if (rating > 0)
         r.breakdown.add("Buffs", std::format("Blur: {:.0f} Rating on average, {} every {:g} s", rating,
                                              refreshed ? "refreshed (lost and gained)" : "ends", cycle));

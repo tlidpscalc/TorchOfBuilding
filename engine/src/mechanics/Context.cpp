@@ -279,6 +279,45 @@ void CalcContext::countJumps() {
     if (!jumpsConfigured) cfg.vars["jumps"] = jumps;
 }
 
+// "+25% Movement Speed for 3 s on defeat", "Gains 70% Movement Speed when consuming Demolisher Charge ... falls off to 0 within 2 s":
+// on average, for something that happens `perSecond` times a second, evenly spread (group: event|seconds|falls).
+void CalcContext::movementFrom(std::string_view event, double perSecond) {
+    std::vector<Mod> added;   // db.add may move the mods the loop reads
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "MovementSpeedOnEvent" || !m.group.starts_with(event) || !db.applies(m, ctx) || perSecond <= 0.0) continue;
+        const std::string rest = m.group.substr(event.size() + 1);
+        const double seconds = std::stod(rest);
+        const double windows = seconds * perSecond;   // how many of its windows an event's gap holds
+        const double share = !rest.ends_with("falls") ? std::min(1.0, windows) : windows >= 1.0 ? 1.0 - 0.5 / windows : 0.5 * windows;
+        if (seconds > 0.0) added.push_back(builtin("MovementSpeed", ModType::Increased, m.value * share, m.source));
+    }
+    if (added.empty()) return;
+    db.add(added);
+    defenceMods.insert(defenceMods.end(), added.begin(), added.end());
+    laterDefences();
+    movementSpeed = ((1.0 + db.sum(ModType::Increased, {"MovementSpeed"}, ctx) / 100.0) * db.more({"MovementSpeed"}, ctx) - 1.0) * 100.0;
+}
+
+// Verdant Steps' 12% an Origin, defeats (Config), and the main skill's own Demolisher Charges at the first pass's rate. Blur's end: Buffs.cpp blur.
+void CalcContext::movementOnEvents() {
+    if (std::ranges::none_of(db.mods(), [](const Mod& m) { return m.stat == "MovementSpeedOnEvent" || m.stat == "MovementSpeedPerOrigin"; })) return;
+    const auto origins = std::ranges::count_if(cfg.flags, [](const auto& f) {
+        return f.second && f.first.starts_with("affected by origin of ") && f.first != "affected by origin of spirit magus";
+    });
+    std::vector<Mod> perOrigin;   // db.add may move the mods the loop reads
+    for (const Mod& m : db.mods())
+        if (m.stat == "MovementSpeedPerOrigin" && db.applies(m, ctx))
+            perOrigin.push_back(builtin("MovementSpeed", ModType::Increased, m.value * static_cast<double>(origins), m.source));
+    if (!perOrigin.empty()) {
+        db.add(perOrigin);
+        defenceMods.insert(defenceMods.end(), perOrigin.begin(), perOrigin.end());
+        laterDefences();
+    }
+    movementFrom("defeat", cfg.varOr("enemies defeated per second", 0.0));
+    if (const double interval = base("DemolisherInterval"), casts = cfg.varOr("casts per second", 0.0); interval > 0.0 && casts > 0.0)
+        movementFrom("demolisher", casts * demolisherShare(interval / demolisherSpeed(), 1.0 / casts, false, 0.0));
+}
+
 void CalcContext::movementAndStacks() {
     jumpsConfigured = cfg.var("jumps").has_value();
     countJumps();
@@ -306,6 +345,7 @@ void CalcContext::movementAndStacks() {
                        "Focus Speed"));
     }
     db.add(added);
+    movementOnEvents();
     // The sheet's Movement Speed bonus, increased and additional together (Interest, Cat Dive; owner, 2026-10-30).
     movementSpeed =
         ((1.0 + db.sum(ModType::Increased, {"MovementSpeed"}, ctx) / 100.0) * db.more({"MovementSpeed"}, ctx) - 1.0) * 100.0;
@@ -411,6 +451,7 @@ double CalcContext::skillCost() {
 }
 
 double CalcContext::skillCostPerCast() {
+    if (flagSet("NoManaCost")) return 0.0;   // Frozen Lotus. ASSUMED: a cost paid with Life stays
     return skillCost() * (1.0 - lifeCostShare());
 }
 

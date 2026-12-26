@@ -122,6 +122,7 @@ public:
     double effectScale(const Mod& mod, const EvalContext& ctx) const;
 
 private:
+    const Mod* fixedMovement(std::initializer_list<std::string_view> stats, const EvalContext& ctx) const;
     double perSteps(const Mod& mod, const EvalContext& ctx) const;
     // A "(multiplies)" line's factor: (1 + value) to the power of its steps (averaged over the spread when random).
     double multipliesFactor(const Mod& mod, const EvalContext& ctx) const;

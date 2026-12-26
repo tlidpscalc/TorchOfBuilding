@@ -1745,6 +1745,12 @@ TEST_CASE("Stacks gained on defeat are a Config number, 0 on the dummy (Eternity
     const double plain = calculateMainSkillDps(run({})).dps;
     const BuildState none = run({morale});
     CHECK(none.config.var("eternal morale stacks").value_or(-1.0) == 0.0);
+    // The Config tab lists each worn line's buff with its roll as the cap (owner, 2026-12-26).
+    CHECK(none.stackCaps == std::map<std::string, double>{{"eternal morale stacks", 300.0}});
+    CHECK(run({"+50% chance to gain 2 stack(s) of Eternal Reign upon defeating an Elite, up to 10 stacks",
+               "+50% chance to gain 1 stack(s) of Eternal Guard on defeat. Stacks up to 189 time(s)"}).stackCaps ==
+          std::map<std::string, double>{{"eternal guard stacks", 189.0}, {"eternal reign stacks", 10.0}});
+    CHECK(run({}).stackCaps.empty());
     CHECK(calculateMainSkillDps(none).dps == Approx(plain));
     CHECK(calculateMainSkillDps(run({morale}, 10.0)).dps ==
           Approx(calculateMainSkillDps(run({"+40% damage", "+10% Attack and Cast Speed", "+2% Skill Effect Duration"})).dps));
@@ -2644,4 +2650,26 @@ TEST_CASE("Witch of the Night grants Focus Blessing only at max Night Feather st
     REQUIRE(two.tangles == 2.0);
     REQUIRE(two.dps > 0.0);
     CHECK(run(true, {source, attach, grant}).dps == Approx(two.dps * 1.2));
+}
+
+TEST_CASE("Minions can cast 1 additional Curse(s): a second Curse from your Minions, not of yours") {
+    const auto run = [](std::initializer_list<const char*> lines, bool hex) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Bolt";
+        build["skills"]["active"] = {{{"name", "Test Bolt"}}};
+        if (hex) build["skills"]["active"].push_back({{"name", "Test Hex"}});
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}};
+        for (const char* l : lines) ring["lines"].push_back(l);
+        build["items"].push_back(ring);
+        build["config"]["flags"] = {"has minions"};
+        return calculateMainSkillDps(loadBuild(attackData(), build)).hitDps;
+    };
+    const double bolt = skillWith("Test Bolt", {}).hitDps;
+    const char* timid = "Triggers Lv. 20 Timid Curse when Minions deal damage to enemies. Cooldown: 0.2 s";
+    const char* own = "Triggers Lv. 20 Timid Curse upon dealing damage to enemies. Cooldown: 0.2 s";
+    const char* more = "Minions can cast 1 additional Curse(s)";
+    CHECK(run({timid}, true) == Approx(bolt * 1.39));
+    CHECK(run({timid, more}, true) == Approx(bolt * 1.39 * 1.20));
+    CHECK(run({own, more}, true) == Approx(bolt * 1.39));   // both yours: the extra place stays empty
+    CHECK(run({timid, more}, false) == Approx(bolt * 1.39));
 }

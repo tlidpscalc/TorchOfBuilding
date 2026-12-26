@@ -2353,6 +2353,46 @@
         <source>Summon Skills cast recently</source>
         <translation type="unfinished">Применений призыва недавно</translation>
     </message>
+    <message>
+        <source>Minions moved more than 10 m recently</source>
+        <translation type="unfinished">Миньоны недавно прошли более 10 м</translation>
+    </message>
+    <message>
+        <source>Been hit recently</source>
+        <translation type="unfinished">Недавно получили удар</translation>
+    </message>
+    <message>
+        <source>A Spirit Magus is Nearby</source>
+        <translation type="unfinished">Рядом есть маг духов</translation>
+    </message>
+    <message>
+        <source>Are you standing on a Terra?</source>
+        <translation type="unfinished">Вы стоите на терре?</translation>
+    </message>
+    <message>
+        <source>Eternal Morale stacks</source>
+        <translation type="unfinished">Слои Вечной отваги</translation>
+    </message>
+    <message>
+        <source>Eternal Nightmare stacks</source>
+        <translation type="unfinished">Слои Вечного кошмара</translation>
+    </message>
+    <message>
+        <source>Eternal Shadow stacks</source>
+        <translation type="unfinished">Слои Вечного силуэта</translation>
+    </message>
+    <message>
+        <source>Eternal Guard stacks</source>
+        <translation type="unfinished">Слои Вечной охраны</translation>
+    </message>
+    <message>
+        <source>Eternal Reign stacks</source>
+        <translation type="unfinished">Слои Вечного господства</translation>
+    </message>
+    <message>
+        <source>Up to %1</source>
+        <translation type="unfinished">Не более %1</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>

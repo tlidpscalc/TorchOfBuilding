@@ -10,10 +10,19 @@ Build Snapshots
   build waits as you left it. From there you can copy it to a new loadout, save it as a build file of its own or compare it.
 - "Compare build snapshots" shows only what changed between two of them, in pictures: gear, memories, skills, talents, slates,
   Pactspirits and Config. Point at a change for both cards, with the affixes they share greyed out.
+- "Share as link" has a box, "With its snapshots". Untick it to share only the build as it is now: older snapshots keep the
+  notes and dummy runs they had then.
 - Older versions of the app open such a code as the build alone.
 
+Sheet: Area tab
+- The dummy is drawn at the Config tab's distance, and a skill with several parts has a small map for each.
+- New areas: Groundshaker, Whirlwind, Ring of Ice, Thunder Slash, Moon Strike, Hammer of Ash, Flame Slash, Focused Slash, Icy Blade.
+- Flame Slash's flames and Hammer of Ash's explosions are drawn where they land: green hits the dummy, red misses. The DPS
+  now counts the same hits, so your distance matters: close up, only one of Hammer of Ash's explosions lands.
+
 Crashes
-- "Max stacks of each Blessing" (Divine Grace): the app could crash while it worked such a build out, most likely during "Find upgrades".
+- "Max stacks of each Blessing" (Divine Grace): the app could crash while it worked such a build out, most likely during
+  "Find upgrades".
 
 Moto: Charge Calling
 - Quantum Convergence's damage for Life lost no longer counts for troops that explode: each one is new, at full Life. So far
@@ -21,10 +30,18 @@ Moto: Charge Calling
   suggested them.
 
 Rehan: Anger
-- Burst's cooldown now runs on whole frames (1/30 s), rounded up: it triggers itself from 15 Bursts a second, stays there as you add
-  more, then doubles at 30, the most there is. The Sheet shows the frames and the next breakpoint.
+- Burst's cooldown now runs on whole frames (1/30 s), rounded up: it triggers itself from 15 Bursts a second, stays there as
+  you add more, then doubles at 30, the most there is. The Sheet shows the frames and the next breakpoint.
+
+Supports
+- Every line of the Noble and Magnificent supports is now read. New: Thundercloud: Heavy Cloud, Ring of Blades: Strength in
+  Numbers, Groundshaker: Cripple, Howling Gale: Headwind, Corrosive Shot: Degeneration, Flame Jet: Scorched Earth, Flame
+  Focus: Flint, Summon Spider Tank: Spider Egg, Summon Grim Phantom: Flicker and Whirlwind: Endless Wind.
 
 Skills
+- Ring of Blades: Skill Area slows the blades' turns and Projectile Speed quickens them.
+- Whirlwind: a Steep Strike replaces that round's Sweep Slash, so builds with it read lower.
+- Grim Phantoms with Charge Calling come by themselves about once a second. Fuel War with War brings no more of them.
 - Frost Spike: Offshoot's +20 Max Frostbite Rating now counts for all your skills, not only the one it supports: a second Frost
   Spike on Activation Medium: Motionless raises your main skill too. Two Offshoots still give it once.
 

@@ -12,9 +12,6 @@ Sheet
 - Damage over time skills (Path of Flames, Wilting Beam, ...): Damage Bonus now counts Damage Over Time bonuses too, as in
   game. Point at the row for each source. DPS is unchanged.
 
-Help menu
-- Help -> Support TorchOfBuilding opens the Ko-fi page, if you would like to leave a tip. Every feature stays free.
-
 0.15.1-alpha
 ------------
 Skills tab

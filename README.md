@@ -8,9 +8,6 @@ Join the TorchOfBuilding Discord at https://discord.gg/t8htdDwbqK to discuss abo
   <a href="https://tob-feedback.torchofbuilding.workers.dev/download/windows"><img alt="Download Windows" src="docs/buttons/download_windows.svg" height="64" /></a>
   <a href="https://tob-feedback.torchofbuilding.workers.dev/download/linux"><img alt="Download Linux" src="docs/buttons/download_linux.svg" height="64" /></a>
 </p>
-<p align="center">
-  <a href="https://ko-fi.com/torchofbuilding"><img alt="Support on Ko-fi" src="docs/buttons/support_kofi.svg" height="48" /></a>
-</p>
 
 <p float="middle">
   <img alt="Summary tab: a whole build at a glance, with its DPS and defences" src="docs/screenshots/summary.png" width="98%" />

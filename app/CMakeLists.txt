@@ -268,9 +268,6 @@ target_compile_definitions(tob_app_main PRIVATE TOB_BUILDLINK_URL="${TOB_BUILDLI
 # The community Discord's invite link (docs/discord-setup.md): Help -> Join the Discord. Empty hides it.
 set(TOB_DISCORD_URL "https://discord.gg/t8htdDwbqK" CACHE STRING "Invite link of the TorchOfBuilding Discord server")
 target_compile_definitions(tob_app_main PRIVATE TOB_DISCORD_URL="${TOB_DISCORD_URL}")
-# The Ko-fi page for tips: Help -> Support TorchOfBuilding. Empty hides it.
-set(TOB_SUPPORT_URL "https://ko-fi.com/torchofbuilding" CACHE STRING "Address of the page that takes tips")
-target_compile_definitions(tob_app_main PRIVATE TOB_SUPPORT_URL="${TOB_SUPPORT_URL}")
 
 qt_add_executable(TorchOfBuilding)
 target_link_libraries(TorchOfBuilding PRIVATE tob_app_main)

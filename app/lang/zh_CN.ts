@@ -11291,14 +11291,6 @@ Recover them?</source>
         <translation type="unfinished">提问、讨论构筑、报告错误以及获取新版本</translation>
     </message>
     <message>
-        <source>Support TorchOfBuilding...</source>
-        <translation type="unfinished">支持 TorchOfBuilding...</translation>
-    </message>
-    <message>
-        <source>Leave a tip on Ko-fi. Every feature stays free.</source>
-        <translation type="unfinished">在 Ko-fi 上打赏。所有功能始终免费。</translation>
-    </message>
-    <message>
         <source>Report a bug...</source>
         <translation type="unfinished">报告错误...</translation>
     </message>

@@ -7,6 +7,7 @@
 #include "LoadoutBar.h"
 #include "NameIds.h"
 #include "PactEditor.h"
+#include "Preferences.h"
 #include "ShareCode.h"
 #include "ShareIds.h"
 #include "SlateEditor.h"
@@ -22,6 +23,7 @@
 
 #include <cmath>
 #include <chrono>
+#include <clocale>
 #include <cstdio>
 #include <fstream>
 #include <functional>
@@ -427,7 +429,25 @@ void checkRenamed(const Selftest& self) {
 
 } // namespace
 
+// As Qt leaves it on a Linux computer set to a language with decimal commas (a player's report, 2027-01-01: a line's 1.1%
+// and 1.4% gave the same DPS).
+static void checkDecimalPoints(const Selftest& self) {
+    const nlohmann::json build = readJson(self.dataDir / "builds" / "Mia_Sage_2.json");
+    const double right = tob::buildDps(self.game, build);
+    if (!std::setlocale(LC_ALL, "de-DE") && !std::setlocale(LC_ALL, "de_DE.UTF-8")) {
+        std::printf("    no language with decimal commas here: not checked\n");
+        return;
+    }
+    const bool comma = std::stod("1.4") == 1.0;
+    prefs::readDecimalPoints();
+    const bool point = std::stod("1.4") == 1.4;
+    const double read = tob::buildDps(self.game, build);
+    std::setlocale(LC_ALL, "C");
+    check(comma && point && read == right, "numbers are read with a decimal point in a language that writes a comma");
+}
+
 void selftestBuilds(const Selftest& self) {
+    checkDecimalPoints(self);
     checkRenamed(self);
     checkShareCodes(self);
     checkEveryTab(self);

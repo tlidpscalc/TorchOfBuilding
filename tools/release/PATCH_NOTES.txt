@@ -1,6 +1,13 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.14.7-alpha
+------------
+Linux
+- On a computer set to a language that writes decimals with a comma (German, French, Polish, Russian and others), the app
+  dropped everything after the decimal point: 1.4% counted as 1%, so DPS and defences were wrong and two rolls of an affix
+  could read the same. A build imported from the game log on such a computer should be imported again.
+
 0.14.6-alpha
 ------------
 Broken Sun Ring

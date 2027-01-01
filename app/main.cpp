@@ -40,6 +40,7 @@ int main(int argc, char* argv[]) {
 #endif
     prefs::applyScale();
     QApplication app(argc, argv);
+    prefs::readDecimalPoints();
     prefs::fitWindowsToScreen();
     capturecopies::apply();
     lang::start();

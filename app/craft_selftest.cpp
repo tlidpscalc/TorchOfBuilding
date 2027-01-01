@@ -3,6 +3,7 @@
 // them all, "--but <area> ..." all but those. Exits non-zero on a failed check (2: no such area). This file has main()
 // and what the areas share.
 #include "craft_selftest.h"
+#include "Preferences.h"
 
 #include "FollowerEditor.h"
 #include "GameImages.h"
@@ -187,6 +188,7 @@ void reportToStderr() {
 int main(int argc, char* argv[]) {
     reportToStderr();
     QApplication app(argc, argv);
+    prefs::readDecimalPoints();
     const std::filesystem::path dataDir = argc > 1 ? argv[1] : "data";
     const std::filesystem::path json = dataDir / "json";
     const bool resolve = argc > 3 && std::string(argv[2]) == "--resolve";

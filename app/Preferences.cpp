@@ -10,6 +10,7 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <clocale>
 #include <iterator>
 
 namespace prefs {
@@ -60,6 +61,8 @@ int scale() {
 }
 void setScale(int percent) { QSettings().setValue(kKeys[0], percent); }
 int runningScale() { return g_runningScale; }
+
+void readDecimalPoints() { std::setlocale(LC_NUMERIC, "C"); }
 
 void applyScale() {
     g_runningScale = scale();

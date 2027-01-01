@@ -18,6 +18,9 @@ int scale();
 void setScale(int percent);
 int runningScale();
 void applyScale();
+// Numbers in game text are read with a decimal point whatever the computer's language (after QApplication exists: on Linux it
+// takes the language's own rules, and std::stod then read "1.4" as 1 where the decimal sign is a comma).
+void readDecimalPoints();
 // With a bigger interface, windows opening larger than the screen are cut to it (after QApplication exists).
 void fitWindowsToScreen();
 

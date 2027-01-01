@@ -9,6 +9,8 @@ Skills tab
 - Skills your weapon cannot use and passives that are not enabled are greyed out too, with the game's mark. Point at one to
   see why. A skill your weapon cannot use is not cast by hand any more (its Hand Cast box is off and greyed out): it has
   0 DPS unless an Activation Medium or another trigger casts it.
+- A saved build that has such a support, or a skill its weapon cannot use, can read lower than before. With no weapon worn,
+  no skill is greyed out for its weapon.
 - Supports go in any slot, not one by one from the first: Whirling Blade can go in slot 5 on its own, and Wind Projectiles
   after it. The Energy warnings are as before: a slot costs everything up to it.
 - Bigger hexagons on the left, and plain skill names beside them in place of the wide buttons.

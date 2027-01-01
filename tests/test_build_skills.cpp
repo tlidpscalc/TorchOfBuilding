@@ -2065,8 +2065,8 @@ TEST_CASE("Activation Medium: Instruction adds the Instructions of its interval,
     for (auto& s : build["skills"]["active"])
         if (s.is_object() && s.value("name", "") == "Homing Frost Bolt") s["supports"][0] = {{"name", "Activation Medium: Instruction"}, {"tier", "1"}};   // tlidb's T0 has no trigger line
     build["skills"]["active"].push_back({{"name", "Thunder Spike"}, {"supports", {{{"name", "Activation Medium: Critical Strike"}}}}});
-    for (auto& item : build["items"])   // a weapon Thunder Spike can be used with: this Medium leaves the casting to you
-        if (item.value("slot", "") == "Main Hand") item["type"] = "Dagger";
+    for (auto& item : build["items"])   // weapons Thunder Spike can be used with: this Medium leaves the casting to you
+        if (item.value("slot", "").ends_with(" Hand")) item["type"] = "Dagger";
     const BuildState b = loadBuild(gameData(), build);
     const auto line = std::ranges::find_if(b.lines, [](const LineReport& l) { return l.source.starts_with("Activation Medium: Instruction ("); });
     REQUIRE(line != b.lines.end());

@@ -278,7 +278,13 @@ TEST_CASE("Which weapons a skill works with") {
     CHECK(fits("Hammer of Ash", {"One-Handed Hammer"}) == true);
     CHECK(fits("Spiral Strike", {"Claw", "STR Shield"}) == true);
     CHECK(fits("Spiral Strike", {"Two-Handed Sword"}) == false);
-    CHECK(fits("Thunder Spike", {"One-Handed Axe", "One-Handed Sword"}) == true);   // one right weapon is enough (ASSUMED)
+    // Of two weapons both must be right, in either hand (owner, 2027-01-01).
+    CHECK(fits("Thunder Spike", {"Wand", "One-Handed Sword"}) == false);
+    CHECK(fits("Thunder Spike", {"One-Handed Sword", "Wand"}) == false);
+    CHECK(fits("Thunder Spike", {"One-Handed Axe", "One-Handed Sword"}) == false);
+    CHECK(fits("Thunder Spike", {"Claw", "One-Handed Sword"}) == true);
+    CHECK(fits("Gale Slash", {"One-Handed Axe", "One-Handed Sword"}) == true);
+    CHECK(fits("Double Thrusts", {"Dagger", "Wand"}) == false);
     CHECK(fits("Double Thrusts", {"Dagger", "One-Handed Sword"}) == true);
     CHECK(fits("Double Thrusts", {"Dagger", "DEX Shield"}) == false);
     CHECK(fits("Ice Shot", {"Musket"}) == true);

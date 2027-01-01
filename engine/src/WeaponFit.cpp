@@ -44,9 +44,9 @@ const std::map<std::string, std::vector<std::string>>& weaponWords() {
 
 }   // namespace
 
-// With no weapon, or one of no known type, a skill is not judged: a build is often planned skills first. ASSUMED: with two
-// weapons one of the right type is enough (the owner's Gale Slash builds cast Thunder Spike with an axe and a sword), unless
-// the card asks for Dual Wielding, when both must be.
+// With no weapon, or one of no known type, a skill is not judged: a build is often planned skills first. With two
+// weapons both must be of a right type (owner, 2027-01-01: no Thunder Spike by hand with a wand and a sword); a card that asks
+// for Dual Wielding also needs the second one.
 std::optional<bool> weaponFits(const nlohmann::json& skillCard, const std::vector<std::string>& held) {
     std::string text = skillCard.is_object() ? skillCard.value("restriction", "") : std::string();
     if (text.empty()) return true;
@@ -77,9 +77,8 @@ std::optional<bool> weaponFits(const nlohmann::json& skillCard, const std::vecto
         else allowed.insert(allowed.end(), types->second.begin(), types->second.end());
         start = end + 1;
     }
-    const auto right = std::ranges::count_if(weapons, [&](const std::string& w) { return std::ranges::find(allowed, w) != allowed.end(); });
-    if (dual ? right >= 2 : right >= 1) return true;
     if (dual && weapons.size() < 2) return false;
+    if (std::ranges::all_of(weapons, [&](const std::string& w) { return std::ranges::find(allowed, w) != allowed.end(); })) return true;
     return known ? std::optional<bool>(false) : std::nullopt;
 }
 

@@ -43,6 +43,7 @@ add_library(tob_engine_objects OBJECT
     src/NetherrealmMobs.cpp
     src/VoidChart.cpp
     src/Loadouts.cpp
+    src/Versions.cpp
     src/EmptyEntries.cpp
     src/Pactspirits.cpp
     src/SkillCopies.cpp

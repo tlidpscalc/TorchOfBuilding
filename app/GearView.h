@@ -11,6 +11,7 @@
 #include <set>
 #include <vector>
 
+class QLabel;
 class QPushButton;
 class QPainter;
 class QRectF;
@@ -18,6 +19,13 @@ class TileGrid;
 
 // The Gear tab's game-style pieces: item tiles (the worn slots and the inventory grid) and the item card shown on
 // hover, laid out as the game's (owner's screenshots, 2026-10-31).
+
+// What a card says over its name when it is one side of a comparison (the version history): "Removed", "Before", ...
+struct CardBanner {
+    QString text;   // empty: none
+    QColor colour;
+};
+QLabel* cardBanner(const CardBanner& banner);
 
 // What an item's card shows.
 struct ItemCard {
@@ -51,6 +59,7 @@ struct ItemCard {
     QString wornIn;       // "M", "O", "L", "R" or the slot name, when worn
     QStringList notes;    // rich text under the card (DPS changes)
     QPixmap picture;
+    CardBanner banner = {};    // over everything else
     bool translated = false;   // made by inLanguage: the popup's own words are translated too
 };
 

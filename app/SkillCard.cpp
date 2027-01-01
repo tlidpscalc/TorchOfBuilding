@@ -209,7 +209,7 @@ QStringList SkillCard::linesAt(const nlohmann::json& card, int level) {
 }
 
 void SkillCard::fill(const nlohmann::json* card, const QString& name, int level, const QString& note, const Roll* roll,
-                     bool translated) {
+                     bool translated, const CardBanner& banner) {
     const auto word = [translated](const char* english) {
         return translated ? QCoreApplication::translate("SkillCard", english) : QString(english);
     };
@@ -235,6 +235,7 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
     const theme::Tokens& t = theme::current();
     setStyleSheet(theme::cardFrame("#skillCard", accent));
 
+    if (!banner.text.isEmpty()) layout_->addWidget(cardBanner(banner));
     // Head: icon, name, kind and level.
     auto* head = new QHBoxLayout;
     head->setSpacing(10);
@@ -347,7 +348,7 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
 }
 
 void SkillCard::showFor(const nlohmann::json* card, const QString& name, int level, const QString& note, const QRect& anchor,
-                        const Roll* roll, QScreen* screen, bool translated) {
+                        const Roll* roll, QScreen* screen, bool translated, const CardBanner& banner) {
     translated = translated && !lang::english();
     if (name.isEmpty()) {
         hideCard();
@@ -355,7 +356,7 @@ void SkillCard::showFor(const nlohmann::json* card, const QString& name, int lev
     }
     SkillCard* c = instance();
     c->hideTimer_.stop();
-    QStringList key = {name, QString::number(level), note, translated ? "translated" : ""};
+    QStringList key = {name, QString::number(level), note, translated ? "translated" : "", banner.text};
     if (roll) {
         key << QString::number(roll->stars) << roll->fixed;
         for (const auto& [line, tier] : roll->rolled) key << line + "|" + QString::number(tier);
@@ -376,7 +377,7 @@ void SkillCard::showFor(const nlohmann::json* card, const QString& name, int lev
     const bool first = !c->isVisible();
     if (first) c->setWindowOpacity(0.0);   // a new window shows black until painted
     c->setUpdatesEnabled(false);
-    c->fill(card, name, level, note, roll, translated);
+    c->fill(card, name, level, note, roll, translated, banner);
     c->shown_ = shown;
     for (QWidget* child : c->findChildren<QWidget*>()) child->setVisible(true);
     c->layout_->invalidate();

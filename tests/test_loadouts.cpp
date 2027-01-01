@@ -257,3 +257,51 @@ TEST_CASE("Loadouts: each loadout's DPS is its own build's") {
     CHECK(buildDps(gameData(), loadoutBuild(copy, 0)) == Catch::Approx(dps).epsilon(1e-12));
     CHECK(buildDps(gameData(), copy) == Catch::Approx(dps).epsilon(1e-12));
 }
+
+TEST_CASE("Loadouts: a version's loadout copied into the build") {
+    const json own = buildFile("Mia_Sage_2.json");
+    const auto sizes = [](const json& b) {
+        std::vector<std::size_t> n;
+        for (const char* key : {"inventory", "slates", "prism_inventory", "inverse_inventory"}) n.push_back(b.contains(key) ? b[key].size() : 0);
+        return n;
+    };
+    const double dps = buildDps(gameData(), own);
+
+    // The same build: everything it wears is here already.
+    json b = addLoadoutFrom(own, own, "Day 1");
+    CHECK(loadoutNames(b) == std::vector<std::string>{"Default", "Day 1"});
+    CHECK(activeLoadout(b) == 1);
+    CHECK(b["inventory"].size() == own["inventory"].size());
+    CHECK(b["slates"].size() == own["slates"].size());
+    CHECK(b["equipped"] == own["equipped"]);
+    CHECK(buildDps(gameData(), loadoutBuild(b, 1)) == Catch::Approx(dps));
+
+    // An item, a slate and a prism that were different then: each is added, and the build's own stay as they are.
+    json then = own;
+    const long long worn = then["equipped"]["Main Hand"].get<long long>();
+    for (auto& item : then["inventory"])
+        if (item["id"] == worn) item["lines"].push_back("+50% additional damage");
+    for (auto& item : then["items"])
+        if (item["slot"] == "Main Hand") item["lines"].push_back("+50% additional damage");
+    for (auto& slate : then["slates"])
+        if (slate.contains("cell") && slate.value("kind", "") == "god") {
+            slate["lines"].push_back("+40% additional damage");
+            break;
+        }
+    for (auto& page : then["talents"])
+        if (page.contains("prism")) page["prism"]["lines"].push_back("+30% additional damage");
+    const double was = buildDps(gameData(), then);
+    REQUIRE(was > dps * 1.1);
+    b = addLoadoutFrom(own, then, "Day 1");
+    CHECK(b["inventory"].size() == own["inventory"].size() + 1);
+    CHECK(b["slates"].size() == own["slates"].size() + 1);
+    CHECK(buildDps(gameData(), loadoutBuild(b, 1)) == Catch::Approx(was));
+    CHECK(buildDps(gameData(), loadoutBuild(b, 0)) == Catch::Approx(dps));
+    for (std::size_t i = 0; i < own["inventory"].size(); ++i) CHECK(b["inventory"][i] == own["inventory"][i]);
+
+    // Copied a second time: nothing new to add, and the name is made its own.
+    const json twice = addLoadoutFrom(b, then, "Day 1");
+    CHECK(sizes(twice) == sizes(b));
+    CHECK(loadoutNames(twice).back() == "Day 1 (2)");
+    CHECK(buildDps(gameData(), loadoutBuild(twice, 2)) == Catch::Approx(was));
+}

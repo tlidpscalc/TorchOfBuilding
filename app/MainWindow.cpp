@@ -26,11 +26,13 @@
 #include "NetherrealmPage.h"
 #include "UpgradesPage.h"
 #include "LoadoutBar.h"
+#include "VersionsDialog.h"
 #include "NotesPage.h"
 #include "DefenceGlance.h"
 #include "tob/Build.h"
 #include "tob/EmptyEntries.h"
 #include "tob/SkillDps.h"
+#include "tob/Versions.h"
 #include "Feedback.h"
 #include "BuildLinks.h"
 #include "GameLog.h"
@@ -806,7 +808,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_
     connect(save, &QAction::triggered, this, &MainWindow::saveBuild);
     connect(saveAs, &QAction::triggered, this, &MainWindow::saveBuildAs);
     connect(reload, &QAction::triggered, this, [this] {
-        if (!buildPath_.isEmpty() && confirmDiscard()) loadBuildPath(buildPath_);
+        if (!currentPath().isEmpty() && confirmDiscard()) loadBuildPath(buildPath_);
     });
     // Undo / Redo of build edits. A text box being typed in keeps Ctrl+Z for its own text (UndoKeyFilter).
     qApp->installEventFilter(new UndoKeyFilter(this));
@@ -824,25 +826,18 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_
     // paste in a chat).
     QMenu* share = dropDown(tr("Import / Share"));
     share->setToolTipsVisible(true);
-    QAction* gameImport = share->addAction(tr("Import from game..."));
+    QAction* gameImport = gameImport_ = share->addAction(tr("Import from game..."));
     gameImport->setObjectName("gameImport");
     QAction* importCode = share->addAction(tr("Import share code or link..."));
     importCode->setObjectName("importCode");
     importCode->setToolTip(tr("Open a build from a share code or a TLI Companion build link"));
     share->addSeparator();
-    QAction* copyCode = share->addAction(tr("Copy share code"));
-    copyCode->setToolTip(tr("Copy this build as a share code (paste it in a chat; Import share code reads it back)"));
+    addShareCodes(share);   // Copy share code (MainWindowVersions.cpp)
     QAction* shareLink = share->addAction(tr("Share as link..."));
     shareLink->setObjectName("shareLink");
     shareLink->setToolTip(tr("Upload this build to TLI Companion and get a short link to post (asks first)"));
     shareLink->setVisible(buildlinks::enabled());
-    connect(shareLink, &QAction::triggered, this, [this] { if (loaded_) buildlinks::shareDialog(this, sharedBuild(data_, craftData_, dataDir_, names().withIds(build_)), buildPath_); });
-    connect(copyCode, &QAction::triggered, this, [this] {
-        if (!loaded_) return;
-        const QString code = sharecode::encode(sharedBuild(data_, craftData_, dataDir_, names().withIds(build_)));   // with its DPS and ids now
-        QGuiApplication::clipboard()->setText(code);
-        statusBar()->showMessage(tr("Share code copied (%1 characters)").arg(code.size()), 5000);
-    });
+    connect(shareLink, &QAction::triggered, this, [this] { if (loaded_) buildlinks::shareDialog(this, sharedNow(), versions_, buildPath_); });
     connect(importCode, &QAction::triggered, this, [this] {
         if (!confirmDiscard()) return;
         const auto build = buildlinks::importDialog(this);   // a code, or a link fetched first
@@ -868,6 +863,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_
                     tabs->setTabIcon(i, importCheckIcon());
                 }
     });
+    addVersionsMenu(dropDown(tr("Build Snapshot")));   // MainWindowVersions.cpp
     QAction* settings = toolbar->addAction(tr("Settings"));
     settings->setObjectName("openSettings");
     connect(settings, &QAction::triggered, this, &MainWindow::openSettings);
@@ -1084,6 +1080,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_
         if (SkillsEditor::applyGrantedMain(build_, data_.skills)) skillsEditor_->setBuild(&build_);
         buildEdited();
     });
+    guardSnapshots();
     setUpGameItems();
     connect(talentEditor_, &TalentEditor::changed, this, [this] { buildEdited(); });
     connect(slateEditor_, &SlateEditor::changed, this, [this] { buildEdited(); });
@@ -1160,6 +1157,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
 }
 
 bool MainWindow::confirmDiscard() {
+    if (!leaveVersion()) return false;   // a version looked at: the build that waits is the one asked about
     if (!dirty_) return true;
     const auto answer = QMessageBox::question(this, tr("Unsaved changes"), tr("Save the changes to this build first?"),
                                               QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
@@ -1402,6 +1400,7 @@ void MainWindow::openGameImport() {
         QMessageBox::warning(this, title, tr("Could not load game data") + "\n\n" + dataError_);
         return;
     }
+    if (parked_) return sayReadOnly();
     QDialog dialog(this);
     dialog.setWindowTitle(title);
     auto* layout = new QVBoxLayout(&dialog);
@@ -1675,6 +1674,8 @@ void MainWindow::loadBuildPath(const QString& path) {
     addRecent(path);
 }
 
+nlohmann::json MainWindow::sharedNow() { return sharedBuild(data_, craftData_, dataDir_, names().withIds(build_)); }
+
 const nameids::Names& MainWindow::names() {
     if (!names_) {
         const shareids::IdIndex index(data_, craftData_.itemIds, ownerTable(dataDir_, "pactspirit_ids_owner.json").value("servants", nlohmann::json::object()), craftData_.fates);
@@ -1693,7 +1694,7 @@ void MainWindow::updateNames(nlohmann::json& build) {
 
 bool MainWindow::saveBuild() {
     if (buildPath_.isEmpty()) return saveBuildAs();
-    const QByteArray text = QByteArray::fromStdString(names().withIds(build_).dump(1) + '\n');
+    const QByteArray text = QByteArray::fromStdString(fileBuild().dump(1) + '\n');
     const bool backedUp = buildfiles::backUp(buildPath_, text, prefs::backups());
     if (QString why; !buildfiles::write(buildPath_, text, &why)) {
         QMessageBox::warning(this, tr("Save build"), tr("Could not write %1:\n%2\n\nThe file is as it was, and your changes are still open here.")
@@ -1702,6 +1703,7 @@ bool MainWindow::saveBuild() {
     }
     if (!backedUp) statusBar()->showMessage(tr("Saved, but the version before it could not be kept as a backup"), 15000);
     saved_ = build_;
+    savedVersions_ = versions_;
     setDirty(false);
     addRecent(buildPath_);
     shareCurrentBuild();   // only when the player opted in
@@ -1709,8 +1711,10 @@ bool MainWindow::saveBuild() {
 }
 
 void MainWindow::setBuild(nlohmann::json build, bool keepHistory) {
+    if (nlohmann::json own = tob::takeVersions(build); !keepHistory) savedVersions_ = versions_ = std::move(own);
     updateNames(build);
     fillNullEntries(build);   // another tool's empty slots: the tabs read every entry as an object
+    if (keepHistory && parked_ && !onlyLooksAt(build)) return sayReadOnly();
     if (keepHistory) commitEdit();   // an edit still waiting for the pause is its own step
     // A new or opened build: the last import's checks no longer apply.
     if (!keepHistory)
@@ -1731,6 +1735,7 @@ void MainWindow::setBuild(nlohmann::json build, bool keepHistory) {
         redo_.clear();
         saved_ = build_;
         setDirty(false);
+        showVersions();
         if (auto* tabs = findChild<QTabWidget*>("editTabs"); tabs && summary_) tabs->setCurrentWidget(summary_);   // a build opens on its Summary
     }
     updateHistoryActions();
@@ -1830,6 +1835,7 @@ void MainWindow::applyBuild(nlohmann::json build, bool step) {
 
 void MainWindow::commitEdit() {
     if (!loaded_ || build_ == committed_) return;
+    if (parked_ && !onlyLooksAt(build_)) return takeBackEdit();
     constexpr std::size_t kSteps = 100;
     undo_.push_back(std::move(committed_));
     if (undo_.size() > kSteps) undo_.erase(undo_.begin());
@@ -1849,7 +1855,7 @@ void MainWindow::undoRedo(bool redo) {
     from.pop_back();
     applyBuild(std::move(target), true);
     if (upgrades_) upgrades_->buildChanged();
-    setDirty(build_ != saved_);
+    setDirty(changedSinceSave());
     updateHistoryActions();
 }
 
@@ -1859,12 +1865,14 @@ void MainWindow::updateHistoryActions() {
 }
 
 void MainWindow::writeAutosave() {
-    if (!loaded_ || !dirty_) return;
+    if (!loaded_) return;
+    const nlohmann::json build = unsavedBuild();
+    if (build.is_null()) return;
     const QString path = autosavePath();
     QDir().mkpath(QFileInfo(path).path());
-    const nlohmann::json out = {{"path", buildPath_.toStdString()},
+    const nlohmann::json out = {{"path", currentPath().toStdString()},
                                 {"time", QDateTime::currentDateTime().toString(Qt::ISODate).toStdString()},
-                                {"build", names().withIds(build_)}};
+                                {"build", build}};
     buildfiles::write(path, QByteArray::fromStdString(out.dump()));
 }
 
@@ -1890,9 +1898,8 @@ void MainWindow::offerRecovery(const nlohmann::json& autosave) {
 
 void MainWindow::setDirty(bool dirty) {
     dirty_ = dirty;
-    if (!dirty) removeAutosave();
-    const QString name = buildPath_.isEmpty() ? tr("Untitled build") : QFileInfo(buildPath_).fileName();
-    setWindowTitle(name + (dirty ? " *" : "") + " - TorchOfBuilding " TOB_VERSION);
+    if (!dirty && !parked_) removeAutosave();   // a build that waits keeps its own
+    setWindowTitle(documentName() + (dirty ? " *" : "") + " - TorchOfBuilding " TOB_VERSION);
 }
 
 // Skill and gear edits can add or remove conditions, so they also rebuild the config panel. Config
@@ -1933,6 +1940,7 @@ bool MainWindow::recalculationWaits() const { return recalcTimer_->isActive(); }
 
 // The edit waiting for the pause, recalculated now (the timer's work).
 void MainWindow::recalculatePending() {
+    if (parked_ && QApplication::activeModalWidget()) return recalcTimer_->start();   // an edit taken back reloads the tabs: not under an open window of theirs
     if (autoDps_) return updateResults();
     recalcTimer_->stop();
     commitEdit();
@@ -1972,6 +1980,16 @@ QWidget* MainWindow::withLoadouts(QWidget* results) {
         loadouts_->setBuild(build_);
     });
     connect(loadouts_, &LoadoutBar::changeRequested, this, &MainWindow::applyLoadoutChange);
+    connect(loadouts_, &LoadoutBar::versionPicked, this, &MainWindow::viewVersion);
+    connect(loadouts_, &LoadoutBar::copyVersionAsked, this, &MainWindow::copyVersion);
+    connect(loadouts_, &LoadoutBar::saveVersionAsked, this, &MainWindow::saveVersionFile);
+    connect(loadouts_, &LoadoutBar::compareVersionAsked, this, [this] {
+        openVersionHistory();
+        if (parked_ && versionHistory_) versionHistory_->compare(parked_->index);
+    });
+    connect(loadouts_, &LoadoutBar::ownPicked, this, [this](int i) {
+        if (leaveVersion()) loadouts_->switchTo(i);
+    });
     // Ctrl+Tab / Ctrl+Shift+Tab: the next or previous loadout; Ctrl+1 to Ctrl+9: that one.
     auto shortcut = [this](const QKeySequence& keys, std::function<void()> run) {
         auto* s = new QShortcut(keys, this);
@@ -1981,7 +1999,7 @@ QWidget* MainWindow::withLoadouts(QWidget* results) {
     shortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Backtab), [this] { loadouts_->cycle(-1); });
     for (int i = 0; i < 9; ++i)
         shortcut(QKeySequence(QKeyCombination(Qt::ControlModifier, static_cast<Qt::Key>(Qt::Key_1 + i))), [this, i] {
-            if (i < loadouts_->count()) loadouts_->switchTo(i);
+            loadouts_->goTo(i);
         });
     auto* wrap = new QWidget;
     auto* v = new QVBoxLayout(wrap);
@@ -1997,7 +2015,7 @@ void MainWindow::applyLoadoutChange(const nlohmann::json& build) {
     if (!loaded_) return;
     setBuild(build, true);   // one Undo step
     if (upgrades_) upgrades_->buildChanged();
-    setDirty(build_ != saved_);
+    setDirty(changedSinceSave());
 }
 
 void MainWindow::addNotesTab(QTabWidget* results, QTabWidget* edits) {

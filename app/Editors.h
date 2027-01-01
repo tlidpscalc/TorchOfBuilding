@@ -125,6 +125,8 @@ public:
     // The Summary tab's hover (read-only): `kind` ("active" or "passive") skill `slot`'s card, or with support >= 0
     // one of its supports', as its hexagon shows it, beside `anchor` (global).
     void showSummaryCard(const std::string& kind, int slot, int support, const QRect& anchor, QScreen* screen);
+    // The card of any skill or support as a build keeps it (the version history), at the level it has of its own.
+    void showEntryCard(const nlohmann::json& entry, bool support, const QRect& anchor, QScreen* screen, const CardBanner& banner = {}) const;
     SkillCard::Roll supportRollForTest(int slot) {
         const nlohmann::json* sup = hexEntry(QString("support:%1").arg(slot));
         return sup ? supportRoll(*sup) : SkillCard::Roll{};
@@ -334,6 +336,7 @@ public:
     // nothing is worn there), the item worn in a slot (0: none), what taking it off would change, and the Details view.
     static QStringList wornSlots();
     void fillWornTile(ItemTile* tile, const QString& slot) const;
+    void fillItemTile(ItemTile* tile, const nlohmann::json& item) const;   // the same for any item (the version history)
     long long wornId(const QString& slot) const;
     DpsAsk takeOffAsk(const QString& slot) const;
     bool detailsView() const;

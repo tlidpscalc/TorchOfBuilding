@@ -228,15 +228,20 @@ QPushButton#segment { color: @muted; background: @alternate; border: 1px solid @
 QPushButton#segment:hover { color: @strong; border-color: @gold150; }
 QPushButton#segment:checked { color: @window; font-weight: 600; border: 1px solid @text;
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 @text, stop:1 @muted); }
+QPushButton#segment:disabled { color: @borderStrong; }
+QPushButton#segment:checked:disabled { color: @window; background: @muted; border-color: @muted; }
 QLineEdit#configValue { color: @strong; background: @base; border: 1px solid @borderStrong; border-radius: @rspx;
     padding: 1px 4px; min-height: 18px; }
 QLineEdit#configValue:focus { border-color: @gold; }
 QLineEdit#configValue[engine="true"] { color: @muted; font-style: italic; }
+QLineEdit#configValue:disabled { color: @muted; border-color: @border; }
 QToolButton#step { color: @text; background: @alternate; border: 1px solid @borderStrong; border-radius: @rspx;
     min-width: 18px; max-width: 18px; min-height: 18px; max-height: 18px; font-weight: 600; padding: 0; }
 QToolButton#step:hover { border-color: @gold; }
+QToolButton#step:disabled { color: @borderStrong; border-color: @border; }
 QToolButton#reset { color: @gold; background: transparent; border: none; font-size: 13px; }
 QToolButton#reset:hover { color: @strong; }
+QToolButton#reset:disabled { color: @borderStrong; }
 QLabel#delta { background: transparent; }
 QLineEdit#configSearch { color: @strong; background: @base; border: 1px solid @borderStrong; border-radius: @rspx;
     padding: 4px 8px; min-width: 260px; }
@@ -452,6 +457,7 @@ ConfigPage::ConfigPage(QWidget* parent) : QWidget(parent) {
     topLayout->addWidget(search_);
     showAllButton_ = new QPushButton(tr("Show all configurations"));
     showAllButton_->setObjectName("showAll");
+    showAllButton_->setProperty("onlyLooks", true);   // ReadOnlyGuard
     showAllButton_->setCheckable(true);
     showAllButton_->setCursor(Qt::PointingHandCursor);
     topLayout->addWidget(showAllButton_);

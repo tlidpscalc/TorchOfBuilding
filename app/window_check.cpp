@@ -64,6 +64,7 @@ constexpr Area kAreas[] = {
     {"summary", summary},
     {"dummy", dummy},
     {"loadouts", loadouts},
+    {"versions", versions},
     {"notes", notes},
     {"feedback", [](Run& run) { checkFeedback(run.w, run.check, run.lines); }},
     {"updates", [](Run& run) { checkUpdates(run.w, run.check, run.lines); }},

@@ -1295,6 +1295,7 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     outer->setSpacing(0);
     board_ = new PactBoard(this);
     board_->setObjectName("pactBoard");
+    board_->setProperty("onlyLooks", true);   // ReadOnlyGuard: a left click picks a place to read about
     rehovers_.push_back([this] { return board_->rehover(); });
     rehovers_.push_back([this] {
         if (!summaryHover_ || !summaryHover_->underMouse()) return false;

@@ -186,7 +186,7 @@ void checkBuildLinks(QWidget& w, const std::function<void(bool, const QString&)>
         if (!removed) lines << "     " + status->text();
         static_cast<QDialog*>(dialog)->accept();
     });
-    buildlinks::shareDialog(&w, build, "");
+    buildlinks::shareDialog(&w, build, nlohmann::json::array(), "");
 
     // A saved build: titled after its file, which the player can change before the link is made.
     QTimer::singleShot(0, &w, [&] {

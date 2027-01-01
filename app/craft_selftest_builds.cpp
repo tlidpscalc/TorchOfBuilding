@@ -223,6 +223,28 @@ void checkLoadoutBar(const tob::GameData& game, const CraftData& data, const nlo
           "each loadout's Full DPS is worked out (a copy's is the build's, an empty one's 0)");
     check(std::abs(tob::buildDps(game, build) - dps) <= dps * 1e-9, "the copy's DPS as the window works it out");
 
+    // A version on screen with loadouts of its own, over those of the build that waits (two, the second worn).
+    {
+        const int before = steps;
+        int back = -1;
+        const auto link = QObject::connect(&bar, &LoadoutBar::ownPicked, [&](int i) { back = i; });
+        bar.setVersions({{"A", 1e12}, {"B\nlong", 2e12}}, 1, tob::addLoadout(loaded, "Boss", true));
+        QStringList rows;
+        for (int i = 0; i < picker->count(); ++i) rows << picker->itemText(i).section("  -  ", 0, 0);
+        check(rows == QStringList{"Snapshots (read-only)", "A", "B long: Default", "B long: Loadout", "B long: Default copy", "", "Build Loadouts", "Default", "Boss", "", "Edit Loadouts..."} &&
+                  picker->currentIndex() == 4,
+              "a version's own loadouts are listed by its name, the build's under them");
+        emit picker->activated(3);
+        check(bar.active() == 1 && steps == before + 1 && back == -1, "one of the version's loadouts is looked at");
+        emit picker->activated(8);
+        check(back == 1 && steps == before + 1, "one of the build's asks to go back to it");
+        QObject::disconnect(link);
+        bar.setVersions({});
+        bar.switchTo(2);
+        bar.waitForDps();
+        steps = before;
+    }
+
     LoadoutDialog* dialog = nullptr;
     emit picker->activated(picker->count() - 1);   // Edit Loadouts...
     for (QWidget* w : QApplication::topLevelWidgets())

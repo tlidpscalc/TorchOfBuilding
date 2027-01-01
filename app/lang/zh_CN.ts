@@ -439,6 +439,10 @@
         <source>Link removed: it no longer opens anywhere.</source>
         <translation type="unfinished">链接已移除，之后将无法再打开。</translation>
     </message>
+    <message>
+        <source>With its snapshots (%1)</source>
+        <translation type="unfinished">包含快照（%1）</translation>
+    </message>
 </context>
 <context>
     <name>ConfigPage</name>
@@ -9612,6 +9616,18 @@ Ingredients</source>
         <source>Click to pick a support or an Activation Medium.</source>
         <translation type="unfinished">点击选择辅助技能或触媒。</translation>
     </message>
+    <message>
+        <source>Base stat</source>
+        <translation type="unfinished">基础属性</translation>
+    </message>
+    <message>
+        <source>Fixed affixes</source>
+        <translation type="unfinished">固有词缀</translation>
+    </message>
+    <message>
+        <source>Random affixes</source>
+        <translation type="unfinished">随机词缀</translation>
+    </message>
 </context>
 <context>
     <name>HexButton</name>
@@ -9819,6 +9835,42 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     <message>
         <source>Default</source>
         <translation type="unfinished">默认</translation>
+    </message>
+    <message>
+        <source>Build Loadouts / Snapshots</source>
+        <translation type="unfinished">构筑方案 / 快照</translation>
+    </message>
+    <message>
+        <source>Snapshots of this build are listed first. Picking one shows it, read-only, while your build waits; pick a loadout to go back.</source>
+        <translation type="unfinished">列表最前面是此构筑的快照。选择快照后以只读方式显示，你的构筑会保留等待；选择任一方案即可返回。</translation>
+    </message>
+    <message>
+        <source>Copy to new build loadout</source>
+        <translation type="unfinished">复制到新构筑方案</translation>
+    </message>
+    <message>
+        <source>Adds this snapshot to your build as a loadout of its own, to change as you like (one Undo step)</source>
+        <translation type="unfinished">把此快照作为单独的方案加入你的构筑，可随意修改（一步撤销）</translation>
+    </message>
+    <message>
+        <source>Create new build file with this snapshot</source>
+        <translation type="unfinished">用此快照创建新构筑文件</translation>
+    </message>
+    <message>
+        <source>Saves this snapshot as a build file of its own; your build stays as it is</source>
+        <translation type="unfinished">把此快照另存为单独的构筑文件；你的构筑保持不变</translation>
+    </message>
+    <message>
+        <source>Snapshots (read-only)</source>
+        <translation type="unfinished">快照（只读）</translation>
+    </message>
+    <message>
+        <source>Compare build snapshots</source>
+        <translation type="unfinished">比较构筑快照</translation>
+    </message>
+    <message>
+        <source>Opens the list of snapshots on what this one changed</source>
+        <translation type="unfinished">打开快照列表，查看此快照的改动</translation>
     </message>
 </context>
 <context>
@@ -11315,6 +11367,116 @@ Recover them?</source>
     <message>
         <source>Area</source>
         <translation type="unfinished">范围</translation>
+    </message>
+    <message>
+        <source>Continue from it</source>
+        <translation type="unfinished">从此快照继续</translation>
+    </message>
+    <message>
+        <source>Back to the current build</source>
+        <translation type="unfinished">返回当前构筑</translation>
+    </message>
+    <message>
+        <source>Your build as you left it</source>
+        <translation type="unfinished">你的构筑，与离开时一样</translation>
+    </message>
+    <message>
+        <source>The build is as &quot;%1&quot; was; Undo brings yours back</source>
+        <translation type="unfinished">构筑已变为“%1”的样子；撤销可恢复你的构筑</translation>
+    </message>
+    <message>
+        <source>Build Snapshot</source>
+        <translation type="unfinished">构筑快照</translation>
+    </message>
+    <message>
+        <source>Keep the build as it is now under a name; your file and share codes carry every snapshot</source>
+        <translation type="unfinished">以一个名称保留构筑现在的样子；构筑文件和分享码会带上所有快照</translation>
+    </message>
+    <message>
+        <source>Every snapshot, what each one changed, and a look at any of them</source>
+        <translation type="unfinished">所有快照、各自的改动，并可查看任意一个</translation>
+    </message>
+    <message>
+        <source>Snapshot</source>
+        <translation type="unfinished">快照</translation>
+    </message>
+    <message>
+        <source>Make this snapshot the current build, to play on from there (one Undo step)</source>
+        <translation type="unfinished">把此快照设为当前构筑，从这里继续（一步撤销）</translation>
+    </message>
+    <message>
+        <source>The whole build is kept as it is now, with its loadouts, inventories and notes. Share codes carry every snapshot.</source>
+        <translation type="unfinished">整个构筑会按现在的样子保留，包括构筑方案、背包和笔记。分享码会带上所有快照。</translation>
+    </message>
+    <message>
+        <source>Snapshot %1</source>
+        <translation type="unfinished">快照 %1</translation>
+    </message>
+    <message>
+        <source>Copied to the new loadout &quot;%1&quot;; what your inventories did not have was added to them</source>
+        <translation type="unfinished">已复制到新方案“%1”；你的背包中没有的物品已添加进去</translation>
+    </message>
+    <message>
+        <source>That is the file of the build this snapshot belongs to. Pick another name.</source>
+        <translation type="unfinished">这是此快照所属构筑的文件。请换一个名称。</translation>
+    </message>
+    <message>
+        <source>Could not write %1:
+%2</source>
+        <translation type="unfinished">无法写入 %1：
+%2</translation>
+    </message>
+    <message>
+        <source>Saved as %1. File &gt; Recent opens it.</source>
+        <translation type="unfinished">已保存为 %1。可从“文件 &gt; 最近”打开。</translation>
+    </message>
+    <message>
+        <source>Snapshot &quot;%1&quot;</source>
+        <translation type="unfinished">快照“%1”</translation>
+    </message>
+    <message>
+        <source>The code would be too long with every snapshot: copied the build alone (%1 characters). Delete a snapshot to share the rest.</source>
+        <translation type="unfinished">带上所有快照的分享码会过长：只复制了当前构筑（%1 个字符）。删除一个快照即可分享其余快照。</translation>
+    </message>
+    <message>
+        <source>Share code copied with %1 snapshots (%2 characters)</source>
+        <translation type="unfinished">已复制分享码，含 %1 个快照（%2 个字符）</translation>
+    </message>
+    <message>
+        <source>Copy share code without snapshots</source>
+        <translation type="unfinished">复制分享码（不含快照）</translation>
+    </message>
+    <message>
+        <source>The build as it is now, without its snapshots</source>
+        <translation type="unfinished">只含构筑现在的样子，不含快照</translation>
+    </message>
+    <message>
+        <source>Create build snapshot...</source>
+        <translation type="unfinished">创建构筑快照……</translation>
+    </message>
+    <message>
+        <source>Compare build snapshots...</source>
+        <translation type="unfinished">比较构筑快照……</translation>
+    </message>
+    <message>
+        <source>Nothing has changed since &quot;%1&quot; was created.</source>
+        <translation type="unfinished">自“%1”创建以来没有任何改动。</translation>
+    </message>
+    <message>
+        <source>Create build snapshot</source>
+        <translation type="unfinished">创建构筑快照</translation>
+    </message>
+    <message>
+        <source>Snapshot &quot;%1&quot; created. Save keeps it in the build&apos;s file; Copy share code sends it with the others.</source>
+        <translation type="unfinished">已创建快照“%1”。保存会把它存入构筑文件；复制分享码会将它与其他快照一起分享。</translation>
+    </message>
+    <message>
+        <source>Viewing build snapshot - Read Only</source>
+        <translation type="unfinished">正在查看构筑快照 - 只读</translation>
+    </message>
+    <message>
+        <source>This snapshot cannot be changed. Press &quot;Continue from it&quot; to build on it.</source>
+        <translation type="unfinished">此快照无法更改。点击“从此快照继续”即可在其基础上修改。</translation>
     </message>
 </context>
 <context>
@@ -16138,6 +16300,307 @@ The set without it: %2</source>
     <message>
         <source>Base Trait slot</source>
         <translation type="unfinished">基础特性槽位</translation>
+    </message>
+</context>
+<context>
+    <name>VersionChanges</name>
+    <message>
+        <source>Lv. %1</source>
+        <translation type="unfinished">等级 %1</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation type="unfinished">开</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished">关</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation type="unfinished">默认</translation>
+    </message>
+    <message>
+        <source>Before</source>
+        <translation type="unfinished">之前</translation>
+    </message>
+    <message>
+        <source>After</source>
+        <translation type="unfinished">之后</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation type="unfinished">装备</translation>
+    </message>
+    <message>
+        <source>Hero</source>
+        <translation type="unfinished">英雄</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation type="unfinished">等级 %1</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation type="unfinished">空</translation>
+    </message>
+    <message>
+        <source>Tempered</source>
+        <translation type="unfinished">已历练</translation>
+    </message>
+    <message>
+        <source>Follower</source>
+        <translation type="unfinished">追随者</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation type="unfinished">技能</translation>
+    </message>
+    <message>
+        <source>No follower</source>
+        <translation type="unfinished">无追随者</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation type="unfinished">无</translation>
+    </message>
+    <message>
+        <source>Main skill: %1</source>
+        <translation type="unfinished">主技能：%1</translation>
+    </message>
+    <message>
+        <source>other settings</source>
+        <translation type="unfinished">其他设置</translation>
+    </message>
+    <message>
+        <source>Slates</source>
+        <translation type="unfinished">石板</translation>
+    </message>
+    <message>
+        <source>No page</source>
+        <translation type="unfinished">无天赋页</translation>
+    </message>
+    <message>
+        <source>points: %1</source>
+        <translation type="unfinished">点数：%1</translation>
+    </message>
+    <message>
+        <source>Talents</source>
+        <translation type="unfinished">天赋</translation>
+    </message>
+    <message>
+        <source>Green: more points, red: fewer points</source>
+        <translation type="unfinished">绿色：点数增加，红色：点数减少</translation>
+    </message>
+    <message>
+        <source>Page %1</source>
+        <translation type="unfinished">第 %1 页</translation>
+    </message>
+    <message>
+        <source>Pactspirits</source>
+        <translation type="unfinished">契灵</translation>
+    </message>
+    <message>
+        <source>Config</source>
+        <translation type="unfinished">配置</translation>
+    </message>
+    <message>
+        <source>Custom modifiers</source>
+        <translation type="unfinished">自定义词缀</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <translation type="unfinished">构筑</translation>
+    </message>
+    <message>
+        <source>The notes changed</source>
+        <translation type="unfinished">笔记有改动</translation>
+    </message>
+    <message>
+        <source>Loadouts</source>
+        <translation type="unfinished">构筑方案</translation>
+    </message>
+    <message>
+        <source>Nothing: they are the same.</source>
+        <translation type="unfinished">没有：两者相同。</translation>
+    </message>
+    <message>
+        <source>Removed</source>
+        <translation type="unfinished">已移除</translation>
+    </message>
+    <message>
+        <source>Added</source>
+        <translation type="unfinished">已添加</translation>
+    </message>
+    <message>
+        <source>%1: removed</source>
+        <translation type="unfinished">%1：已移除</translation>
+    </message>
+    <message>
+        <source>%1: added</source>
+        <translation type="unfinished">%1：已添加</translation>
+    </message>
+    <message>
+        <source>Moved</source>
+        <translation type="unfinished">已移动</translation>
+    </message>
+    <message>
+        <source>Removed: %1</source>
+        <translation type="unfinished">已移除：%1</translation>
+    </message>
+    <message>
+        <source>Added: %1</source>
+        <translation type="unfinished">已添加：%1</translation>
+    </message>
+    <message>
+        <source>Changed: %1</source>
+        <translation type="unfinished">已更改：%1</translation>
+    </message>
+    <message>
+        <source>Moved: %1</source>
+        <translation type="unfinished">已移动：%1</translation>
+    </message>
+    <message>
+        <source>No Fate</source>
+        <translation type="unfinished">无宿命</translation>
+    </message>
+    <message>
+        <source>other rolls</source>
+        <translation type="unfinished">其他数值</translation>
+    </message>
+</context>
+<context>
+    <name>VersionDialog</name>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">名称</translation>
+    </message>
+    <message>
+        <source>Optional: what changed, what to farm next...</source>
+        <translation type="unfinished">可选：有哪些改动、接下来刷什么……</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation type="unfinished">笔记</translation>
+    </message>
+</context>
+<context>
+    <name>VersionHistory</name>
+    <message>
+        <source>Level</source>
+        <translation type="unfinished">等级</translation>
+    </message>
+    <message>
+        <source>Full DPS</source>
+        <translation type="unfinished">总 DPS</translation>
+    </message>
+    <message>
+        <source>What changed since</source>
+        <translation type="unfinished">相比此版本的改动</translation>
+    </message>
+    <message>
+        <source>Both worked out now, by this version of the app, so the two can be compared</source>
+        <translation type="unfinished">两者都由当前版本的应用重新计算，因此可以相互比较</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation type="unfinished">查看</translation>
+    </message>
+    <message>
+        <source>Continue from it</source>
+        <translation type="unfinished">从此快照继续</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation type="unfinished">编辑……</translation>
+    </message>
+    <message>
+        <source>Change its name or notes</source>
+        <translation type="unfinished">修改名称或笔记</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">删除</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">关闭</translation>
+    </message>
+    <message>
+        <source>The build as it is now</source>
+        <translation type="unfinished">当前构筑</translation>
+    </message>
+    <message>
+        <source>The newest</source>
+        <translation type="unfinished">最新版本</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; cannot be read.</source>
+        <translation type="unfinished">无法读取“%1”。</translation>
+    </message>
+    <message>
+        <source>Full DPS: %1</source>
+        <translation type="unfinished">总 DPS：%1</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished">保存</translation>
+    </message>
+    <message>
+        <source>Snapshot</source>
+        <translation type="unfinished">快照</translation>
+    </message>
+    <message>
+        <source>Look at this snapshot in the whole app; your build waits and comes back as you left it</source>
+        <translation type="unfinished">在整个应用中查看此快照；你的构筑会保留，返回时与离开时一样</translation>
+    </message>
+    <message>
+        <source>Make this snapshot the current build, to play on from there (one Undo step)</source>
+        <translation type="unfinished">把此快照设为当前构筑，从这里继续（一步撤销）</translation>
+    </message>
+    <message>
+        <source>Keep the build as it is now as a new snapshot</source>
+        <translation type="unfinished">把构筑现在的样子保留为新快照</translation>
+    </message>
+    <message>
+        <source>The first snapshot: pick another to compare it with.</source>
+        <translation type="unfinished">这是第一个快照：请选择另一个快照进行比较。</translation>
+    </message>
+    <message>
+        <source>Edit snapshot</source>
+        <translation type="unfinished">编辑快照</translation>
+    </message>
+    <message>
+        <source>Delete snapshot</source>
+        <translation type="unfinished">删除快照</translation>
+    </message>
+    <message>
+        <source>Compare build snapshots</source>
+        <translation type="unfinished">比较构筑快照</translation>
+    </message>
+    <message>
+        <source>Created</source>
+        <translation type="unfinished">创建日期</translation>
+    </message>
+    <message>
+        <source>As the app showed it when the snapshot was created</source>
+        <translation type="unfinished">创建该快照时应用显示的数值</translation>
+    </message>
+    <message>
+        <source>Take this snapshot out of the list; the others stay as they are</source>
+        <translation type="unfinished">从列表中移除此快照；其他快照保持不变</translation>
+    </message>
+    <message>
+        <source>Create build snapshot...</source>
+        <translation type="unfinished">创建构筑快照……</translation>
+    </message>
+    <message>
+        <source>No snapshot yet. Create build snapshot keeps the build as it is now under a name; play on and create another, and your share codes carry them all.</source>
+        <translation type="unfinished">尚无快照。“创建构筑快照”会以一个名称保留构筑现在的样子；继续游玩后再次创建，你的分享码就会带上所有快照。</translation>
+    </message>
+    <message>
+        <source>Delete the snapshot &quot;%1&quot;? Undo does not bring it back.</source>
+        <translation type="unfinished">删除快照“%1”？撤销无法恢复它。</translation>
     </message>
 </context>
 <context>

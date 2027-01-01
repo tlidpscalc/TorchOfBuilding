@@ -1,6 +1,7 @@
 // The window's part of the updates (Updater.h): the menus, the daily check, and the hand-over that reopens the build
 // where the player was. Kept out of MainWindow.cpp so its constructor does not grow.
 #include "MainWindow.h"
+#include "tob/Versions.h"
 
 #include "Preferences.h"
 #include "Updater.h"
@@ -41,6 +42,7 @@ void MainWindow::startUpdateCheck() {
 }
 
 bool MainWindow::closeForUpdate() {
+    if (!leaveVersion()) return false;
     if (!writeResume()) return false;   // nothing written: the window stays, nothing is lost
     closingForUpdate_ = true;
     if (close()) return true;
@@ -52,8 +54,8 @@ bool MainWindow::closeForUpdate() {
 bool MainWindow::writeResume() {
     commitEdit();   // an edit still waiting for the recalculation pause
     nlohmann::json resume = {
-        {"build", loaded_ ? names().withIds(build_) : nlohmann::json()},
-        {"saved", names().withIds(saved_)},
+        {"build", loaded_ ? fileBuild() : nlohmann::json()},
+        {"saved", tob::withVersions(names().withIds(saved_), savedVersions_)},
         {"path", buildPath_.toStdString()},
         {"dirty", dirty_},
         {"from", TOB_VERSION},
@@ -77,6 +79,7 @@ bool MainWindow::resumeAfterUpdate() {
     buildPath_ = QString::fromStdString(resume.value("path", std::string()));
     if (resume.contains("saved") && resume["saved"].is_object()) {
         saved_ = resume["saved"];
+        savedVersions_ = tob::takeVersions(saved_);
         names().update(saved_);
     }
     setDirty(resume.value("dirty", false));

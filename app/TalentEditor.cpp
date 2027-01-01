@@ -1625,6 +1625,7 @@ TalentEditor::TalentEditor(const nlohmann::json& boards, const nlohmann::json& p
         row.tab->setGraphicsEffect(tabGlow);
         connect(row.tab, &QPushButton::toggled, tabGlow, &QGraphicsEffect::setEnabled);
         list->addWidget(row.tab);
+        row.tab->setProperty("onlyLooks", true);   // ReadOnlyGuard: it turns to the page
         connect(row.tab, &QPushButton::clicked, this, [this, r] {
             // An empty page opens the panel selection page, as in game.
             if (build_ && panel(r).value("board", "").empty() && build_->value("character_level", kDefaultLevel) >= kPageLevel[r])

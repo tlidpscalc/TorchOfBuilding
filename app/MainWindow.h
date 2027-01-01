@@ -22,6 +22,7 @@
 class AreaPage;
 class GearEditor;
 class LoadoutBar;
+class ReadOnlyGuard;
 class NotesPage;
 class HeroEditor;
 class TalentEditor;
@@ -63,6 +64,8 @@ namespace tob { struct BuildState; struct Defences; struct FullDpsResult; struct
 // config) change it in place, the engine recalculates from it, and Save writes it back.
 class BuildBrowser;
 class SettingsDialog;
+class VersionHistory;
+class QToolBar;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -139,6 +142,7 @@ private:
     // Loads a build into the editors and recalculates; committed_ becomes it. Leaves the undo history alone. `step`: an Undo
     // or Redo step, which reloads only the tabs that show a changed part, each keeping what is selected in it.
     void applyBuild(nlohmann::json build, bool step = false);
+    friend void checkVersionFiles(MainWindow& w, const std::function<void(bool, const QString&)>& check);   // window_check_versions.cpp
     friend void checkAreaTab(MainWindow& w, const std::function<void(bool, const QString&)>& check);   // window_check_results.cpp
     friend void checkStepReloads(MainWindow& w, int half, const std::function<void(bool, const QString&)>& check, QStringList& lines);
     // Undo / Redo: whole-build snapshots. A click is a step; typing up to its pause (300 ms) is one.
@@ -184,6 +188,54 @@ private:
     // loadouts applied as one Undo step.
     QWidget* withLoadouts(QWidget* results);
     void applyLoadoutChange(const nlohmann::json& build);
+    // Build versions (MainWindowVersions.cpp, VersionsDialog.h): kept beside the build, never in it. While one is looked at
+    // it is the open document and the player's own build waits in parked_ with its file, its Undo steps and its versions.
+    void addVersionsMenu(QMenu* menu);
+    void addShareCodes(QMenu* share);
+    void releaseVersion();
+    void openVersionHistory();
+    bool viewVersion(int index);
+    void copyVersion();       // the one on screen, as a new loadout of the build that waits
+    void saveVersionFile();   // or as a build file of its own
+    bool leaveVersion();                 // back to the player's build; false when they would rather stay
+    bool continueFromVersion(int index);
+    void setVersions(nlohmann::json versions);
+    void showVersionBar();
+    void showDocument(nlohmann::json build);
+    const nlohmann::json& currentBuild() const;   // the player's build and versions, also while a version is looked at
+    const nlohmann::json& versions() const;
+    QString currentPath() const;
+    nlohmann::json unsavedBuild();
+    nlohmann::json fileBuild();
+    nlohmann::json sharedNow();          // the build as Copy share code and Share as link send it, without its versions
+    bool changedSinceSave() const;
+    bool changedSinceRelease();
+    QString documentName() const;
+    void parkedMoved(const std::function<QString(const QString&)>& now);
+    void parkedDeleted(const QString& path);
+    double tobDps(const nlohmann::json& build) const;   // NaN when it cannot be worked out
+    struct Parked {   // the player's build while a version is looked at: all that makes it the open document
+        nlohmann::json build, saved, versions, savedVersions;
+        std::vector<nlohmann::json> undo, redo;
+        QString path, version;   // its file, and the name of the version looked at
+        int index = 0;
+        bool dirty = false;
+    };
+    std::unique_ptr<Parked> parked_;
+    // A version is read-only (owner, 2027-01-01): an edit is taken back at its pause; only its other loadouts may be looked at.
+    bool onlyLooksAt(const nlohmann::json& build) const;
+    void takeBackEdit();
+    void guardSnapshots();
+    void sayReadOnly();
+    void showVersions();   // in the loadout drop-down
+    ReadOnlyGuard* readOnly_ = nullptr;   // keeps its tabs from being edited
+    QTimer* readOnlySaid_ = nullptr;
+    QAction* gameImport_ = nullptr;
+    nlohmann::json versions_ = nlohmann::json::array(), savedVersions_ = nlohmann::json::array();
+    VersionHistory* versionHistory_ = nullptr;
+    QAction* releaseAction_ = nullptr;
+    QToolBar* versionBar_ = nullptr;
+    QLabel* versionText_ = nullptr;
     // The Notes tab (NotesPage.h): beside the results, the notes of the editing tab that is open. Typing is one Undo
     // step per pause (notesTimer_), a formatting button one step of its own.
     void addNotesTab(QTabWidget* results, QTabWidget* edits);

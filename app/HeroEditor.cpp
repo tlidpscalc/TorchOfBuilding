@@ -2464,6 +2464,26 @@ QString HeroEditor::traitDpsText(const QString& name) {
 // A memory's card as the game's: the name on a header of its rarity's colour, Revived, the slot it goes in, its
 // Enhancement Level and the trait level it gives, its base stat (with the revival boost or the Special slot's
 // reduction), the revival line, then the fixed and random affixes with their tier diamonds.
+void HeroEditor::memoryRows(const nlohmann::json& build, const nlohmann::json& entry, int slot, ItemCard& card) const {
+    const MemoryView v = viewOf(crafting_, entry, slot == 3 ? baseSlotIn(build).factor : 1.0);
+    const auto group = [&](int section, const QString& heading, const QStringList& lines, const QColor& marker) {
+        for (const QString& l : lines) {
+            ItemCard::Row row;
+            row.text = lang::text(l);
+            row.section = section;
+            row.marker = marker;
+            card.rows.push_back(std::move(row));
+            card.headings[section] = heading;
+        }
+    };
+    card.bands = true;
+    if (!v.base.isEmpty()) group(1, tr("Base stat"), {v.baseNote.isEmpty() ? v.base : v.base + " " + v.baseNote}, {});
+    for (const auto& [tier, text] : v.fixed) group(2, tr("Fixed affixes"), text.split(" | "), tierColor(tier));
+    for (const auto& [tier, text] : v.random) group(3, v.randomNote.isEmpty() ? tr("Random affixes") : tr("Random affixes") + " " + v.randomNote, text.split(" | "), tierColor(tier));
+    if (!v.revival.isEmpty()) group(4, v.revivalName.isEmpty() ? tr("Memory Revival") : tr("Memory Revival") + ": " + lang::name(v.revivalName), revivalShown(v.revivalName, v.revival), {});
+    if (!v.custom.isEmpty()) group(5, tr("Custom affixes"), v.custom, {});
+}
+
 void HeroEditor::fillMemoryCard(const MemoryView& v, int slot) {
     auto* layout = static_cast<QVBoxLayout*>(card_->layout());
     const QString header = v.rarity >= 0 ? rarityHeader(v.rarity) : "#4a4a4a";
@@ -2683,6 +2703,22 @@ void HeroEditor::showMemoryCardAt(int slot, const QRect& anchor) {
 }
 
 void HeroEditor::hideHoverCard() { card_->hide(); }
+
+QStringList HeroEditor::traitLines(const std::string& tree, const std::string& name, int level) const {
+    QStringList out;
+    for (const auto& t : traitData_) {
+        const nlohmann::json* node = t.value("slug", "") == tree ? nodeNamed(t, name) : nullptr;
+        if (!node) continue;
+        for (const auto& lv : node->value("levels", nlohmann::json::array())) {
+            if (lv.value("level", 0) != std::max(level, 1)) continue;
+            for (const auto& a : lv.value("affix", nlohmann::json::array()))
+                if (a.is_string()) out << lang::line(qs(a.get<std::string>()));
+            for (const auto& a : lv.value("server_affix", nlohmann::json::array()))
+                if (a.is_string()) out << serverLine(a.get<std::string>());
+        }
+    }
+    return out;
+}
 
 std::vector<HeroEditor::WornMemory> HeroEditor::wornMemories() const {
     std::vector<WornMemory> out;

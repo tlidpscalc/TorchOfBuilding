@@ -8,11 +8,13 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QFont>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QStandardItemModel>
 #include <QTableWidget>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -22,7 +24,15 @@
 
 namespace {
 
-constexpr int kEditRow = -1;   // the drop-down's "Edit Loadouts..." entry
+// What a row of the drop-down is (kKind) and which one of its kind (the row's own data).
+enum Kind { kHeading, kVersion, kVersionLoadout, kLoadout, kEdit };
+constexpr int kKind = Qt::UserRole + 1;
+
+// A version's name as a row shows it: another player's may be long or hold line breaks.
+QString rowName(const QString& name) {
+    const QString line = name.simplified();
+    return line.size() > 40 ? line.left(39) + QChar(0x2026) : line;
+}
 
 // 7.941e12 -> "7.94T" (as the results panel shows DPS).
 QString shortDps(double v) {
@@ -62,9 +72,11 @@ QString shownName(const std::string& name) { return name == "Default" ? LoadoutB
 } // namespace
 
 LoadoutBar::LoadoutBar(QWidget* parent) : QWidget(parent) {
-    auto* row = new QHBoxLayout(this);
-    row->setContentsMargins(4, 4, 4, 2);
-    auto* label = new QLabel(tr("Build Loadouts"));
+    auto* all = new QVBoxLayout(this);
+    all->setContentsMargins(4, 4, 4, 2);
+    auto* row = new QHBoxLayout;
+    all->addLayout(row);
+    auto* label = new QLabel(tr("Build Loadouts / Snapshots"));
     QFont f = label->font();
     f.setBold(true);
     label->setFont(f);
@@ -73,17 +85,35 @@ LoadoutBar::LoadoutBar(QWidget* parent) : QWidget(parent) {
     picker_->setObjectName("loadoutPicker");
     picker_->setToolTip(tr("Variations of this build to compare: each wears and picks its own gear, slates, Pactspirits, "
                         "talents, follower, hero, skills and Config, while the inventories stay shared, so a switch never "
-                        "deletes anything (Ctrl+Tab: the next one, Ctrl+1 to Ctrl+9: that one; Undo takes a switch back)"));
+                        "deletes anything (Ctrl+Tab: the next one, Ctrl+1 to Ctrl+9: that one; Undo takes a switch back)") + "\n\n" +
+                        tr("Snapshots of this build are listed first. Picking one shows it, read-only, while your build waits; pick a loadout to go back."));
     row->addWidget(picker_, 1);
     connect(picker_, &QComboBox::activated, this, [this](int i) {
         const int index = picker_->itemData(i).toInt();
-        if (index == kEditRow) {
-            fill();   // the drop-down shows the active loadout again
-            openEditor();
-        } else {
-            switchTo(index);
-        }
+        const int kind = picker_->itemData(i, kKind).toInt();
+        if (kind != kLoadout || viewing_ >= 0) fill();   // the drop-down shows what is on screen until that changes
+        if (kind == kEdit) openEditor();
+        else if (kind == kVersion && index != viewing_) emit versionPicked(index);
+        else if (kind == kVersionLoadout) switchTo(index);
+        else if (kind == kLoadout) goTo(index);
     });
+    versionButtons_ = new QWidget;
+    auto* grid = new QGridLayout(versionButtons_);
+    grid->setContentsMargins(0, 2, 0, 2);
+    const auto button = [&](const char* name, const QString& text, const QString& tip, int r, int c, int span, void (LoadoutBar::*asked)()) {
+        auto* b = new QPushButton(text);
+        b->setObjectName(name);
+        b->setToolTip(tip);
+        connect(b, &QPushButton::clicked, this, asked);
+        grid->addWidget(b, r, c, 1, span);
+    };
+    button("versionCopy", tr("Copy to new build loadout"), tr("Adds this snapshot to your build as a loadout of its own, to change as you like (one Undo step)"), 0, 0, 1,
+           &LoadoutBar::copyVersionAsked);
+    button("versionCompare", tr("Compare build snapshots"), tr("Opens the list of snapshots on what this one changed"), 0, 1, 1, &LoadoutBar::compareVersionAsked);
+    button("versionFile", tr("Create new build file with this snapshot"), tr("Saves this snapshot as a build file of its own; your build stays as it is"), 1, 0, 2,
+           &LoadoutBar::saveVersionAsked);
+    versionButtons_->hide();
+    all->addWidget(versionButtons_);
     timer_ = new QTimer(this);
     timer_->setSingleShot(true);
     timer_->setInterval(500);   // a pause in editing before the loadouts' DPS are worked out again
@@ -104,6 +134,38 @@ void LoadoutBar::setBuild(const nlohmann::json& build) {
     fill();
     if (dps_) timer_->start();
     emit refreshed();
+}
+
+void LoadoutBar::setVersions(std::vector<Version> versions, int viewing, const nlohmann::json& own) {
+    const auto byName = [this] {
+        std::map<std::string, double> out;
+        const auto list = tob::loadoutNames(build_);
+        const auto known = dps();
+        for (std::size_t i = 0; i < list.size(); ++i)
+            if (known[i]) out[list[i]] = *known[i];
+        return out;
+    };
+    // A version's loadouts are mostly named as the build's: the figures of one never stand in for the other's.
+    if (own_.is_null() && !own.is_null()) {
+        ownByName_ = byName();
+        lastByName_.clear();
+    } else if (!own_.is_null() && own.is_null()) {
+        lastByName_ = std::move(ownByName_);
+        ownByName_.clear();
+    } else if (viewing != viewing_) {
+        lastByName_.clear();
+    }
+    versions_ = std::move(versions);
+    viewing_ = viewing;
+    own_ = own;
+    versionButtons_->setVisible(viewing_ >= 0);
+    fill();
+}
+
+void LoadoutBar::goTo(int index) {
+    if (index < 0 || index >= static_cast<int>(tob::loadoutNames(viewing_ >= 0 ? own_ : build_).size())) return;
+    if (viewing_ >= 0) emit ownPicked(index);
+    else switchTo(index);
 }
 
 void LoadoutBar::setStale() {
@@ -184,16 +246,53 @@ void LoadoutBar::startDps() {
 void LoadoutBar::fill() {
     const QSignalBlocker block(picker_);
     picker_->clear();
+    const bool viewing = viewing_ >= 0;
+    int current = 0;
+    const auto add = [this](QString text, const std::optional<double>& dps, int index, Kind kind) {
+        if (dps && std::isfinite(*dps)) text += "  -  " + shortDps(*dps);
+        picker_->addItem(text, index);
+        picker_->setItemData(picker_->count() - 1, kind, kKind);
+        return picker_->count() - 1;
+    };
+    const auto off = [this](int row) { qobject_cast<QStandardItemModel*>(picker_->model())->item(row)->setEnabled(false); };
+    const auto heading = [&](const QString& text) {
+        const int row = add(text, {}, -1, kHeading);
+        QFont f = picker_->font();
+        f.setBold(true);
+        picker_->setItemData(row, f, Qt::FontRole);
+        off(row);
+    };
     const auto list = tob::loadoutNames(build_);
     const auto known = dps();
-    for (int i = 0; i < static_cast<int>(list.size()); ++i) {
-        QString text = shownName(list[i]);
-        if (known[i] && std::isfinite(*known[i])) text += "  -  " + shortDps(*known[i]);
-        picker_->addItem(text, i);
+    if (!versions_.empty()) {
+        heading(tr("Snapshots (read-only)"));
+        for (int v = 0; v < static_cast<int>(versions_.size()); ++v) {
+            const QString name = rowName(versions_[v].name);
+            if (v != viewing_) {
+                add(name, versions_[v].dps, v, kVersion);
+            } else if (list.size() < 2) {
+                current = add(name, known.empty() || !known[0] ? versions_[v].dps : known[0], v, kVersion);
+            } else {   // the one on screen: each of its loadouts
+                for (int i = 0; i < static_cast<int>(list.size()); ++i) {
+                    const int row = add(name + ": " + shownName(list[i]), known[i], i, kVersionLoadout);
+                    if (i == active()) current = row;
+                }
+            }
+        }
+        picker_->insertSeparator(picker_->count());
+        heading(tr("Build Loadouts"));
+    }
+    const auto own = viewing ? tob::loadoutNames(own_) : list;
+    for (int i = 0; i < static_cast<int>(own.size()); ++i) {
+        std::optional<double> value = viewing ? std::nullopt : known[i];
+        if (const auto it = ownByName_.find(own[i]); viewing && it != ownByName_.end()) value = it->second;
+        const int row = add(shownName(own[i]), value, i, kLoadout);
+        if (!viewing && i == active()) current = row;
     }
     picker_->insertSeparator(picker_->count());
-    picker_->addItem(tr("Edit Loadouts..."), kEditRow);
-    picker_->setCurrentIndex(active());
+    const int edit = add(tr("Edit Loadouts..."), {}, -1, kEdit);
+    if (viewing) off(edit);
+    picker_->setCurrentIndex(current);
 }
 
 void LoadoutBar::request(nlohmann::json build) {
@@ -209,6 +308,7 @@ const nlohmann::json& LoadoutBar::current() {
 void LoadoutBar::switchTo(int index) { request(tob::switchLoadout(current(), index)); }
 
 void LoadoutBar::cycle(int step) {
+    if (viewing_ >= 0) return goTo(tob::activeLoadout(own_));   // back to the build first
     current();
     const int n = count();
     if (n > 1) switchTo(((active() + step) % n + n) % n);

@@ -78,6 +78,8 @@ QString encode(const nlohmann::json& build) {
     return QString(kTag) + QString::fromLatin1(packed.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
 }
 
+bool fits(const QString& code) { return code.size() <= kMaxCodeChars; }
+
 std::optional<nlohmann::json> decode(const QString& code, bool keepReport) {
     QString c = code;
     c.remove(QRegularExpression("\\s"));

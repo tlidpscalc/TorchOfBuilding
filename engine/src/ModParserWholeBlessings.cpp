@@ -731,6 +731,33 @@ TOB_NOINLINE void addFlameSlashAndMeteorRules(std::vector<Rule>& r) {
                      }});
 }
 
+TOB_NOINLINE void addSolarRingRules(std::vector<Rule>& r) {
+    // Broken Sun Ring's keyword (tlidb): "+48% Skill Area; enemies within the Solar Ring take +40% additional damage
+    // (Corona +60%) and are considered to be within 3m of you". The dummy is always inside it (owner) unless Config
+    // says otherwise; the 3m part makes it Nearby and in Proximity whatever the distance switches say (SkillDps).
+    // "+1 to All Skills' Levels" raises the ring to Corona's +60% (PR 76's dummy readings, 2026-11-04: x1.42 without the line, x1.63
+    // with it, Corona x1.58 and x1.61). In game it takes the level when the necklace is put on, at a relog or on changing area (owner,
+    // 2027-01-01; Frost Spike clips: hits of 46-47 with the line added after the necklace, 53 once it was put on again), so the app
+    // always counts it.
+    r.push_back(Rule{re(R"(^(solar ring|corona)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const auto taken = [&](double percent) -> Mod& {
+                             out.push_back(make("DamageTaken", ModType::Additional, percent));
+                             out.back().conditions.push_back({"enemy outside the solar ring", true});
+                             return out.back();
+                         };
+                         if (m[1].str() == "corona") {
+                             taken(60.0);
+                         } else {
+                             taken(40.0).conditions.push_back({"", true, "all skills level bonus", 1.0});
+                             taken(60.0).conditions.push_back({"", false, "all skills level bonus", 1.0});
+                         }
+                         out.push_back(make("SolarRing", ModType::Flag, 1.0));
+                         out.push_back(make("SkillArea", ModType::Increased, 48.0));   // yours, wherever the enemy stands
+                         return true;
+                     }});
+}
+
 TOB_NOINLINE void addTheaShotgunAndRealmRules(std::vector<Rule>& r) {
     // Thea (Oracle) and Blessing-linked gear. Stats read in SkillDps (Blessings block, Divine Realm, Desecration).
     // "Gain a Divine Blessing every 2s in the following order: Focus - Agility - Tenacity": each type every 6 s.
@@ -915,18 +942,7 @@ TOB_NOINLINE void addTheaShotgunAndRealmRules(std::vector<Rule>& r) {
                          out.push_back(make("PrepareInterval", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
-    // Broken Sun Ring's keyword (tlidb): "+48% Skill Area; enemies within the Solar Ring take +40% additional damage
-    // (Corona +60%) and are considered to be within 3m of you". The dummy is always inside it (owner) unless Config
-    // says otherwise; the 3m part makes it Nearby and in Proximity whatever the distance switches say (SkillDps).
-    r.push_back(Rule{re(R"(^(solar ring|corona)$)"),
-                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         Mod taken = make("DamageTaken", ModType::Additional, m[1].str() == "corona" ? 60.0 : 40.0);
-                         taken.conditions.push_back({"enemy outside the solar ring", true});
-                         out.push_back(std::move(taken));
-                         out.push_back(make("SolarRing", ModType::Flag, 1.0));
-                         out.push_back(make("SkillArea", ModType::Increased, 48.0));   // yours, wherever the enemy stands
-                         return true;
-                     }});
+    addSolarRingRules(r);
     // Icy Blade: "+100% chance to grant 1 Steep Strike attempt(s) when this skill hits a Frozen enemy" (its interval
     // is cut off earlier): an attempt makes the next cast a Steep Strike.
     r.push_back(Rule{re(R"(^\+?([\d.]+)% chance to grant 1 steep strike attempt\(?s?\)? when this skill hits a frozen enemy$)"),

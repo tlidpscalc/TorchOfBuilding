@@ -125,7 +125,7 @@ jobs:
           - selftest upgradeitems upgradeitems2 moreitems
           - selftest upgrades moreupgrades
           - window undo notes settings themes builds reload
-          - window reload2 import dummy summary updates feedback
+          - window reload2 import dummy summary updates feedback versions
           - window keywords controls config wording results autodps loadouts netherrealm
           - window upgrades
           - window fresh recover reopen restart exit themeswitch

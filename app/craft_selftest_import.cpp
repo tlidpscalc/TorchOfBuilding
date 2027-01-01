@@ -1143,6 +1143,31 @@ void checkMemoryImport(const Selftest& self, const nlohmann::json& skillJson, co
                   std::find(slowLines.begin(), slowLines.end(), "+6% additional damage") != slowLines.end(),
               "a logged T0 fixed affix reads as the owner's in-game line, split into its own lines");
     }
+    {
+        // A two-line random affix: the id table joins its lines with a space, the pool with " | ", and the import left the
+        // affix out without a word (a player's Epic Progress memory, their in-game card, 2027-01-01).
+        const std::string speedLog =
+            "+reminiscenceOverView+reminiscence+1+index [3]\n"
+            "|                    |            | +detail+ReminiscenceLevel [40]\n"
+            "|                    |            | |      +RareValue [4]\n"
+            "|                    |            | |      +Suffix+1+Id [402171301]\n"
+            "|                    |            | |      |      | +DynArgs+1 [14.0]\n"
+            "|                    |            | |      |      +2+Id [402170902]\n"
+            "|                    |            | |      |      | +DynArgs+1 [34.0]\n";
+        const auto speed = gamelog::importCharacter(speedLog, skillJson, boards, readJson(json / "hero_traits.json"), readJson(json / "item_ids.json"));
+        nlohmann::json speedBuild = nlohmann::json::object();
+        gamelog::applyCharacter(speedBuild, speed);
+        HeroEditor speedHero(game.traits, data.crafting);
+        speedHero.setBuild(&speedBuild);
+        speedHero.refreshMemoryLines();
+        const nlohmann::json& speedMemory = speedBuild["hero_memories"][2];
+        const auto speedLines = speedMemory.value("lines", nlohmann::json::array());
+        std::cout << "    two-line random affix: " << speedMemory.dump() << "\n";
+        auto hasLine = [&](const char* line) { return std::find(speedLines.begin(), speedLines.end(), line) != speedLines.end(); };
+        check(speedMemory["memory"]["random"].size() == 2 && hasLine("+14% Attack and Cast Speed") &&
+                  hasLine("+14% Minion Attack and Cast Speed") && hasLine("+34% Minion Critical Strike Damage"),
+              "a logged two-line Hero Memory affix keeps both its lines");
+    }
 }
 
 // The Pact page (owner, 2026-10-26): area 1 is the first battle Pactspirit (Witch of the Night, 21230), area 3 the

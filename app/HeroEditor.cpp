@@ -123,6 +123,13 @@ QString legacyFamilyKey(const QString& text) {
     return k;
 }
 
+// Whether a saved row's family is this pool line's: as it is now, as older build files saved it, or with a two-line
+// affix's lines joined by a space, as the game log's import names them (item_ids.json; the pool joins them with " | ").
+bool sameFamily(const QString& poolText, const QString& family) {
+    if (familyKey(poolText) == family || legacyFamilyKey(poolText) == family) return true;
+    return familyKey(poolText).replace(" | ", " ") == family;
+}
+
 const nlohmann::json& pool(const nlohmann::json& crafting, int memory, const char* kind) {
     static const nlohmann::json empty = nlohmann::json::array();
     const auto& memories = crafting["hero_memories"];
@@ -1395,7 +1402,7 @@ void HeroEditor::refreshAffixRows(int i) {
             int familyIndex = row.family->findData(currentFamily);
             if (familyIndex < 0 && !currentFamily.isEmpty())
                 for (const auto& a : rowsData)
-                    if (legacyFamilyKey(qs(a.value("text", ""))) == currentFamily)
+                    if (sameFamily(qs(a.value("text", "")), currentFamily))
                         familyIndex = row.family->findData(familyKey(qs(a.value("text", ""))));
             row.family->setCurrentIndex(std::max(0, familyIndex));
             // Tiers of the chosen family allowed at this rarity, best first.
@@ -2099,8 +2106,7 @@ static QString affixText(const nlohmann::json& crafting, int type, const char* k
     const QString family = qs(row.value("family", ""));
     const std::string tier = row.value("tier", "");
     for (const auto& a : pool(crafting, type, kind))
-        if (a.value("tier", "") == tier &&
-            (familyKey(qs(a.value("text", ""))) == family || legacyFamilyKey(qs(a.value("text", ""))) == family))
+        if (a.value("tier", "") == tier && sameFamily(qs(a.value("text", "")), family))
             return qs(a.value("text", ""));
     for (const auto& o : crafting.value("memory_tiers_owner", nlohmann::json::object()).value(kind, nlohmann::json::array()))
         if (o.value("tier", "") == tier && familyKey(qs(o.value("upgrades", o.value("text", "")))) == family)

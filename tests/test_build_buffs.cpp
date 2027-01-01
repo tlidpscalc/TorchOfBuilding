@@ -1248,7 +1248,7 @@ TEST_CASE("Nearby (6 m) and Proximity (4 m) are assumed unless the Config says t
     CHECK(run({"Solar Ring", taken}, {"not nearby the enemy"}) == Approx(plain * 1.4 * 1.2));
     CHECK(run({"Solar Ring", outside}, {"not in proximity of the enemy"}) == Approx(plain * 1.4));
     CHECK(run({"Solar Ring", taken}, {"not nearby the enemy", "enemy outside the solar ring"}) == Approx(plain));
-    // The ring is a hidden skill (dummy readings, 2026-11-04): a line for every skill's level raises it to Corona's +60%, which
+    // Dummy readings (PR 76, 2026-11-04; owner's clips, 2027-01-01): a line for every skill's level raises it to Corona's +60%, which
     // goes no higher. A line for one kind of skill does not count.
     const char* allSkills = "+1 to All Skills' Levels";
     const double leveled = run({allSkills}, {});

@@ -22,7 +22,7 @@ void CalcContext::levelAndCritCounts() {
                 levels += db.effectiveValue(m, spell);
         cfg.vars["spell skill level bonus"] = std::max(0.0, levels);
     }
-    // Solar Ring's hidden skill. ASSUMED: the lines for every skill only, not those for one kind ("+1 Area Skill Level").
+    // What raises Solar Ring to +60% (addSolarRingRules). ASSUMED: the lines for every skill only, not those for one kind ("+1 Area Skill Level").
     if (readsVar("all skills level bonus") && !cfg.var("all skills level bonus"))
         cfg.vars["all skills level bonus"] = std::max(0.0, db.sum(ModType::Base, {"SkillLevel"}, EvalContext{0, 0, &cfg, "", nullptr}));
     const bool minions = (s.tags & (bit(SkillTag::SyntheticTroop) | bit(SkillTag::SpiritMagus))) && !s.minions.skills.empty();

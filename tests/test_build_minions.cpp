@@ -958,6 +958,31 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
     // each 115% of 300, half taken by the dummy's armor.
     const double each = 300 * 1.15 * 0.5 * crit;
     CHECK(calculateMainSkillDps(guards).dps == Approx(20.0 * each));
+    // Spider Egg (owner's clip, 2027-01-01): 2 parts a explosion, each another hit at half damage; +1 Split Quantity a third.
+    const char* egg = "After Minions summoned by the supported skill activate Self-Destruct Protocol and self-destruct, they will split into "
+                      "2 part(s) and explode again upon landing. The Quantity is affected by Split Quantity";
+    const char* half = "After Projectiles generated from the Self-Destruction split, -50% additional damage for the effects of these Projectiles";
+    CHECK(calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime, fuel, egg, half}))).dps == Approx(2.0 * 20.0 * each));
+    CHECK(calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime, fuel, egg, half, "+1 Split Quantity"}))).dps == Approx(2.5 * 20.0 * each));
+    // Grim Phantoms (owner and clips, 2027-01-01): by themselves every second and a frame, Fuel War with War or not, as many as
+    // come at a time (three with Rally too), one with Machine Lord. Flicker: +2.05% for
+    // each metre they Blink, 2 m from beside the dummy, 3 m less than your distance from further off; Cooldown Recovery Speed shortens the second.
+    auto phantoms = [&](std::initializer_list<const char*> lines, double metres = 2.7) {
+        nlohmann::json b = troopBuild(lines, {{"metres from the dummy", metres}});
+        b["skills"]["main"] = b["skills"]["active"][0]["name"] = "Summon Grim Phantom";
+        return calculateMainSkillDps(loadBuild(data, b)).dps;
+    };
+    const double phantom = phantoms({calling, atATime});
+    REQUIRE(phantom > 0.0);
+    CHECK(phantoms({calling, atATime, fuel}) == Approx(phantom));
+    CHECK(phantoms({calling, atATime, "Synthetic Troop Minions summoned at a time +1"}) == Approx(phantom * 1.5));
+    CHECK(phantoms({calling, atATime, "The number of Max Synthetic Troops In Map is fixed at 1"}) == Approx(phantom / 2.0));
+    const char* eachMetre = "For every 1m that Minions summoned by this skill Blink, +2.05% additional damage for the activated Self-Destruct Protocol";
+    const char* recovery = "The Interval for this skill to automatically summon Minions is affected by Cooldown Recovery Speed";
+    CHECK(phantoms({calling, atATime, eachMetre}) / phantom == Approx(1.041));
+    CHECK(phantoms({calling, atATime, eachMetre}, 14.9) / phantoms({calling, atATime}, 14.9) == Approx(1.0 + 0.0205 * 11.9));
+    CHECK(phantoms({calling, atATime, "+100% Cooldown Recovery Speed"}) == Approx(phantom));
+    CHECK(phantoms({calling, atATime, recovery, "+100% Cooldown Recovery Speed"}) / phantom == Approx(31.0 / 16.0));
     // The Dummy's Cold Start: nothing explodes until those seconds after the first cast.
     auto started = [&](const nlohmann::json& vars) {
         for (const ColdRamp& c : calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime, fuel}, vars))).coldRamps)
@@ -1109,6 +1134,9 @@ TEST_CASE("Fuel War with War: a Machine Guard every third 0.2 s trigger, a Modul
     CHECK(perSecond("Module: Trog 2nd General", 79.0, "0.2") == Approx(1.0 / 0.4).epsilon(0.01));
     // Faster, the troops of the two nearer places of three catch the second trigger: 3 explosions every 7 (clip _1157).
     CHECK(perSecond("Summon Machine Guard", 110.0, "0.2") == Approx(3.0 / 1.4).epsilon(0.01));
+    // A Spider Tank does from every place with you on the dummy, the default (clip _1713); a step away it misses it (_1711).
+    CHECK(perSecond("Summon Spider Tank", 110.0, "0.2") == Approx(1.0 / 0.4).epsilon(0.01));
+    CHECK(perSecond("Summon Spider Tank", 110.0, "0.2", 0.45) == Approx(1.0 / 0.6).epsilon(0.01));
     // So do Goblin Priest of Elements' (clip _1216); Lean Phantom and Ent Great Elder hit sooner, from every place (_1213, _1214).
     CHECK(perSecond("Module: Goblin Priest of Elements", 110.0, "0.2") == Approx(3.0 / 1.4).epsilon(0.01));
     CHECK(perSecond("Module: Lean Phantom", 110.0, "0.2") == Approx(1.0 / 0.4).epsilon(0.01));

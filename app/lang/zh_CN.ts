@@ -875,6 +875,10 @@
         <translation type="unfinished">环绕飞刃每把飞刃的击中次数</translation>
     </message>
     <message>
+        <source>Minions whose Ring of Blades hits</source>
+        <translation type="unfinished">环绕飞刃能击中敌人的召唤物数量</translation>
+    </message>
+    <message>
         <source>Targets the Currents reach</source>
         <translation type="unfinished">电流可到达的目标数</translation>
     </message>
@@ -2425,10 +2429,6 @@
     <message>
         <source>The empower skill of minions summoned by the supported skill lasts</source>
         <translation type="unfinished">被辅助技能召唤物的激发技能持续中</translation>
-    </message>
-    <message>
-        <source>The fissure created by the supported skill spreads</source>
-        <translation type="unfinished">被辅助技能的地裂正在扩散</translation>
     </message>
     <message>
         <source>The supported skill lasts</source>
@@ -6162,6 +6162,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">%1：%3 层时每秒击中 %2 次（每层 1 次，9 层最多）</translation>
     </message>
     <message>
+        <source>Heavy Cloud: %1 Thunderclouds</source>
+        <translation type="unfinished">重云：%1 朵雷云</translation>
+    </message>
+    <message>
         <source>%1: %2 blades x %3 hits/s</source>
         <translation type="unfinished">%1：%2 把飞刃 x 每秒 %3 次击中</translation>
     </message>
@@ -6654,6 +6658,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">沼泽地面移动：额外 %1</translation>
     </message>
     <message>
+        <source>Small Flame Terras</source>
+        <translation type="unfinished">小型烈焰地面</translation>
+    </message>
+    <message>
+        <source>Small Flame Terras: %1 at once, %2 of the Flame Terra&apos;s damage</source>
+        <translation type="unfinished">小型烈焰地面：同时存在 %1 个，为烈焰地面伤害的 %2</translation>
+    </message>
+    <message>
         <source>Swamp Terra moves: %1 explosions per second</source>
         <translation type="unfinished">沼泽地面移动：每秒 %1 次爆炸</translation>
     </message>
@@ -6816,6 +6828,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Self-Destruct: each troop explodes %1 times a second (%2 s to explode, %3 cast %4 times a second, %5 at a time)</source>
         <translation type="unfinished">自爆：每个智械每秒爆炸 %1 次（%2 秒后爆炸，%3每秒施放 %4 次，每次 %5 个）</translation>
+    </message>
+    <message>
+        <source>Flicker: each troop Blinks %1 m</source>
+        <translation type="unfinished">乍现：每个智械闪现 %1 米</translation>
+    </message>
+    <message>
+        <source>Self-Destruct: %1 at a time come by themselves every %2 s and explode</source>
+        <translation type="unfinished">自爆：每 %2 秒自动召唤 %1 个智械并爆炸</translation>
     </message>
     <message>
         <source>%1 Minion Attack and Cast Speed for %2 s on Double Damage (%3 a second): up %4 of the time</source>

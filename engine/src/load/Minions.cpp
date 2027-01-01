@@ -220,6 +220,15 @@ void loadTroops(BuildState& b, const GameData& data, const nlohmann::json& card)
                 own.stat = "Damage";
                 m.own.push_back(std::move(own));
             }
+        // Spider Egg (owner's clip, 2027-01-01): each explosion's 2 parts both hit the dummy 0.3 s later, at half its damage each,
+        // no Shotgun falloff, each with its own crit and Double Damage. ASSUMED: +Split Quantity adds parts that hit as well.
+        const EvalContext supported{s.tags, 0, &b.config, s.name, nullptr};
+        if (const double split = b.mods.sum(ModType::Base, {"SelfDestructSplits"}, supported); split > 0.0) {
+            const double parts = split + std::max(0.0, b.mods.sum(ModType::Base, {"SplitQuantity"}, supported));
+            m.hits = 1.0 + parts * std::max(0.0, 1.0 + b.mods.sum(ModType::Base, {"SelfDestructSplitDamage"}, supported) / 100.0);
+            m.rolls = 1.0 + parts;
+            m.tags |= bit(SkillTag::Parabolic) | bit(SkillTag::Projectile);
+        }
         // Huge Ember Automaton explodes with Searing Crush's "+50% additional damage dealt" on it, the first troop too (clip of
         // 2027-01-01: hits of 1.5 times those without it). ASSUMED: it has the buff from its summon on. Not High Court
         // Covenant's (God of Swords: crits stay x1.65) nor Impaling Thrust's (Punisher), clips of the same day.

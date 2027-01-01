@@ -875,6 +875,10 @@
         <translation type="unfinished">Попаданий на лезвие «Опоясывающего клинка»</translation>
     </message>
     <message>
+        <source>Minions whose Ring of Blades hits</source>
+        <translation type="unfinished">Миньоны, чьи «Опоясывающие клинки» попадают</translation>
+    </message>
+    <message>
         <source>Targets the Currents reach</source>
         <translation type="unfinished">Целей, до которых достает ток</translation>
     </message>
@@ -2425,10 +2429,6 @@
     <message>
         <source>The empower skill of minions summoned by the supported skill lasts</source>
         <translation type="unfinished">Действует навык активации миньонов связанного навыка</translation>
-    </message>
-    <message>
-        <source>The fissure created by the supported skill spreads</source>
-        <translation type="unfinished">Трещина связанного навыка расходится</translation>
     </message>
     <message>
         <source>The supported skill lasts</source>
@@ -6162,6 +6162,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">%1: ударов в секунду %2 при слоях %3 (1 за слой, предел 9)</translation>
     </message>
     <message>
+        <source>Heavy Cloud: %1 Thunderclouds</source>
+        <translation type="unfinished">Облачность: грозовых облаков %1</translation>
+    </message>
+    <message>
         <source>%1: %2 blades x %3 hits/s</source>
         <translation type="unfinished">%1: лезвий %2 x ударов в секунду %3</translation>
     </message>
@@ -6654,6 +6658,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Движение Болотной терры: %1 доп.</translation>
     </message>
     <message>
+        <source>Small Flame Terras</source>
+        <translation type="unfinished">Малые огненные терры</translation>
+    </message>
+    <message>
+        <source>Small Flame Terras: %1 at once, %2 of the Flame Terra&apos;s damage</source>
+        <translation type="unfinished">Малые огненные терры: %1 одновременно, %2 от урона огненной терры</translation>
+    </message>
+    <message>
         <source>Swamp Terra moves: %1 explosions per second</source>
         <translation type="unfinished">Болотная терра движется: взрывов в секунду %1</translation>
     </message>
@@ -6816,6 +6828,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Self-Destruct: each troop explodes %1 times a second (%2 s to explode, %3 cast %4 times a second, %5 at a time)</source>
         <translation type="unfinished">Самоуничтожение: каждый отряд взрывается %1 раз в секунду (взрыв через %2 с, %3: применений в секунду %4, по %5)</translation>
+    </message>
+    <message>
+        <source>Flicker: each troop Blinks %1 m</source>
+        <translation type="unfinished">Внезапность: каждый отряд телепортируется на %1 м</translation>
+    </message>
+    <message>
+        <source>Self-Destruct: %1 at a time come by themselves every %2 s and explode</source>
+        <translation type="unfinished">Самоуничтожение: по %1 за раз появляются сами каждые %2 с и взрываются</translation>
     </message>
     <message>
         <source>%1 Minion Attack and Cast Speed for %2 s on Double Damage (%3 a second): up %4 of the time</source>

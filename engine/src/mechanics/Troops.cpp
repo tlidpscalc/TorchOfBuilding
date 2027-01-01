@@ -49,6 +49,7 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     minionStates();   // Troops.cpp
     magusTraits();   // Magi.cpp
     troopUses();   // Troops.cpp
+    phantomBlink();   // Troops.cpp
     recentlySummoned();   // Troops.cpp
     allyBlessings();   // Troops.cpp
     troopOverload();   // Troops.cpp
@@ -322,6 +323,19 @@ void CalcContext::troopUses() {
     // "For every Spider Tank summoned by this skill", Machine Army's "For each Minion on the field": the troops up.
     cfg.vars.try_emplace("troops summoned", s.minions.troops * alive);
     cfg.vars.try_emplace("minions on the field", s.minions.troops * alive);
+}
+
+// Flicker: how far a Grim Phantom Blinks to the dummy (three clips of the owner's, 2027-01-01, metres from the dummy's rings): 2 m
+// with you beside it, 6 m from 9.6 m away, 12.7 m from 14.9 m: it appears about 3.5 m from you, more or less towards the dummy.
+// The farthest hits are x1.20 the closest, 1.21 at the card's +2.05% a metre. ASSUMED: 3 m nearer than you, never under 2 m.
+void CalcContext::phantomBlink() {
+    constexpr double kAppearsAt = 3.0, kLeast = 2.0;
+    if (std::ranges::none_of(s.minions.skills, [](const MainSkill::MinionSkill& ms) {
+            return std::ranges::any_of(ms.own, [](const Mod& m) { return m.per && m.per->var == "minion blink metres"; });
+        }))
+        return;
+    const double metres = cfg.vars.try_emplace("minion blink metres", std::max(kLeast, cfg.varOr("metres from the dummy", 4.0) - kAppearsAt)).first->second;
+    r.breakdown.add("Troops", std::format("Flicker: each troop Blinks {:.3g} m", metres));
 }
 
 // "+30% additional damage for recently summoned Minions" (Whisperwind Leaves; owner, 2026-12-23): for 4 s after each summon,
@@ -630,12 +644,19 @@ static bool touchesAtOnce(const std::string& skill) {
     return skill.starts_with("Module: ") && skill != "Module: Goblin Priest of Elements";
 }
 
+// A Spider Tank hits as soon from every place with you on the dummy, the default (owner, 2027-01-01; clip _1713: every second
+// trigger of Fuel War with War caught, 2.5 explosions a second). A step away it misses one (clip _1711, 1.67): Config.
+static bool sameFromEveryPlace(const std::string& skill) { return skill == "Summon Spider Tank"; }
+constexpr double kNearerSeconds = 0.025;
+
 double CalcContext::selfDestructSeconds(const MainSkill::MinionSkill& ms) {
     constexpr double kStandSeconds = 0.44, kChargeSeconds = 0.18, kModuleChargeSeconds = 0.05;
     const EvalContext mc = skillCtx(ms);
     const double speed = (1.0 + troopDb.sum(ModType::Increased, {"AttackSpeed", "Speed"}, mc) / 100.0) * troopDb.more({"AttackSpeed", "Speed"}, mc);
     return std::clamp(cfg.varOr("self-destruct seconds", kStandSeconds / std::max(0.01, speed) +
-                                                            (touchesAtOnce(s.name) ? kModuleChargeSeconds : kChargeSeconds)), 0.0, 1.0);
+                                                            (touchesAtOnce(s.name)        ? kModuleChargeSeconds
+                                                             : sameFromEveryPlace(s.name) ? kChargeSeconds - kNearerSeconds
+                                                                                          : kChargeSeconds)), 0.0, 1.0);
 }
 
 // Explosions a second of each troop with Fuel War with War, in the game's 1/30 s frames (owner's clips, 2027-01-01): a
@@ -677,11 +698,22 @@ double CalcContext::selfDestructRate(const MainSkill::MinionSkill& ms, bool repo
     const double atATime = std::min(troops, std::max(1.0, 1.0 + base("TroopsSummonedAtATime")));
     const double casts = std::max(1.0, std::ceil(seconds * recasts - 1e-9));
     // A troop that touches the enemy at once does so from every place, and a time set in Config is every troop's.
-    const double nearer = touchesAtOnce(s.name) || build.config.var("self-destruct seconds") ? 0.0 : 0.025;
+    const double nearer = touchesAtOnce(s.name) || sameFromEveryPlace(s.name) || build.config.var("self-destruct seconds") ? 0.0 : kNearerSeconds;
     const double settled = base("FuelWarEvery") > 0.0 && recasts > 0.0 && seconds > 0.0
                                ? triggeredExplosions(recasts, seconds, nearer, static_cast<int>(troops), static_cast<int>(atATime))
                                : recasts / casts * std::min(1.0, casts * atATime / troops);
-    const double rate = settled * cfg.varOr("self-destruct started", 1.0);
+    // Grim Phantoms come by themselves every 1 s as their card says: casts and Fuel War with War bring no more (owner and
+    // clips, 2027-01-01: every 31 frames of 30 a second, now and then 30, with the places empty for 24 of them). As many
+    // come together as a cast brings: three with Charge Calling's +1 and Rally's +1 (clip _1758), one with Machine Lord.
+    // With Flicker, Cooldown Recovery Speed shortens the second. ASSUMED: the frame more stays, whatever the interval.
+    const bool byThemselves = s.minions.troopsAutoSummon;
+    double ownInterval = 1.0;
+    if (byThemselves) {
+        if (flagSet("AutoSummonFromRecovery") && characterRecovery > 0.0) ownInterval /= characterRecovery;
+        ownInterval = (std::ceil(ownInterval * kFramesPerSecond - 1e-9) + 1.0) / kFramesPerSecond;
+    }
+    const double rate = (byThemselves ? std::min(atATime / ownInterval / troops, 1.0 / std::max(1e-3, seconds)) : settled) *
+                        cfg.varOr("self-destruct started", 1.0);
     if (report && seconds > 0.0) r.coldRamps.push_back({"self-destruct started", "Self-Destruct", 1.0, 0.0, 1.0 / seconds, 1.0});
     // Mechanical Parts (owner, 2026-11-10): a chance on each explosion, each pick-up counted for 4 s on its own; Artificial
     // Moon's bonus is up while one came in the last 4 s. Config "mechanical parts picked up recently" sets the count.
@@ -696,7 +728,9 @@ double CalcContext::selfDestructRate(const MainSkill::MinionSkill& ms, bool repo
     if (report) traitStat(r, "Self-Destructs a second", std::format("{:.3g}", troops * rate), {{"Each troop", std::format("{:.3g}", rate)}});
     if (report && chance > 0.0)
         traitStat(r, "Mechanical Parts picked up recently", std::format("{:.3g}", *cfg.var("mechanical parts picked up recently")));
-    if (report)
+    if (report && byThemselves)
+        r.breakdown.add("Troops", std::format("Self-Destruct: {:g} at a time come by themselves every {:.3g} s and explode", atATime, ownInterval));
+    else if (report)
         r.breakdown.add("Troops", std::format("Self-Destruct: each troop explodes {:.3g} times a second ({:.3g} s to explode, {} cast {:.3g} "
                                               "times a second, {:g} at a time)", rate, seconds, s.name, recasts, atATime));
     return rate;

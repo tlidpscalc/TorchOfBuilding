@@ -232,7 +232,6 @@ namespace {
     QT_TRANSLATE_NOOP("ConfigPage", "Terra charges consumed"),
     QT_TRANSLATE_NOOP("ConfigPage", "The buff is active"),
     QT_TRANSLATE_NOOP("ConfigPage", "The empower skill of minions summoned by the supported skill lasts"),
-    QT_TRANSLATE_NOOP("ConfigPage", "The fissure created by the supported skill spreads"),
     QT_TRANSLATE_NOOP("ConfigPage", "The supported skill lasts"),
     QT_TRANSLATE_NOOP("ConfigPage", "This effect is ready or triggered"),
     QT_TRANSLATE_NOOP("ConfigPage", "This unit is within a sentry's area"),

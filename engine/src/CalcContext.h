@@ -361,6 +361,7 @@ struct CalcContext {
     void holyDomain();   // HolyDomain.cpp
     void channelledParts();
     void channelledSpell();
+    double ringTurnsPerSecond() const;   // Ring of Blades' blades
     void galeSeconds();
 
     // --- Speed.cpp ------------------------------------------------------------------------------------------
@@ -571,6 +572,7 @@ struct CalcContext {
     TagMask troopTags{};
     double recasts = 0.0;
     double life{};
+    void phantomBlink();   // Troops.cpp
     double selfDestructSeconds(const MainSkill::MinionSkill& ms);   // Troops.cpp
     double selfDestructRate(const MainSkill::MinionSkill& ms, bool report);   // Troops.cpp
     double alive = 1.0;
@@ -779,6 +781,7 @@ struct CalcContext {
     double terraLasts = 0.0;   // terra: one Terra's time, to its end or the next cast
     void terraExpansion();
     double batters();   // Hail Mary: Batters a cast
+    void smallFlameTerras();
     void eruptions();
 
     // --- Sheet.cpp ------------------------------------------------------------------------------------------

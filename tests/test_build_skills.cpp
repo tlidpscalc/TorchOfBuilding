@@ -159,8 +159,25 @@ TEST_CASE("Channelling: held stacks at max, Beams spend them and start again fro
     CHECK(channel("Thundercloud", {}).hitDps == Approx(perHit * 5.0));                              // 1 hit/s per stack
     CHECK(channel("Thundercloud", {"+6 Max Channeled Stacks"}).hitDps == Approx(perHit * 9.0));     // max at 9
     CHECK(channel("Thundercloud", {"+100% Cast Speed"}).hitDps == Approx(perHit * 5.0));            // not cast speed
+    // Heavy Cloud (owner's clip, 2027-01-01: 15 hits/s at 5 stacks): all 3 clouds strike the dummy.
+    const char* heavy = "The supported skill generates 2 additional Thunderclouds, but -66% additional duration";
+    CHECK(channel("Thundercloud", {heavy}).hitDps == Approx(perHit * 15.0));
     CHECK(channel("Ring of Blades", {}).hitDps == Approx(perHit * 5.0));                            // 5 blades, 1 hit/s each
     CHECK(channel("Ring of Blades", {}, {{"ring of blades hits per blade", 2.0}}).hitDps == Approx(perHit * 10.0));
+    // A turn of the ring (owner's clips, 2027-01-01, 60 fps): 77.9 frames at +108% Skill Area, 69.05 with +20% Projectile Speed too.
+    CHECK(channel("Ring of Blades", {"+108% Skill Area"}).hitDps == Approx(perHit * 5.0 * 60.0 / 77.9).epsilon(0.002));
+    CHECK(channel("Ring of Blades", {"+108% Skill Area", "+20% Projectile Speed"}).hitDps == Approx(perHit * 5.0 * 60.0 / 69.05).epsilon(0.008));
+    // However fast they turn, a blade hits at most every 0.25 s (card; owner, 2027-01-01).
+    CHECK(channel("Ring of Blades", {"+1000% Projectile Speed"}).hitDps == Approx(perHit * 5.0 * 4.0));
+    // Strength in Numbers (owner's clips, 2027-01-01): a Minion's ring of 3 blades hits as yours do; of 1, 2 and 3 Guards out, 0, 1 and 2 rings hit.
+    const char* numbers = "When the supported skill generates a Projectile, it generates additional Projectiles for up to 6 Minions, but "
+                          "each Minion can only have up to 3 Projectiles";
+    CHECK(channel("Ring of Blades", {numbers}).hitDps == Approx(perHit * 5.0));   // no Minions
+    CHECK(channel("Ring of Blades", {numbers}, {{"minions with blades hitting", 1}}).hitDps == Approx(perHit * 8.0));
+    CHECK(channel("Ring of Blades", {numbers}, {{"minions with blades hitting", 9}}).hitDps == Approx(perHit * 23.0));   // 6 at most
+    CHECK(channel("Ring of Blades", {numbers}, {{"minions with blades hitting", 1}, {"channeled stacks", 2}}).hitDps == Approx(perHit * 4.0));
+    for (const double out : {1.0, 2.0, 3.0, 9.0})
+        CHECK(channel("Ring of Blades", {numbers}, {{"synthetic troops in map", out}}).hitDps == Approx(perHit * (5.0 + 3.0 * std::min(out - 1.0, 6.0))));
     // Blade Formation (owner, 2026-12-06): every blade out at once, 5 + 1 per +1 Projectile Quantity, up to +7.
     const char* atOnce = "When casting the supported skill, creates all Projectiles at once";
     const char* perQuantity = "+1 Max Projectiles for the supported skill for every +1 Projectile Quantity, up to +7";
@@ -207,12 +224,17 @@ TEST_CASE("Channelling: held stacks at max, Beams spend them and start again fro
     // Min caps at Max - 1: +4 Min already starts a Beam at max, so it is at max (and spends) every round.
     CHECK(channel("Test Beam", {"+4 to the Min Channeled Stacks"}).hitDps == Approx(base * 1.5));
 
-    // Whirlwind spends its stacks too, though it is not a Beam (owner): every round sweeps (100%), and the round at
-    // max (one in 5) also has the 20% chance of a 400% Steep Strike; its stacks average 3 (+30%).
+    // Whirlwind spends its stacks too, though it is not a Beam (owner): every round sweeps (100%), but the round at
+    // max (one in 5) has the 20% chance of a 400% Steep Strike in the sweep's place (owner's clips, 2027-01-01: one number,
+    // twice a sweep's); its stacks average 3 (+30%).
     const double strike = channel("Test Strike", {}).hitDps;   // 200% weapon damage, same attack speed
-    CHECK(channel("Whirlwind", {}).hitDps == Approx(strike / 2.0 * (1.0 + 0.04 * 4.0) * 1.3));
+    CHECK(channel("Whirlwind", {}).hitDps == Approx(strike / 2.0 * (0.96 + 0.04 * 4.0) * 1.3));
     CHECK(channel("Whirlwind", {"+4 to the Min Channeled Stacks"}).hitDps ==
-          Approx(strike / 2.0 * (1.0 + 0.2 * 4.0) * 1.5));
+          Approx(strike / 2.0 * (0.8 + 0.2 * 4.0) * 1.5));
+
+    // Endless Wind: the Steep Strike is one Wind Blade, for the same damage.
+    const char* endless = "Steep Strikes of the supported skill release Wind Blades at enemies within 20m instead of dealing damage to enemies around you";
+    CHECK(channel("Whirlwind", {endless}).hitDps == Approx(strike / 2.0 * (0.96 + 0.04 * 4.0) * 1.3));
 
     // Beam reaps once per trip to max: 2 rounds/s over 5 rounds, or 3 rounds with +2 Min.
     const double wilt = 20 * 3 * 0.7;
@@ -2313,6 +2335,8 @@ TEST_CASE("A support that gives or takes a tag changes the skill's tags and its 
     CHECK(supportTagChange(skills["Sparkle: Magnetic Field (Magnificent)"]).add == bit(SkillTag::Chain));
     CHECK(supportTagChange(skills["Shadow Shot: Eradicate (Magnificent)"]).add == bit(SkillTag::Empower));
     CHECK(supportTagChange(skills["Wind Projectiles"]).add == 0);
+    CHECK(supportTagChange(skills["Flame Focus: Flint (Magnificent)"]).add == bit(SkillTag::Persistent));
+    CHECK(parseModLine("The supported skill now has the Hit, Persistent, and Damage Over Time tags").inert);
 
     auto mainTags = [](const char* skill, const char* support) {
         nlohmann::json build = {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"supports", {{{"name", support}}}}}}}}}};
@@ -2324,7 +2348,6 @@ TEST_CASE("A support that gives or takes a tag changes the skill's tags and its 
     CHECK(parseModLine("The supported skill now has the Projectile tag. Wind Blade Quantity is not affected by Projectile Quantity bonuses").inert);
     CHECK(parseModLine("Removes the Area tag from the supported skill").inert);
     CHECK(parseModLine("The supported skill becomes an Empower Skill").inert);
-    CHECK_FALSE(parseModLine("The supported skill now has the Hit, Persistent, and Damage Over Time tags").ok);
 }
 
 // BuildState::filled (2026-12-04, for tools that show the engine's numbers): a skill or support with no level is worked
@@ -3610,6 +3633,22 @@ TEST_CASE("Summon Spider Tank: Steamroll: a Pulse of 250% on every 13th hit") {
     const double plain = quickSupport("Summon Spider Tank", nullptr, 0, {}).dps;
     CHECK(quickSupport("Summon Spider Tank", "Summon Spider Tank: Steamroll (Magnificent)", 2, {none}).dps ==
           Approx(plain * (1.0 + 2.5 / 13.0)));
+}
+
+TEST_CASE("Corrosive Shot: Degeneration: a chance of one more Wilt for each of its Terras") {
+    // The line is on the card, whatever was rolled (canvasFixedLines).
+    const auto gain = [](const char* gear, bool atFull) {
+        const nlohmann::json config = {{"flags", {"cast terra at full charges"}}};
+        const auto wilt = [&](const char* support) {
+            return ailmentDps(quickSupport("Corrosive Shot", support, 4, {"+0% additional damage for the supported skill"},
+                                           {"Adds 10 - 30 Base Wilt Damage", "+20% Wilt chance", gear}, atFull ? config : nlohmann::json::object()), "wilt");
+        };
+        return wilt("Corrosive Shot: Degeneration (Noble)") / wilt(nullptr);
+    };
+    CHECK(gain("+0 Max Terra Quantity", true) == Approx(1.5));
+    // A second one is up only when cast before the first ends.
+    CHECK(gain("+1 Max Terra Quantity", false) == Approx(1.5));
+    CHECK(gain("+1 Max Terra Quantity", true) == Approx(2.0));
 }
 
 TEST_CASE("A Vorax neck's Terra Charge on using a Terra Skill shortens the wait for full charges") {
@@ -5165,6 +5204,9 @@ TEST_CASE("Ice Focus: Solemn Chill's damage over time, Flame Focus: Blast's crit
     REQUIRE(blasted > 0.0);
     CHECK(focus("Flame Focus", {nullptr, nullptr, flint, nullptr, blast}, {ignite, "+100% Critical Strike Damage"}) / blasted ==
           Approx(1.5 / 1.3).epsilon(0.03));
+    // Flint's Persistent tag: Persistent bonuses reach Melting Strike.
+    CHECK(focus("Flame Focus", {nullptr, nullptr, flint, nullptr, nullptr}, {ignite, "+50% additional Persistent Damage"}) /
+              focus("Flame Focus", {nullptr, nullptr, flint, nullptr, nullptr}, {ignite}) == Approx(1.5));
 }
 
 TEST_CASE("Lightning Beam: its Thunderbolts fire the Beam at your Cast Speed (owner's clips, 2026-12-23)") {
@@ -5234,9 +5276,17 @@ TEST_CASE("Canvas supports' debuffs on the enemy: Scorched Earth, Feud, Infectio
     };
     const char* scorched = "+29% additional Fire Damage taken for enemies standing in the supported skill's Burning Terra";
     CHECK(gain("Flame Jet", "Flame Jet: Scorched Earth (Magnificent)", scorched) == Approx(1.29));
+    // Its small Flame Terras (owner's clips, 2027-01-01): 2 bombs each 0.49 s, 1.5 s each, 3.4% of the Terra's damage over time.
+    const SkillDpsResult jet = quickSupport("Flame Jet", "Flame Jet: Scorched Earth (Magnificent)", 2, {none}), bare = quickSupport("Flame Jet", nullptr, 0, {});
+    REQUIRE(bare.dps > bare.hitDps);
+    CHECK((jet.dps - jet.hitDps) / (bare.dps - bare.hitDps) == Approx(1.0 + 0.034 * 2 * 1.5 / 0.49));
     // On the enemy, so your other Fire skills have it too, a Cold one not.
     CHECK(gain("Flame Jet", "Flame Jet: Scorched Earth (Magnificent)", scorched, {}, "Path of Flames") == Approx(1.29));
     CHECK(gain("Flame Jet", "Flame Jet: Scorched Earth (Magnificent)", scorched, {}, "Icebound Beam") == Approx(1.0));
+    // Headwind: the dummy counts as knocked back (owner's clips, 2027-01-01), for every skill that hits it.
+    const char* headwind = "+50% Knockback Chance for this skill. +20% additional damage taken by enemies recently knocked back by this skill";
+    CHECK(gain("Howling Gale", "Howling Gale: Headwind (Magnificent)", headwind) == Approx(1.2));
+    CHECK(gain("Howling Gale", "Howling Gale: Headwind (Magnificent)", headwind, {}, "Icebound Beam") == Approx(1.2));
     CHECK(gain("Haunting Abomination", "Haunting Abomination: Feud (Magnificent)",
                "+18% additional damage taken by the enemy selected by the supported skill") == Approx(1.18));
     CHECK(gain("Corrosion Focus", "Corrosion Focus: Infection (Magnificent)",

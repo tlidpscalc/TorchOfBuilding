@@ -116,7 +116,7 @@ const EnemySetting* enemySetting(const std::string& name) {
 const char* kEngineVars[] = {
     "fight duration", "affliction", "focus blessing", "agility blessing", "tenacity blessing",
     "fervor rating", "blur rating", "beam reaps per second", "character level", "numbed stacks", "cast spread frames",
-    "projectiles hitting the dummy", "ring of blades hits per blade", "terra recast interval",
+    "projectiles hitting the dummy", "ring of blades hits per blade", "minions with blades hitting", "terra recast interval",
     "icy blades hitting the dummy", "mobility cast time", "metres moved per second", "spirit magus growth",
     "metres from the dummy", "laceration stacks", "evasions in the last 10 s", "troop life lost", "life consumed recently",
     "tenacity blessing on enemy", "mana consumed recently", "breeze stacks", "reconjuring life restoration",

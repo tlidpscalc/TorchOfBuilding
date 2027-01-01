@@ -171,6 +171,7 @@ const Row kRows[] = {
     {"rain of arrows projectiles hitting the dummy", QT_TRANSLATE_NOOP("ConfigPage", "Rain of Arrows projectiles hitting the dummy"), G::Enemy, K::Count},
     {"sweeping fury projectiles hitting dummy", QT_TRANSLATE_NOOP("ConfigPage", "Sweeping Fury ring projectiles hitting the enemy"), G::Enemy, K::Count},
     {"ring of blades hits per blade", QT_TRANSLATE_NOOP("ConfigPage", "Ring of Blades hits per blade"), G::Enemy, K::Count},
+    {"minions with blades hitting", QT_TRANSLATE_NOOP("ConfigPage", "Minions whose Ring of Blades hits"), G::Enemy, K::Count},
     {"currents targets", QT_TRANSLATE_NOOP("ConfigPage", "Targets the Currents reach"), G::Enemy, K::Count, true},
 
     // Debuffs on the enemy
@@ -360,7 +361,7 @@ const std::set<std::string, std::less<>> kInternalVars = {
     "dark gate recently uptime", "ultimates used recently", "own ultimates in the last 6 s", "synthetic troops in map", "movement speed of base",
     "links under the maximum", "legendary medium talents allocated", "minion skill area", "spell skill level bonus", "all skills level bonus",
     "non-exclusive support skill equipped",
-    "closeness to the enemy", "enemies defeated a focus strike",
+    "closeness to the enemy", "minion blink metres", "enemies defeated a focus strike",
     "follower arcane circle interval", "follower mystic spread chance", "follower spell burst",
 };
 

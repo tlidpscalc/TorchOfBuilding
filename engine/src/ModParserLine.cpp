@@ -37,6 +37,8 @@ const std::vector<Re>& inertPatterns() {
         // Lightning Shot: Crossed Lightning's extra bolts do nothing on the dummy (owner, 2026-12-08).
         re(R"(^lightning shot bolts by dexterity$)"),
         re(R"(^whirlwind blade circling speed$)"),
+        // Whirlwind: Endless Wind: one Wind Blade for the Steep Strike's own damage (owner's clips, 2027-01-01).
+        re(R"(^steep strikes (?:of the supported skill )?release wind blades at enemies within \d+ ?m instead of dealing damage to enemies around you$)"),
         // Cat's Night Safari: Hunting Instinct's uptime counts the stacks (huntingInstinct, SkillDps.cpp).
         re(R"(^gains 1 stack of interest upon dealing damage to an elite enemy\b)"),
         // Thunder Slash: Blade Cluster's extra Steep Strikes cannot hit the same enemy (no Shotgun Effect; owner, 2026-12-10).
@@ -393,11 +395,13 @@ const std::vector<Re>& inertPatterns() {
         re(R"(^[a-z' -]+:$)"),
         // A support giving or taking a tag ("The supported skill now has the Projectile tag", "becomes an Empower
         // Skill", "Removes the Area tag from the supported skill"): the loader reads it from the card
-        // (supportTagChange). Tags the engine has no name for (Hit, Damage Over Time) are not passed over.
+        // (supportTagChange). Tags the engine has no name for (Hit, Damage Over Time) are passed over only where named.
         re(R"(^(?:now )?(?:has|gains) the (?:projectile|chain|mobility|persistent|empower|channeled|area|melee|ranged|)"
            R"(spell|attack|horizontal|parabolic|cold|fire|lightning|erosion|physical) tag\.?)"
            R"((?: wind blade quantity is not affected by projectile quantity bonuses)?$|)"
            R"(^becomes an? (?:empower|channeled) skill\.?$|)"
+           // Flame Focus: Flint: Melting Strike hits and deals damage over time by itself; Persistent comes from the card.
+           R"(^now has the hit, persistent, and damage over time tags$|)"
            R"(^removes the \w+ tag from the supported skill$)"),
         // Psychic (owner, 2026-12-04): "+X% additional Damage Over Time against enemies with Max Affliction. Lasts for 4 s.
         // Only takes effect once on each enemy": up the first seconds against the one dummy, so off (it would count in a

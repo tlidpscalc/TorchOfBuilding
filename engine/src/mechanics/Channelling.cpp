@@ -202,10 +202,16 @@ void CalcContext::galeSeconds() {
 // --- Channelled spells (owner, 2026-10-27) ----------------------------------------------------------
 // Rounds come at cast speed and still count as casts; some skills hit at their own rate instead:
 // - Thundercloud: one cloud, one hit per second per stack, at most 9 (owner; dummy tests: 5 hits/s at 5 stacks, 8 at
-//   8, still 8 at 4.67 casts/s instead of 3: cast speed does not change it).
+//   8, still 8 at 4.67 casts/s instead of 3: cast speed does not change it). Heavy Cloud's 2 more clouds all strike the
+//   dummy at the full rate (owner's clip, 2027-01-01: 15 hits/s at 5 stacks). ASSUMED: each has the 9 of its own.
 // - Ring of Blades: one blade per round, up to 5; each blade passed the dummy about once a second (owner's dummy
-//   test). Skill Area widens the orbit and likely changes this (owner), so Config var "ring of blades hits per
-//   blade" overrides it, at most once per 0.25 s.
+//   test). Skill Area widens the orbit, Projectile Speed moves the blades faster (owner's clips, 2027-01-01, ring size seen
+//   with no change by Projectile Speed): 60 frames a turn with neither, 77.9 at +108% Skill Area, 69.05 with +20% Projectile
+//   Speed too. ASSUMED fit: 0.25 + 0.75 x Projectile Speed / radius turns a second (60, 77.9, 68.6). Config var "ring of
+//   blades hits per blade" overrides it, at most once per 0.25 s. Strength in Numbers: a Minion's ring of up to 3 blades hits at the same
+//   rate when the ring reaches the dummy (owner's clips, 2027-01-01: of 1, 2 and 3 Machine Guards out, 0, 1 and 2 rings hit,
+//   the last with +108% Skill Area; the one right at the dummy has its blades pass outside it). So by default all the Minions
+//   in the map but one, Config "minions with blades hitting" up to the card's 6. ASSUMED: other Minions stand as the Guards do.
 // - Howling Gale: one Gale while channelling, Base Attack Frequency 1.5 scaled by Cast Speed bonuses (card).
 // Beams spend their stacks at max: the first part (Fire Beam, Cold Beam) hits every round and an at-max part
 // (Fire Explosion, Icy Blade) once per trip. Icebound Beam's projectiles are its Icy Blades, not its beam.
@@ -213,20 +219,34 @@ void CalcContext::channelledParts() {
     firstHits = r.hitsPerCast;   // hits of the first part per landing cast
 }
 
+double CalcContext::ringTurnsPerSecond() const {
+    const double area = (1.0 + db.sum(ModType::Increased, {"SkillArea"}, ctx) / 100.0) * db.more({"SkillArea"}, ctx);
+    const double speed = (1.0 + db.sum(ModType::Increased, {"ProjectileSpeed"}, ctx) / 100.0) * db.more({"ProjectileSpeed"}, ctx);
+    return area > 0.0 ? 0.25 + 0.75 * std::max(0.0, speed) / radiusForArea(1.0, area) : 1.0;
+}
+
 void CalcContext::channelledSpell() {
     const double stacks = cfg.varOr("channeled stacks", maxChannel);
     double rate = -1.0;
     if (s.is("Thundercloud")) {
-        rate = std::min(stacks, kThundercloudMaxFrequencyStacks);
+        const double clouds = 1.0 + std::max(0.0, base("ExtraThunderclouds"));
+        rate = clouds * std::min(stacks, kThundercloudMaxFrequencyStacks);
         r.breakdown.add("Channelling", std::format("Thundercloud: {:.2f} hits/s at {:.2f} stacks (1 per stack, "
                                                    "max at 9)", rate, stacks));
+        if (clouds > 1.0) r.breakdown.add("Channelling", std::format("Heavy Cloud: {:g} Thunderclouds", clouds));
     } else if (s.is("Ring of Blades")) {
         // Blade Formation (owner, 2026-12-06): all the blades at once, 5 + 1 per +1 Projectile Quantity (up to +7).
         const double formationExtra = std::clamp(base("MaxBladesPerQuantity") * std::floor(std::max(0.0, base("ProjectileQuantity"))),
                                                  0.0, base("MaxBladesFromQuantity"));
-        const double blades = flagSet("BladesAtOnce") ? kRingOfBladesMaxBlades + formationExtra
-                                                      : std::min(stacks, kRingOfBladesMaxBlades + formationExtra);
-        const double perBlade = std::clamp(cfg.varOr("ring of blades hits per blade", 1.0), 0.0, 4.0);
+        double blades = flagSet("BladesAtOnce") ? kRingOfBladesMaxBlades + formationExtra
+                                                : std::min(stacks, kRingOfBladesMaxBlades + formationExtra);
+        if (const double upTo = base("MinionBladesUpTo"); upTo > 0.0) {
+            double out = cfg.varOr("synthetic troops in map", 0.0);
+            for (const auto& [name, count] : build.magi.inMap) out += count;
+            const double hitting = cfg.vars.try_emplace("minions with blades hitting", std::clamp(out - 1.0, 0.0, upTo)).first->second;
+            blades += std::clamp(hitting, 0.0, upTo) * std::min(stacks, base("MinionBladesEach"));
+        }
+        const double perBlade = std::clamp(cfg.varOr("ring of blades hits per blade", ringTurnsPerSecond()), 0.0, 4.0);
         rate = blades * perBlade;
         r.breakdown.add("Channelling", std::format("Ring of Blades: {:.2f} blades x {:.2f} hits/s", blades, perBlade));
     } else if (s.is("Howling Gale")) {

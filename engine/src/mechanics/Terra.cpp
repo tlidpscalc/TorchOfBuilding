@@ -225,6 +225,13 @@ void CalcContext::terra() {
                                          maxCharges, restore,
                                          duration > 0.0 ? std::format(", Terra lasts {:.3g} s", duration) : std::string(),
                                          recast, cfg.varOr("terra charges consumed", 0.0)));
+    // Degeneration: a chance of one more Wilt for each of this skill's Terras up at once.
+    if (const double each = base("ExtraWiltPerTerra"); each > 0.0) {
+        const double up = std::min(1.0 + std::max(0.0, base("TerraQuantity")), duration > 0.0 ? duration / recast : 1.0);
+        Mod more = builtin("AilmentExtraStacks", ModType::Base, each / 100.0 * up, "Degeneration");
+        more.group = "wilt";
+        db.add(more);
+    }
     // Burst of Agony: Affliction on each of the Terra's ticks, one a second (owner, 2026-12-10), scaled by the Attack Speed
     // bonuses.
     if (const double perTick = base("TerraTickAffliction"); perTick > 0.0) {
@@ -274,6 +281,22 @@ void CalcContext::terraExpansion() {
 
 double CalcContext::batters() { return 1.0 + std::max(0.0, cfg.varOr("terra charges consumed", 0.0)); }
 
+// Flame Jet: Scorched Earth (owner's clips, 2027-01-01): each Fire Bomb leaves a small Flame Terra for 1.5 s, and all of them add
+// up. With 2 bombs every 0.49 s (6.1 Terras at once) they dealt 59 a second beside the Flame Terra's 281: 3.4% of it each.
+// ASSUMED: Skill Effect Duration lengthens them as it does the Flame Terra.
+void CalcContext::smallFlameTerras() {
+    constexpr double kShare = 0.034;
+    const double seconds = base("SmallFlameTerra");
+    if (seconds <= 0.0) return;
+    const double lasts = seconds * std::max(0.0, 1.0 + db.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) / 100.0) * db.more({"SkillEffectDuration"}, ctx);
+    double bombs = std::max(0.0, base("EruptedFireBombs"));
+    for (const auto& e : s.extraHits)
+        if (e.name == "Fire Bomb") bombs += e.count;
+    const double up = bombs * r.castsPerSecond * lasts;
+    db.add(builtin("SkillDotDamage", ModType::Additional, kShare * up * 100.0, "Small Flame Terras"));
+    r.breakdown.add("Damage over time", std::format("Small Flame Terras: {:.3g} at once, {:+.3g}% of the Flame Terra's damage", up, kShare * up * 100.0));
+}
+
 // Eruptions: the Terra hits every interval, shortened by Cast Speed (plain only, like Immolating World, unless the
 // card says additional Cast Speed applies too); the recasts themselves deal no hit (the Terra does the damage).
 // Barrage skills (Fallen Star) also take Barrage Wave Interval (owner); Nether Grasp's interval is fixed (owner).
@@ -296,6 +319,7 @@ void CalcContext::eruptions() {
         r.castsPerSecond = interval > 0.0 ? std::min(kMaxActionsPerSecond, speedFactor / interval) : kMaxActionsPerSecond;
         r.breakdown.add("Speed", std::format("Erupts every {:.3g} s{}: {:.3g} per second", interval,
                                              fixed ? "" : ", shortened by Cast Speed", r.castsPerSecond));
+        smallFlameTerras();
     }
 }
 

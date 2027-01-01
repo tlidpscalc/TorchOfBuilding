@@ -1431,6 +1431,16 @@ TEST_CASE("Groundshaker: the fissure's 1135% only on casts that consume a Demoli
         const double share = 1.0 / std::max(1.0, std::ceil(r.demolisherEvery * r.castsPerSecond - 1e-9));
         CHECK(partDps(r, "fissure secondary damage") ==
               Approx(partDps(r, "fission") * 1135.0 / 227.0 * share).epsilon(0.03));
+        // Cripple (owner's clip, 2027-01-01): the charged slam deals a tenth, the uncharged one and the explosion all of it.
+        nlohmann::json crippled = b;
+        crippled["items"].push_back({{"slot", "Ring 2"}, {"name", "Test Ring"}, {"lines", {
+            "-90% additional damage while the fissure created by the supported skill spreads",
+            "When the cast of the Supported Skill consumes Demolisher Charge, +45% additional damage for that cast"}}});
+        const SkillDpsResult c = calculateMainSkillDps(loadBuild(gameData(), crippled));
+        CHECK(partDps(c, "fission") == Approx(partDps(r, "fission") * (1.0 - share + share * 1.45 * 0.1)).epsilon(0.03));
+        CHECK(partDps(c, "fissure secondary damage") == Approx(partDps(r, "fissure secondary damage") * 1.45).epsilon(0.03));
+        crippled["items"].back()["lines"].push_back("When the fissure created by the supported skill spreads, inflicts Paralysis on enemies on hit");
+        CHECK(calculateMainSkillDps(loadBuild(gameData(), crippled)).hitDps > c.hitDps * 1.05);
         // Frequent Quake (owner's clip, 2026-12-10: 5 equal hits a cast): the fissure's 1135% becomes four hits of 227%.
         b["skills"]["active"][0]["supports"] = {{{"name", "Groundshaker: Frequent Quake (Magnificent)"}, {"stars", 1}, {"lines", {
             "When the supported skill consumes Demolisher Charge, -0.2 Fissure Spread Time",

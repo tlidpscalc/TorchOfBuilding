@@ -953,8 +953,8 @@ void CalcContext::attackParts() {
     std::vector<MainSkill::AttackComponent> parts = s.attackComponents;
     if (parts.empty()) parts.push_back({"hit", 100.0});
     // Slash-Strike (tlidb manual): each cast is a Sweep Slash, or a Steep Strike at the Steep Strike chance (Icy
-    // Blade's Explosion is part of the Steep Strike). Whirlwind (owner) sweeps every round, and the round at max,
-    // where it spends its stacks, also has the chance of a Steep Strike.
+    // Blade's Explosion is part of the Steep Strike). Whirlwind sweeps every round, but the round at max,
+    // where it spends its stacks, has the chance of a Steep Strike in place of its sweep (owner's clip, 2027-01-01).
     const bool slashStrike = s.tags & bit(SkillTag::SlashStrike);
     // "For every +6% Steep Strike chance" (Blazing Sun) counts the skill's chance, above 100% too; Config can set it.
     if (!cfg.var("steep strike chance")) cfg.vars["steep strike chance"] = std::max(0.0, base("SteepStrikeChance"));
@@ -996,7 +996,7 @@ void CalcContext::attackParts() {
     if (lunarRing > 1.0)
         r.breakdown.add("DPS", std::format("Lunar Ring: {:.0f}% of Steep Strikes launch a circular attack too", (lunarRing - 1.0) * 100.0));
     const double steepShare = spendsChannel ? steepChance / channelRounds : steepChance;
-    const double sweepShare = spendsChannel ? 1.0 : 1.0 - steepChance;
+    const double sweepShare = 1.0 - steepShare;
     if (slashStrike)
         r.breakdown.add("DPS", std::format("Slash-Strike: {:.0f}% Steep Strike chance, {:.3g} Steep Strikes per cast",
                                            steepChance * 100.0, steepShare));
@@ -1112,7 +1112,11 @@ void CalcContext::attackParts() {
         const bool quake = fissureLasts > 0.0 && fissureTick > 0.0;
         const double consuming = demoShare * demoScale * sentryDemolisher(attacksPerSecond);
         if (name == "fissure secondary damage") return quake ? 0.0 : consuming;
-        if (name == "fission" && quake) return charged + consuming * (1.0 + std::floor(fissureLasts / fissureTick + 1e-9) + collapseHits(fissureLasts, demoShare));
+        // Cripple's -90% (owner's clip, 2027-01-01: 3.2K uncharged, 458 charged, its explosion 22.8K): only the slam of a cast
+        // that consumes a charge. ASSUMED: Frequent Quake's ticks too (TLIBuilder's SS13 reading); not Collapse's hit.
+        const double crippled = consuming * std::min(0.0, base("SpreadingFissureDamage")) / 100.0;
+        if (name == "fission" && !quake) return charged + crippled;
+        if (name == "fission") return charged + crippled * (2.0 + std::floor(fissureLasts / fissureTick + 1e-9)) + consuming * (1.0 + std::floor(fissureLasts / fissureTick + 1e-9) + collapseHits(fissureLasts, demoShare));
         // Hammer of Ash (owner, 2026-12-05): "When the skill consumes Demolisher Charge, Embers cause explosion on hit":
         // the explosion only on the uses that consume one.
         if (s.explosionOnDemolisher && name == "explosion") return demoShare * demoScale * sentryDemolisher(attacksPerSecond);

@@ -246,7 +246,7 @@ void shareDialog(QWidget* parent, const nlohmann::json& build, const QString& pa
     form->addRow(QCoreApplication::translate("BuildLinks", "Your name"), author);
     layout->addLayout(form);
     // Off each time the window opens: a public build is the player's choice for this one build, never remembered.
-    auto* publish = new QCheckBox(QCoreApplication::translate("BuildLinks", "Also publish it in TLI Companion's public builds"));
+    auto* publish = new QCheckBox(QCoreApplication::translate("BuildLinks", "Publish it publicly in TLI Companion's build section"));
     publish->setObjectName("shareLinkPublish");
     publish->setToolTip(QCoreApplication::translate("BuildLinks", "Opens TLI Companion in your browser once the link is made. You log in there and confirm; "
         "until you do, only people with the link can see the build."));

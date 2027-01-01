@@ -54,9 +54,9 @@ by another developer, not by TorchOfBuilding. The app uses it only when you ask:
   the window (the title starts as the build's file name, without its folder; change it there if you like). **Anyone with the link can see the build.** No install id or API key is sent. The app keeps the link's
   delete key on your PC, so **Remove link** can take it down again; TLI Companion's own terms and privacy apply to
   what it stores.
-- **Also publish it in TLI Companion's public builds**, in the same window and off each time you open it: once the link
+- **Publish it publicly in TLI Companion's build section**, in the same window and off each time you open it: once the link
   is made, your browser opens its page on tlicompanion.com with the link's delete key after the `#`, which shows that
-  page the link is yours. You log in there and confirm; until you do, the build is not in their public list.
+  page the link is yours. You log in there and confirm; until you do, the build is not public there.
 - **Import / Share → Import share code or link**, when you paste a link: it fetches that build's share code from
   tlicompanion.com. Nothing about you or your builds is sent; TLI Companion sees the request as it sees any visit.
 - **Upgrades → Crafting cost**, only while you have it ticked (it is off at first): the app gets TLI Companion's list of

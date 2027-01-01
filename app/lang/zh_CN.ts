@@ -440,8 +440,8 @@
         <translation type="unfinished">链接已移除，之后将无法再打开。</translation>
     </message>
     <message>
-        <source>Also publish it in TLI Companion&apos;s public builds</source>
-        <translation type="unfinished">同时发布到 TLI Companion 的公开构筑</translation>
+        <source>Publish it publicly in TLI Companion&apos;s build section</source>
+        <translation type="unfinished">公开发布到 TLI Companion 的构筑区</translation>
     </message>
     <message>
         <source>Opens TLI Companion in your browser once the link is made. You log in there and confirm; until you do, only people with the link can see the build.</source>

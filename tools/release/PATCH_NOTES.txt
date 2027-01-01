@@ -12,7 +12,7 @@ Moto: Charge Calling
   suggested them.
 
 Share as link
-- New box, off by default: also publish the build in TLI Companion's public builds. Your browser opens their site once the
+- New box, off by default: publish the build publicly in TLI Companion's build section. Your browser opens their site once the
   link is made; log in there and confirm.
 
 0.14.7-alpha

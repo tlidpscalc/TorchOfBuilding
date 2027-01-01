@@ -440,8 +440,8 @@
         <translation type="unfinished">Ссылка удалена: она больше нигде не откроется.</translation>
     </message>
     <message>
-        <source>Also publish it in TLI Companion&apos;s public builds</source>
-        <translation type="unfinished">Также опубликовать среди открытых сборок TLI Companion</translation>
+        <source>Publish it publicly in TLI Companion&apos;s build section</source>
+        <translation type="unfinished">Опубликовать для всех в разделе сборок TLI Companion</translation>
     </message>
     <message>
         <source>Opens TLI Companion in your browser once the link is made. You log in there and confirm; until you do, only people with the link can see the build.</source>

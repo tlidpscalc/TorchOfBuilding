@@ -353,10 +353,27 @@ export interface Build extends Open {
   dummy_tests?: unknown[];
   /** The Notes tab (TorchOfBuilding 0.12.0 on), shared by all loadouts. */
   notes?: Notes;
+  /** The game's ids of the names this build uses (from the TorchOfBuilding release after 0.14.2). */
+  name_ids?: NameIds;
   /** Only in codes TorchOfBuilding makes (0.11.2 on): its DPS for each loadout then. */
   reported?: Reported;
   _comment?: string;
 }
+
+/**
+ * The game's id of each name the build uses, by kind, so a build still opens after a season renames something: a name the
+ * reader no longer knows is the one that id has now. Ids are unique within a kind only (a legendary and a base item can
+ * share a number). Optional: a build without it is read by its names.
+ */
+export type NameIds = Partial<
+  Record<
+    /** `skills` has the supports too; `trees` (hero trait trees) and `boards` (talent boards) are keyed by slug. */
+    "skills" | "trees" | "traits" | "boards" | "cores" | "pactspirits" | "fates" | "legendaries" | "bases",
+    /** Name -> id: a number, or text of digits. */
+    Record<string, number | string>
+  >
+> &
+  Open;
 
 /**
  * One note per editing tab. Each is a small HTML subset: <p>, <ul><li>, <b>, <i>, <u>, <br> and

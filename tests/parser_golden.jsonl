@@ -3595,7 +3595,7 @@
 {"in":"Skills triggered by Vendetta deal +90% additional damage to Elites while Endless Vendetta is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"triggered by vendetta","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":90.0}],"ok":true}
 {"in":"Small Fireball:","inert":true,"ok":true}
 {"in":"Small Fireballs launched by this skill cannot return or be Recalled","inert":true,"ok":true}
-{"in":"Solar Ring","mods":[{"conditions":[{"atLeast":0.0,"flag":"enemy outside the solar ring","negate":true,"var":""}],"stat":"DamageTaken","type":"Additional","value":40.0},{"stat":"SolarRing","type":"Flag","value":1.0},{"stat":"SkillArea","type":"Increased","value":48.0}],"ok":true}
+{"in":"Solar Ring","mods":[{"conditions":[{"atLeast":0.0,"flag":"enemy outside the solar ring","negate":true,"var":""},{"atLeast":1.0,"flag":"","negate":true,"var":"all skills level bonus"}],"stat":"DamageTaken","type":"Additional","value":40.0},{"conditions":[{"atLeast":0.0,"flag":"enemy outside the solar ring","negate":true,"var":""},{"atLeast":1.0,"flag":"","negate":false,"var":"all skills level bonus"}],"stat":"DamageTaken","type":"Additional","value":60.0},{"stat":"SolarRing","type":"Flag","value":1.0},{"stat":"SkillArea","type":"Increased","value":48.0}],"ok":true}
 {"in":"Spacetime Overlord","inert":true,"ok":true}
 {"in":"Spell Damage will not additionally reduce Evasion by default","mods":[{"stat":"NoSpellEvasionPenalty","type":"Base","value":1.0}],"ok":true}
 {"in":"Spider Tank Summoning:","inert":true,"ok":true}

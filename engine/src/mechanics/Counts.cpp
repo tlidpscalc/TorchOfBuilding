@@ -22,6 +22,9 @@ void CalcContext::levelAndCritCounts() {
                 levels += db.effectiveValue(m, spell);
         cfg.vars["spell skill level bonus"] = std::max(0.0, levels);
     }
+    // Solar Ring's hidden skill. ASSUMED: the lines for every skill only, not those for one kind ("+1 Area Skill Level").
+    if (readsVar("all skills level bonus") && !cfg.var("all skills level bonus"))
+        cfg.vars["all skills level bonus"] = std::max(0.0, db.sum(ModType::Base, {"SkillLevel"}, EvalContext{0, 0, &cfg, "", nullptr}));
     const bool minions = (s.tags & (bit(SkillTag::SyntheticTroop) | bit(SkillTag::SpiritMagus))) && !s.minions.skills.empty();
     const bool reaps = std::ranges::any_of(db.mods(), [](const Mod& m) { return m.stat == "ReapSource"; });
     cfg.flags.try_emplace("landed a critical strike or reaped in the last 8s", reaps || (!minions && !flagSet("CannotCrit")));

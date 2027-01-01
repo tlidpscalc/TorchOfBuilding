@@ -918,11 +918,21 @@ TOB_NOINLINE void addTheaShotgunAndRealmRules(std::vector<Rule>& r) {
     // Broken Sun Ring's keyword (tlidb): "+48% Skill Area; enemies within the Solar Ring take +40% additional damage
     // (Corona +60%) and are considered to be within 3m of you". The dummy is always inside it (owner) unless Config
     // says otherwise; the 3m part makes it Nearby and in Proximity whatever the distance switches say (SkillDps).
+    // The ring is a hidden skill, +40% at level 1 and +60% from level 2, where Corona starts: "+1 to All Skills' Levels" raises
+    // it (dummy readings, 2026-11-04: x1.42 without the line, x1.63 with it, Corona x1.58 and x1.61).
     r.push_back(Rule{re(R"(^(solar ring|corona)$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         Mod taken = make("DamageTaken", ModType::Additional, m[1].str() == "corona" ? 60.0 : 40.0);
-                         taken.conditions.push_back({"enemy outside the solar ring", true});
-                         out.push_back(std::move(taken));
+                         const auto taken = [&](double percent) -> Mod& {
+                             out.push_back(make("DamageTaken", ModType::Additional, percent));
+                             out.back().conditions.push_back({"enemy outside the solar ring", true});
+                             return out.back();
+                         };
+                         if (m[1].str() == "corona") {
+                             taken(60.0);
+                         } else {
+                             taken(40.0).conditions.push_back({"", true, "all skills level bonus", 1.0});
+                             taken(60.0).conditions.push_back({"", false, "all skills level bonus", 1.0});
+                         }
                          out.push_back(make("SolarRing", ModType::Flag, 1.0));
                          out.push_back(make("SkillArea", ModType::Increased, 48.0));   // yours, wherever the enemy stands
                          return true;

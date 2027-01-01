@@ -358,7 +358,7 @@ const std::set<std::string, std::less<>> kInternalVars = {
     "heat up stacks", "special ammo consumed", "rage", "night feather", "purgatory seconds", "ill omen stacks", "holy domain up",
     "frostfire rampage up", "frostfire radiance", "affliction on the enemy", "incisive uptime", "mechanical part recently uptime",
     "dark gate recently uptime", "ultimates used recently", "own ultimates in the last 6 s", "synthetic troops in map", "movement speed of base",
-    "links under the maximum", "legendary medium talents allocated", "minion skill area", "spell skill level bonus",
+    "links under the maximum", "legendary medium talents allocated", "minion skill area", "spell skill level bonus", "all skills level bonus",
     "non-exclusive support skill equipped",
     "closeness to the enemy", "enemies defeated a focus strike",
     "follower arcane circle interval", "follower mystic spread chance", "follower spell burst",

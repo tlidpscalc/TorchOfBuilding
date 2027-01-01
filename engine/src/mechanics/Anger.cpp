@@ -9,7 +9,8 @@ namespace tob::calc {
 // lines ("burst skill": Artificial Moon's for every 10 Rage) and the build's. Rampaging: its share of your Attack Speed
 // bonus is added, and each additional Attack Speed bonus counts at that share as an additional Cooldown Recovery Speed
 // (Hasten's +8% at 110%: +8.8%). ASSUMED: the Attack Speed is an attack's without the main skill's own supports and
-// lines (Burst's), as Vendetta's.
+// lines (Burst's), as Vendetta's. The cooldown then takes whole frames, rounded UP, as a Spell Tangle's casts do (owner,
+// 2027-01-01, not measured: a player's auto-burst at 15 a second, doubled at 30, fits it); ASSUMED: Furious Roar's too.
 void CalcContext::angerBurst() {
     if (build.burst && base("BurstCooldown") > 0.0) {
         Config burstCfg = cfg;
@@ -24,8 +25,12 @@ void CalcContext::angerBurst() {
             for (const auto& c : db.contributions(ModType::Additional, {"AttackSpeed", "Speed"}, burst)) more *= 1.0 + share * c.value / 100.0;
         }
         const double recovery = std::max(0.01, (1.0 + increased / 100.0) * more);
-        r.burstCooldown = base("BurstCooldown") / recovery;
-        r.burstCritCooldown = base("BurstCritCooldown") / recovery;
+        const auto onFrames = [](double seconds) {
+            return seconds > 0.0 ? std::max(1.0, std::ceil(seconds * kFramesPerSecond - 1e-9)) / kFramesPerSecond : 0.0;
+        };
+        r.burstRawCooldown = base("BurstCooldown") / recovery;
+        r.burstCooldown = onFrames(r.burstRawCooldown);
+        r.burstCritCooldown = onFrames(base("BurstCritCooldown") / recovery);
     }
 }
 

@@ -573,8 +573,8 @@ TEST_CASE("Anger: Rage, Berserk and Burst (owner, 2026-11-09)") {
     // The cooldown: +100% Attack Speed gives 3.6 hits a second; Burst comes every 0.3 s at most, and Artificial Moon's +30% at
     // 200 Rage or Rampaging's 110% of the +100% shortens it.
     CHECK(rehan({"Anger"}, {"+100% Attack Speed"}, true).burstsPerSecond == Approx(1.0 / 0.3));
-    CHECK(rehan({"Anger", "Moon"}, {"+100% Attack Speed"}, true).burstCooldown == Approx(0.3 / 1.3));
-    CHECK(rehan({"Anger", "Rampaging"}, {"+100% Attack Speed"}, true).burstCooldown == Approx(0.3 / 2.1));
+    CHECK(rehan({"Anger", "Moon"}, {"+100% Attack Speed"}, true).burstCooldown == Approx(7.0 / 30.0));   // 0.3 s / 1.3 is 6.92 frames
+    CHECK(rehan({"Anger", "Rampaging"}, {"+100% Attack Speed"}, true).burstCooldown == Approx(5.0 / 30.0));   // 4.29 frames
     CHECK(rehan({"Anger", "Rampaging"}, {"+100% Attack Speed"}, true).burstsPerSecond == Approx(3.6));
     // Furious Roar (Memory Revival): a Burst on Critical Strike too, with a cooldown of its own: 1.8 hits a second at 7.5%
     // crit add 0.135; with every hit a crit, as many as on hit. Its -20% additional Burst Damage.
@@ -697,13 +697,16 @@ TEST_CASE("Anger: Burst triggers itself from 15 a second on") {
         build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {recovery}}});
         return calculateMainSkillDps(loadBuild(gameData(), build));
     };
-    // 0.3 s / 4.5 is two frames.
+    // The cooldown takes whole frames, rounded up (owner, 2027-01-01): 0.3 s / 4.5 is two frames, 0.3 s / 9 one.
     const SkillDpsResult below = run("+349% Cooldown Recovery Speed"), at = run("+350% Cooldown Recovery Speed");
     CHECK_FALSE(below.burstSelfTriggers);
     CHECK(below.burstsPerSecond == Approx(below.castsPerSecond));
     CHECK(at.burstSelfTriggers);
     CHECK(at.burstsPerSecond == Approx(15.0));
-    CHECK(run("+500% Cooldown Recovery Speed").burstsPerSecond == Approx(20.0));
+    CHECK(below.burstCooldown == Approx(0.1));
+    CHECK(run("+799% Cooldown Recovery Speed").burstsPerSecond == Approx(15.0));
+    CHECK(run("+800% Cooldown Recovery Speed").burstsPerSecond == Approx(30.0));
+    CHECK(run("+2000% Cooldown Recovery Speed").burstsPerSecond == Approx(30.0));   // one a frame at most
     // A Spell main skill: a Melee Attack beside it sets it off once; nothing does without one.
     CHECK(run("+350% Cooldown Recovery Speed", "Chain Lightning", "Spiral Strike").burstsPerSecond == Approx(15.0));
     CHECK(run("+350% Cooldown Recovery Speed", "Chain Lightning").burstsPerSecond == 0.0);

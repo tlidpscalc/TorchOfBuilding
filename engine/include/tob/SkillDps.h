@@ -212,6 +212,7 @@ struct SkillDpsResult : OwnDefences {
     // Rehan's Anger: Burst's DPS (for Berserk's share of the time, in dps), its cooldown (s) and Bursts a second while
     // Berserk; Max Rage, the build-up to it (s), Berserk's length (s; 0 when it never ends) and its share of the time.
     double burstDps = 0.0, burstCooldown = 0.0, burstsPerSecond = 0.0;
+    double burstRawCooldown = 0.0;    // before it goes to whole frames
     bool burstSelfTriggers = false;   // Burst's own hit sets off the next one (SkillDps.cpp burstSustains)
     double burstCritCooldown = 0.0;   // Furious Roar: the Burst on Critical Strike's own cooldown (0: none)
     double maxRage = 0.0, rageBuildUp = 0.0, berserkDuration = 0.0, berserkUptime = 0.0;

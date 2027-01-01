@@ -8425,6 +8425,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Fast enough to trigger itself: a cooldown of two frames (0.067 s) or less</source>
         <translation type="unfinished">速度足够快，可自行触发：冷却时间不超过两帧（0.067 秒）</translation>
     </message>
+    <message>
+        <source>%1% more Cooldown Recovery Speed: %2 frames</source>
+        <translation type="unfinished">冷却回复速度再提高 %1%：%2 帧</translation>
+    </message>
+    <message>
+        <source>Rounded up to whole frames</source>
+        <translation type="unfinished">向上取整为整帧</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

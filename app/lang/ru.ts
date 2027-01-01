@@ -8425,6 +8425,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Fast enough to trigger itself: a cooldown of two frames (0.067 s) or less</source>
         <translation type="unfinished">Достаточно быстр, чтобы срабатывать сам: перезарядка два кадра (0.067 с) или меньше</translation>
     </message>
+    <message>
+        <source>%1% more Cooldown Recovery Speed: %2 frames</source>
+        <translation type="unfinished">Скорость перезарядки выше на %1%, кадров: %2</translation>
+    </message>
+    <message>
+        <source>Rounded up to whole frames</source>
+        <translation type="unfinished">Округлено вверх до целых кадров</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

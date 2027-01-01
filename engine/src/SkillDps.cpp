@@ -1902,7 +1902,7 @@ static std::tuple<double, double, std::string> burstTrigger(const BuildState& bu
 
 // Auto-burst: once its cooldown is short enough, Burst's own hit triggers the next Burst, so one Attack keeps it going at its cooldown's
 // rate. ASSUMED (owner, 2026-12-31, from a player's "around 15 bursts a second"; untested, docs/mechanics/needs-dummy-testing.md): from a
-// cooldown of two frames on. Slower, its hit does not trigger the next one (owner, 2026-11-09). A Melee Attack that only starts Berserk
+// cooldown of two frames on, once it is on whole frames (CalcContext::angerBurst). Slower, its hit does not trigger the next one (owner, 2026-11-09). A Melee Attack that only starts Berserk
 // sets it off as well. Burst Blast is a Spell: only where any hit triggers it. The Bursts on crit still come from your own hits.
 static bool burstSustains(const BuildState& build, double cooldown, double hits) {
     constexpr double kSustainSeconds = 2.0 / constants::kFramesPerSecond;
@@ -1930,7 +1930,14 @@ static void burstRows(SkillDpsResult& r, const BuildState& build, double bursts,
     auto row = [&](const std::string& name, const std::string& value, std::vector<SheetSource> sources = {}) {
         r.sheet.push_back({"Berserk", name, value, std::move(sources)});
     };
-    row("Burst cooldown", std::format("{:.3f} s", r.burstCooldown), {{"Base", std::format("{:g} s", db.sum(ModType::Base, {"BurstCooldown"}, character))}});
+    const double frames = std::round(r.burstCooldown * constants::kFramesPerSecond), raw = r.burstRawCooldown * constants::kFramesPerSecond;
+    row("Burst cooldown", std::format("{:.3f} s", r.burstCooldown),
+        {{"Base", std::format("{:g} s", db.sum(ModType::Base, {"BurstCooldown"}, character))},
+         {"Raw interval", std::format("{:.3f} s = {:.2f} frames", r.burstRawCooldown, raw)},
+         {"Rounded up to whole frames", std::format("{:g} frames of 1/{} s", frames, constants::kFramesPerSecond)}});
+    if (frames > 1.0)
+        r.sheet.back().sources.push_back({"Next breakpoint", std::format("{:.1f}% more Cooldown Recovery Speed: {:g} frames",
+                                                                          std::max(0.0, raw / (frames - 1.0) - 1.0) * 100.0, frames - 1.0)});
     row("Bursts per second", std::format("{:.3f}", bursts),
         {{r.burstSelfTriggers ? "Fast enough to trigger itself: a cooldown of two frames (0.067 s) or less"
                               : "The cooldown, or the hits a second of the Attack that triggers it if fewer", ""},
@@ -2283,6 +2290,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
         }
     if (burst) {
         r.burstCooldown = inBerserk.burstCooldown;
+        r.burstRawCooldown = inBerserk.burstRawCooldown;
         r.burstSelfTriggers = sustained;
         r.burstCritCooldown = inBerserk.burstCritCooldown;
         r.burstsPerSecond = uptime > 0.0 ? bursts : 0.0;

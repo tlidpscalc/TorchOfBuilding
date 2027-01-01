@@ -1240,7 +1240,7 @@ TOB_NOINLINE bool readTrailingClauses(std::string& s, ParseResult& result, Claus
     // consumed", "When consuming Demolisher Charge, this skill deals +90% additional Hit Damage". The engine applies
     // them to the share of casts that consume a charge.
     static const Re kConsumesDemolisher =
-        re(R"(^(.*?)(?: for this skill)? when (?:the skill consumes|this skill consumes|consuming) demolisher charge$|)"
+        re(R"(^(.*?)(?: for this skill)? when (?:the skill consumes|this skill consumes|the supported skill consumes|consuming) demolisher charge$|)"
            R"(^(.*?)(?: for this skill)? when demolisher charge is consumed$)");
     static const Re kConsumingDemolisherFirst = re(R"(^when consuming demolisher charge, (?:this skill deals )?(.+)$)");
     if (rxMatch(s, m, kConsumingDemolisherFirst)) {

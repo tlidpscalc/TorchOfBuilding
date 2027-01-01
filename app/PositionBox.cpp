@@ -10,7 +10,6 @@
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPushButton>
 #include <QTimer>
 #include <QToolButton>
@@ -130,7 +129,7 @@ void PositionMap::paintEvent(QPaintEvent*) {
     p.save();
     p.setClipRect(area());
     drawRings(p);
-    drawDummy(p);
+    rangemap::dummy(p, area().center(), pixelsPerMetre());
     drawPlayer(p);
     p.restore();
     drawRuler(p);
@@ -165,33 +164,6 @@ void PositionMap::drawRuler(QPainter& p) const {
     }
 }
 
-// The training dummy from above: its spiked base, the base's lit ring, and its two fists.
-void PositionMap::drawDummy(QPainter& p) const {
-    const QPointF c = area().center();
-    const double r = std::max(17.0, 0.9 * pixelsPerMetre());   // the base is about 0.9 m
-    QPainterPath base;
-    for (int i = 0; i < 16; ++i) {
-        const double a = i * std::numbers::pi / 8.0, reach = i % 2 == 0 ? r : r * 0.72;
-        const QPointF at = c + QPointF(std::cos(a), std::sin(a)) * reach;
-        if (i == 0) base.moveTo(at);
-        else base.lineTo(at);
-    }
-    base.closeSubpath();
-    p.setPen(QPen(QColor(30, 22, 24), 1));
-    p.setBrush(QColor(96, 24, 28));
-    p.drawPath(base);
-    p.setPen(QPen(QColor(90, 225, 235), std::max(1.5, r * 0.07)));
-    p.setBrush(QColor(52, 20, 24));
-    p.drawEllipse(c, r * 0.58, r * 0.58);
-    p.setPen(QPen(QColor(60, 10, 12), 1));
-    p.setBrush(QColor(196, 40, 38));
-    for (const double side : {-1.0, 1.0}) p.drawEllipse(c + QPointF(side * r * 0.46, r * 0.14), r * 0.24, r * 0.24);
-    p.drawEllipse(c, r * 0.36, r * 0.36);
-    p.setPen(Qt::NoPen);
-    p.setBrush(QColor(225, 225, 230));
-    p.drawEllipse(c, r * 0.12, r * 0.12);
-}
-
 // The player: a gold disc pointing at the dummy, a line to it and the metres on the line.
 void PositionMap::drawPlayer(QPainter& p) const {
     const theme::Tokens& t = theme::current();
@@ -204,15 +176,7 @@ void PositionMap::drawPlayer(QPainter& p) const {
     colour.setAlpha(set_ ? 255 : 130);
     p.setPen(QPen(colour, 1.5, set_ ? Qt::SolidLine : Qt::DashLine));
     p.drawLine(c, at);
-    const double a = std::atan2(c.y() - at.y(), c.x() - at.x());
-    auto polar = [&](double angle, double reach) { return at + QPointF(std::cos(a + angle), std::sin(a + angle)) * reach; };
-    p.setPen(QPen(t.window, 1.5));
-    p.setBrush(colour);
-    p.drawPolygon(QPolygonF({polar(0.0, 15.0), polar(0.75, 9.0), polar(-0.75, 9.0)}));
-    p.drawEllipse(at, 8.5, 8.5);
-    p.setPen(Qt::NoPen);
-    p.setBrush(t.goldText);
-    p.drawEllipse(at, 3.0, 3.0);
+    rangemap::player(p, at, std::atan2(c.y() - at.y(), c.x() - at.x()), colour);
     const QString text = (off ? QString::fromUtf8("→ ") : QString()) + metresText(position_.metres);
     QFont bold = font();
     bold.setBold(true);

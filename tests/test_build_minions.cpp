@@ -987,6 +987,7 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
     CHECK(phantoms({calling, atATime, eachMetre}, 14.9) / phantoms({calling, atATime}, 14.9) == Approx(1.0 + 0.0205 * 11.9));
     CHECK(phantoms({calling, atATime, "+100% Cooldown Recovery Speed"}) == Approx(phantom));
     CHECK(phantoms({calling, atATime, recovery, "+100% Cooldown Recovery Speed"}) / phantom == Approx(31.0 / 16.0));
+    CHECK(phantoms({calling, atATime, recovery, "+11.5% Cooldown Recovery Speed"}) / phantom == Approx(31.0 / 27.0));   // clip _1808
     // The Dummy's Cold Start: nothing explodes until those seconds after the first cast.
     auto started = [&](const nlohmann::json& vars) {
         for (const ColdRamp& c : calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime, fuel}, vars))).coldRamps)

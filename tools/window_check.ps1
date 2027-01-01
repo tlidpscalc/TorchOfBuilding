@@ -118,7 +118,7 @@ function Start-Run($r) {
     $info = New-Object Diagnostics.ProcessStartInfo $exe
     $info.WorkingDirectory = $root
     $info.UseShellExecute = $false
-    foreach ($k in @($info.EnvironmentVariables.Keys)) { if ($k -like "TOB_*") { $info.EnvironmentVariables.Remove($k) } }
+    foreach ($k in @($info.EnvironmentVariables.Keys)) { if ($k -like "TOB_*" -and $k -notlike "TOB_*_SHOT*") { $info.EnvironmentVariables.Remove($k) } }
     $vars = @{ QT_QPA_PLATFORM = "offscreen"
                TOB_SETTINGS_DIR = $settings; TOB_AUTOSAVE_MS = "400"; TOB_UITEST = $report
                TOB_FEEDBACK_URL = "http://127.0.0.1:$($ports[0])"; TOB_BUILDLINK_URL = "http://127.0.0.1:$($ports[1])" }

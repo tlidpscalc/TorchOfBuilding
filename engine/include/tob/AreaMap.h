@@ -18,7 +18,9 @@ struct AreaMap {
     };
     std::vector<Circle> circles;         // the biggest first
     std::vector<std::string> unknown;    // skills with an area whose radius is not known
-    std::vector<std::string> noArea;     // skills without the Area tag
+    std::vector<std::string> noArea;     // skills without the Area tag, or with no area to draw (MainSkill::noAreaOfItsOwn)
+    std::vector<Circle> unknownParts;    // a form of a skill drawn without it (Thunder Slash's Steep Strike)
+    double enemyMetres = 4.0;            // how far the enemy stands from you (Config "metres from the dummy")
 };
 
 // The skills by name with their results: the Full DPS parts, or the main skill alone.

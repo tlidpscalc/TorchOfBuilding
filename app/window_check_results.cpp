@@ -225,14 +225,14 @@ void checkAreaTab(MainWindow& w, const std::function<void(bool, const QString&)>
     for (const char* gear : {"items", "equipped", "inventory"}) several.erase(gear);   // a weapon that puts its own skill in slot 1
     several["skills"]["main"] = "Hound's Fangs";
     several["skills"]["active"] = {{{"name", "Hound's Fangs"}, {"level", 20}}, {{"name", "Thunder Spike"}, {"level", 20}, {"full_dps", true}},
-                                   {{"name", "Groundshaker"}, {"level", 20}, {"full_dps", true}}};
+                                   {{"name", "Charged Pummel"}, {"level", 20}, {"full_dps", true}}};
     several["extra_lines"] = {"+1 Shadow Quantity", "+50% additional Skill Area"};
     show(several);
     check(diagram->isVisibleTo(page) && !page->findChild<QLabel*>("areaMessage")->isVisibleTo(page) && page->findChildren<QFrame*>("areaRow").size() == 2 &&
               text("areaName").contains("Hound's Fangs: Massive Fang") && text("areaName").contains("Thunder Spike: Shadow Tracking Area"),
           "three Full DPS skills: the known ones are drawn: " + text("areaName") + " (" + text("areaRadius") + ")");
-    check(text("areaUnknown").contains("Thunder Spike") && text("areaUnknown").contains("Groundshaker") && !text("areaUnknown").contains("Hound"),
-          "and those whose radius is not known are named: " + text("areaUnknown"));
+    check(!text("areaUnknown").contains("Thunder Spike") && text("areaUnknown").contains("Charged Pummel") && !text("areaUnknown").contains("Hound"),
+          "and the one whose radius is not known is named, not Thunder Spike, which has only its Shadows' reach: " + text("areaUnknown"));
     check(!picker->isVisibleTo(&w) && (tabs->setCurrentIndex(0), picker->isVisibleTo(&w)), "the skill list hides on Area, which shows them all");
     tabs->setCurrentIndex(2);
     // Every size at which the scroll bar comes or goes: the diagram once followed its own width and never settled.
@@ -264,6 +264,33 @@ void checkAreaTab(MainWindow& w, const std::function<void(bool, const QString&)>
         if (auto* b = windowcheck::setting(w, "theme_" + was)) b->click();
         splitter->setSizes(sizes);
     }
+    // A fan points at the dummy, which stands where the Config tab has it; you are the middle (owner, 2027-01-01).
+    nlohmann::json fan = several;
+    fan["skills"]["main"] = "Thunder Slash";
+    fan["skills"]["active"] = {{{"name", "Thunder Slash"}, {"level", 20}}, {{"name", "Groundshaker"}, {"level", 20}, {"full_dps", true}}};
+    fan["skills"]["active"][0]["full_dps"] = true;
+    fan["extra_lines"] = nlohmann::json::array();
+    fan["config"]["vars"]["metres from the dummy"] = 5.0;
+    show(fan);
+    const auto* drawing = page->findChild<AreaDiagram*>("areaDiagram");
+    const auto sc = drawing->scale();
+    const tob::AreaCircle slash{.name = "Sweep Slash", .base = 5.5, .radius = 5.5, .fan = 90.0};
+    auto covers = [&](double right, double up) { return drawing->outline(slash).contains(sc.square.center() + QPointF(right, -up) * sc.pixelsPerMetre()); };
+    check(text("areaName").contains("Thunder Slash: Sweep Slash") && text("areaUnknown").isEmpty() && covers(5.0, 0.0) &&
+              covers(3.0, 2.5) && !covers(-2.0, 0.0) && !covers(1.0, 3.0) && sc.range >= 9.0,
+          "a fan in front of you, towards the dummy: " + text("areaName") + "; " + text("areaUnknown"));
+    const auto parts = page->findChildren<AreaDiagram*>("areaPartDiagram");   // Thunder Slash's two, Groundshaker's two
+    bool oneScale = parts.size() == 4;
+    for (const QString& skill : {QString("Thunder Slash"), QString("Groundshaker")}) {
+        std::vector<double> ranges;
+        for (const AreaDiagram* d : parts)
+            if (d->parentWidget()->findChild<QLabel*>("areaPartName")->text().startsWith(skill)) ranges.push_back(d->scale().range);
+        oneScale = oneScale && ranges.size() == 2 && ranges[0] == ranges[1];
+    }
+    check(oneScale && text("areaPartSize").contains("reach, 90") && text("areaPartSize").contains("long, 5.5 m wide"),
+          "each part of a skill has its own map, at the skill's one scale: " + text("areaPartName") + " (" + text("areaPartSize") + ")");
+    if (const QString dir = qEnvironmentVariable("TOB_AREA_SHOTS"); !dir.isEmpty())
+        page->findChild<QWidget*>("areaBody")->grab().save(QDir(dir).filePath("area_fan.png"));
     nlohmann::json none = several;
     none["skills"]["main"] = "Homing Frost Bolt";
     none["skills"]["active"] = {{{"name", "Homing Frost Bolt"}, {"level", 20}}};

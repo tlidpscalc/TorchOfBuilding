@@ -57,7 +57,6 @@ private:
     void moveTo(const QPointF& widgetPoint);
     void drawRings(QPainter& p) const;
     void drawRuler(QPainter& p) const;
-    void drawDummy(QPainter& p) const;
     void drawPlayer(QPainter& p) const;
 
     PlayerPosition position_;

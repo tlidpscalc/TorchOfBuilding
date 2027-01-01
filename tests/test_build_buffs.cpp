@@ -3173,3 +3173,13 @@ TEST_CASE("Life Tonic heals in the Life swing the DPS reads, as in the Dummy's L
     CHECK(with.berserkParts->berserkSeconds > without.berserkParts->berserkSeconds);
     CHECK(with.dps != Approx(without.dps));
 }
+
+TEST_CASE("Max stacks of each Blessing: N holds once the buffs have added their mods") {
+    // The cap is asked for again after the blessings' own mods are in (a crash report, 2027-01-01: it pointed at a moved mod).
+    const char* fixed = "Max stacks of each Blessing: 4";
+    const char* focusOnHit = "+100% chance to gain 1 stack of Focus Blessing on hit";
+    const SkillDpsResult r = skillWith("Test Bolt", {fixed, focusOnHit, "+3 to Max Focus Blessing Stacks", "Own 2 additional stacks of Focus Blessing"});
+    REQUIRE(sheetRow(r, "Max Focus Blessing"));
+    CHECK(sheetRow(r, "Max Focus Blessing")->value == "4");
+    CHECK(r.hitDps == Approx(skillWith("Test Bolt", {fixed}, {{"focus blessing", 4.0}}).hitDps));
+}

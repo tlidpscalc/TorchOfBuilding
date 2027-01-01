@@ -58,16 +58,16 @@ void CalcContext::blessingSources() {
     }
     // Divine Grace: "Max stacks of each Blessing: 4" caps every Blessing at 4 (owner, 2026-10-28): lines raising a
     // Blessing's max do nothing, and permanent "additional" stacks count within the cap.
-    fixedMax = db.findOverride("BlessingMaxFixed", ctx);
-    maxFocus = fixedMax ? fixedMax->value : std::max(0.0, kBaseMaxBlessings + focusBonus);
-    maxAgility = fixedMax ? fixedMax->value : std::max(0.0, kBaseMaxBlessings + agilityBonus);
-    maxTenacity = fixedMax ? fixedMax->value : std::max(0.0, kBaseMaxBlessings + tenacityBonus);
+    if (const Mod* fixed = db.findOverride("BlessingMaxFixed", ctx)) fixedMax = fixed->value;
+    maxFocus = fixedMax ? *fixedMax : std::max(0.0, kBaseMaxBlessings + focusBonus);
+    maxAgility = fixedMax ? *fixedMax : std::max(0.0, kBaseMaxBlessings + agilityBonus);
+    maxTenacity = fixedMax ? *fixedMax : std::max(0.0, kBaseMaxBlessings + tenacityBonus);
     // "for each stack of Max Focus Blessing" (owner, 2026-11-10): the max stacks, permanent ones counted.
     for (const auto& [t, max] : {std::pair{"Focus", maxFocus}, {"Agility", maxAgility}, {"Tenacity", maxTenacity}}) {
         std::string var = std::string("max ") + t + " blessing";
         var[4] = static_cast<char>(std::tolower(static_cast<unsigned char>(var[4])));
         double total = max + base(std::string("Additional") + t + "Blessing");
-        if (fixedMax) total = std::min(total, fixedMax->value);
+        if (fixedMax) total = std::min(total, *fixedMax);
         cfg.vars.try_emplace(var, total);
     }
 }
@@ -202,7 +202,7 @@ void CalcContext::miraculousSkills() {
 // A Blessing at its max stacks for `up` of the time, at `stacks` (permanent ones in) the rest of it: `stacks` on average.
 void CalcContext::raiseToMax(const std::string& t, double up, double& stacks) {
     double most = blessingMax(t) + base("Additional" + t + "Blessing");
-    if (fixedMax) most = std::min(most, fixedMax->value);
+    if (fixedMax) most = std::min(most, *fixedMax);
     if (up <= 0.0 || stacks >= most) return;
     stacks += up * (most - stacks);
     std::string var = t + " blessing";
@@ -394,7 +394,7 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
     if (source && regular > 0.0)
         r.coldRamps.push_back({var, t + " Blessing", regular, max, hitsPerSecond && castsPerSecond && rate < kUnbounded ? rate : 0.0, 1.0});
     double total = regular + base("Additional" + t + "Blessing");
-    if (fixedMax) total = std::min(total, fixedMax->value);
+    if (fixedMax) total = std::min(total, *fixedMax);
     cfg.vars[var] = total;
     if (total > 0) {
         cfg.flags[var + " active"] = true;

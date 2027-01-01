@@ -1,6 +1,13 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.14.8-alpha
+------------
+Moto: Charge Calling
+- Quantum Convergence's damage for Life lost no longer counts for troops that explode: each one is new, at full Life. So far
+  the app added up the Life of one troop after another, so builds with these gloves read higher and "Find upgrades"
+  suggested them.
+
 0.14.7-alpha
 ------------
 Followers

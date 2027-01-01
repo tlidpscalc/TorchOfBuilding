@@ -958,6 +958,10 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
     // each 115% of 300, half taken by the dummy's armor.
     const double each = 300 * 1.15 * 0.5 * crit;
     CHECK(calculateMainSkillDps(guards).dps == Approx(20.0 * each));
+    // Quantum Convergence (owner, 2027-01-01): each exploding troop is a new one at full Life, so the Life its line consumes adds nothing.
+    const char* consumes = "Consumes 10% of current Life when Synthetic Troop Minions use skills";
+    const char* lost = "For every 5% Life lost by a Synthetic Troop Minion in the last second, +10% additional damage. Stacks up to 13 time(s)";
+    CHECK(calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime, fuel, consumes, lost}))).dps == Approx(20.0 * each));
     // Spider Egg (owner's clip, 2027-01-01): 2 parts a explosion, each another hit at half damage; +1 Split Quantity a third.
     const char* egg = "After Minions summoned by the supported skill activate Self-Destruct Protocol and self-destruct, they will split into "
                       "2 part(s) and explode again upon landing. The Quantity is affected by Split Quantity";

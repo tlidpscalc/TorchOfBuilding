@@ -1093,9 +1093,12 @@ void CalcContext::minionCounts() {
 void CalcContext::troopHits() {
     // Quantum Convergence (owner, 2026-11-06): the Life its own line consumes is the Life lost. ASSUMED: from full Life, each use
     // taking its share of what is left in the second. Config "troop life lost" (%) sets it.
+    // An exploding troop is a new one at full Life and its one use ends it, so it gains nothing, not even from
+    // the Life that use takes (owner's clips with the gloves on and off, 2027-01-01).
     if (const double consume = base("TroopLifeConsume"); consume > 0.0 && !cfg.var("troop life lost")) {
         double uses = 0.0;
-        for (const double each : perSecond) uses += each;
+        for (std::size_t i = 0; i < perSecond.size(); ++i)
+            if (!s.minions.skills[i].selfDestruct) uses += perSecond[i];
         cfg.vars["troop life lost"] = 100.0 * (1.0 - std::pow(std::max(0.0, 1.0 - consume / 100.0), uses));
         r.breakdown.add("Troops", std::format("{:.3g} uses a second consume {:.1f}% of a troop's Life", uses, *cfg.var("troop life lost")));
     }

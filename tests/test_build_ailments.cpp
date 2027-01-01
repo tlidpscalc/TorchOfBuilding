@@ -1199,6 +1199,17 @@ TEST_CASE("Numbed: Thunderous Blow, Jolt, Tremor, Alarmed Awakening, the Assassi
     CHECK(bolt.mods.at(0).conditions.size() == 1);
 }
 
+TEST_CASE("Frostbite Rating raises Cold damage over time") {
+    // "For every 1 Frostbite Rating, +1% additional Cold Damage taken": not hits alone.
+    const auto dps = [](const char* skill, std::vector<std::string> lines) {
+        return calculateMainSkillDps(loadBuild(gameData(), {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}},
+                                                            {"items", {{{"slot", "Belt"}, {"name", "Test Belt"}, {"lines", lines}}}}})).ailments.at(0).dps;
+    };
+    CHECK(dps("Frost Terra", {"+50 to Max Frostbite Rating"}) == Approx(dps("Frost Terra", {}) * 1.6 / 1.1));
+    CHECK(dps("Frost Terra", {"+50 to Max Frostbite Rating", "+100% Frostbite Effect"}) == Approx(dps("Frost Terra", {}) * 2.2 / 1.1));
+    CHECK(dps("Path of Flames", {"+50 to Max Frostbite Rating"}) == Approx(dps("Path of Flames", {})));
+}
+
 TEST_CASE("Path of Flames counts twice in each Reap, its damage over time once") {
     // Owner's clips, 2027-01-02: 411 a Reap, 821 on top of the dummy; Frost Terra never doubled.
     const auto with = [](const char* skill, bool off, std::vector<std::string> lines) {

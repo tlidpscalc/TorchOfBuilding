@@ -8449,6 +8449,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Path of Flames: each Reap counts its damage over time twice</source>
         <translation type="unfinished">烈焰之径：每次收割将其持续伤害计算两次</translation>
     </message>
+    <message>
+        <source>Frostbite (%1 rating): x%2</source>
+        <translation type="unfinished">冰结（冰结值 %1）：x%2</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

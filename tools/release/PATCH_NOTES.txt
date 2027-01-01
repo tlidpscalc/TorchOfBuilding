@@ -6,6 +6,7 @@ TorchOfBuilding - patch notes
 Skills
 - Path of Flames: while you stay on the enemy, each Reap counts its damage over time twice, as measured in game, so builds
   that Reap with it read higher. Running in wide circles only about half of the Reaps do: Config has a switch to turn it off.
+- Frost Terra and other Cold damage over time: the enemy's Frostbite Rating now raises it, as it does Cold hits.
 
 Sheet
 - Damage over time skills (Path of Flames, Wilting Beam, ...): Damage Bonus now counts Damage Over Time bonuses too, as in

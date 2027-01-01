@@ -1042,6 +1042,12 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         }
         if (s.damageType != DamageType::Physical)
             v *= 1.0 - (enemyRes(db, dotCtx)) / 100.0;
+        // Frostbite: "+1% additional Cold Damage taken" a point (tlidb hover), damage over time too (a player's report, 2027-01-02).
+        if (s.damageType == DamageType::Cold && r.frostbiteRating > 0.0) {
+            const double frost = 1.0 + r.frostbiteRating / 100.0 * frostbiteEffect(dotCtx);
+            v *= frost;
+            r.breakdown.add("Damage over time", std::format("Frostbite ({:.0f} rating): x{:.3f}", r.frostbiteRating, frost));
+        }
         r.ailments.push_back({s.name, v, 1.0, s.dotPerSecond});
         r.breakdown.add("Damage over time", std::format("{}: {:.4g}/s, +{:.0f}% inc, x{:.3f} additional, affliction "
                                                         "x{:.2f} -> {:.4g} DPS",

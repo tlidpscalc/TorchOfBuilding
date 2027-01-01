@@ -409,7 +409,7 @@ TOB_NOINLINE void CalcContext::fillSheet() {
                 add(group, "Phantom Vendettas per Vendetta", std::format("{:.3f}", r.vendettaPhantoms))
                     .sources.push_back({"Their triggered casts' damage", std::format("x{:.2f}", r.vendettaPhantomFactor)});
             SheetStat& cast = add(group, "Cast time", std::format("{:.3f} s", r.vendettaCastTime));
-            cast.sources.push_back({"1 a second (its card's Cast Speed 1) x your Attack Speed bonuses", ""});
+            cast.sources.push_back({"One attack: the weapon's Attack Speed with your bonuses", ""});
             add(group, "Cast every", std::format("{:.2f} s", r.vendettaInterval))
                 .sources.push_back({"The longer of the cooldown and the cast time", ""});
             SheetStat& crit = add(group, "Critical Strike Chance",

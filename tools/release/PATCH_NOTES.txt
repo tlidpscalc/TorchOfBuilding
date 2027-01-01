@@ -8,6 +8,11 @@ Skills
   that Reap with it read higher. Running in wide circles only about half of the Reaps do: Config has a switch to turn it off.
 - Frost Terra and other Cold damage over time: the enemy's Frostbite Rating now raises it, as it does Cold hits.
 
+Erika: Vendetta's Sting
+- Vendetta now swings at your weapon's speed, as in game: gear Attack Speed on the weapon raises its DPS too. So far it ran at
+  1 a second with your bonuses only, so builds that live off Vendetta (Leisurely Stroll, Swift Stalk) read higher.
+- Supports on Endless Vendetta (Swift Stalk) now count: Quick Decision there did nothing. On Vendetta it already worked.
+
 Sheet
 - Damage over time skills (Path of Flames, Wilting Beam, ...): Damage Bonus now counts Damage Over Time bonuses too, as in
   game. Point at the row for each source. DPS is unchanged.

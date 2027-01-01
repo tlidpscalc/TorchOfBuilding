@@ -6,19 +6,24 @@
 
 namespace tob::calc {
 
-// Vendetta's Sting (owner, 2026-11-08; docs/review/vendetta-questions.md 1-5): Vendetta (Attack, Melee, Area; "Cast
-// Speed 1") is cast whenever its cooldown is up, with Cooldown Recovery Speed; a cast takes 1 s / its Attack Speed
-// bonus. calculateUncapped blends the casts it triggers with your own. ASSUMED: its cooldown runs from the cast, so
-// it is cast every max(cooldown, cast time).
+// Vendetta's Sting (owner, 2026-11-08; docs/review/vendetta-questions.md 1-5): Vendetta (Attack, Melee, Area) is cast
+// whenever its cooldown is up, with Cooldown Recovery Speed; a cast takes one attack at the weapon's speed with your Attack
+// Speed bonuses, like any other attack, its own supports' included (Quick Decision; owner, checked in game 2027-01-02).
+// calculateUncapped blends the casts it triggers with your own. ASSUMED: its cooldown runs from the cast, so it is cast
+// every max(cooldown, cast time).
 // Incisive (tlidb hover: "up to +20% additional Attack Damage at 2 m. Lasts for 3s"), gained after each Vendetta: on
 // every attack, scaled by Incisive Effect; the player stands within 2 m (owner); up min(1, duration / that gap), the
 // duration with Skill Effect Duration (owner). Config "incisive uptime" (0-1) sets it.
 void CalcContext::vendettaSting() {
-    constexpr double kVendettaCastsPerSecond = 1.0, kIncisiveDamage = 20.0, kIncisiveSeconds = 3.0;
+    constexpr double kIncisiveDamage = 20.0, kIncisiveSeconds = 3.0;
     const EvalContext vendetta{bit(SkillTag::Attack) | bit(SkillTag::Melee) | bit(SkillTag::Area), 0, &cfg, "Vendetta", &resolver};
     const double speed = (1.0 + db.sum(ModType::Increased, {"AttackSpeed", "Speed"}, vendetta) / 100.0) *
                          db.more({"AttackSpeed", "Speed"}, vendetta);
-    r.vendettaCastTime = 1.0 / std::max(0.01, kVendettaCastsPerSecond * speed);
+    weaponHands();   // the hands that attack, with lines on a hand's own speed
+    const double weapon = weaponsSpeed() > 0.0 ? weaponsSpeed() : 1.0;
+    weapons.clear();   // attackDps fills them
+    const auto castTime = [](double rate) { return 1.0 / std::clamp(rate, 0.01, constants::kMaxActionsPerSecond); };
+    r.vendettaCastTime = castTime(weapon * speed);
     // Vendetta's own crit chance (Feline Fury reads it, not the main skill's; owner): an attack's, from the main hand's
     // rating with your crit bonuses, uncapped (the sheet's "100% (107%)").
     {
@@ -52,7 +57,7 @@ void CalcContext::vendettaSting() {
     if (endless) {
         double burst = 0.0;
         for (int k = 0; k < build.vendetta.endlessRepeats; ++k)
-            burst += r.vendettaCastTime / std::max(0.05, 1.0 + (build.vendetta.endlessStart + build.vendetta.endlessStep * k) / 100.0);
+            burst += castTime(weapon * speed * std::max(0.05, 1.0 + (build.vendetta.endlessStart + build.vendetta.endlessStep * k) / 100.0));
         r.endlessBurst = burst;
         r.endlessCasts = build.vendetta.endlessRepeats;
         r.vendettaInterval = (burst + cooldown) / build.vendetta.endlessRepeats;

@@ -371,7 +371,7 @@ const char* const kSources[] = {   // sources
     QT_TRANSLATE_NOOP("EngineWords", "Vendetta's card"),
     QT_TRANSLATE_NOOP("EngineWords", "Endless Vendetta's card"),
     QT_TRANSLATE_NOOP("EngineWords", "Their triggered casts' damage"),
-    QT_TRANSLATE_NOOP("EngineWords", "1 a second (its card's Cast Speed 1) x your Attack Speed bonuses"),
+    QT_TRANSLATE_NOOP("EngineWords", "One attack: the weapon's Attack Speed with your bonuses"),
     QT_TRANSLATE_NOOP("EngineWords", "The longer of the cooldown and the cast time"),
     QT_TRANSLATE_NOOP("EngineWords", "The main hand's rating with your Critical Strike Rating bonuses (an attack's)"),
     QT_TRANSLATE_NOOP("EngineWords", "%1, from its Effective Critical Strike Chance"),

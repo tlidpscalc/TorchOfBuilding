@@ -4598,10 +4598,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Урон их срабатываний</translation>
     </message>
     <message>
-        <source>1 a second (its card&apos;s Cast Speed 1) x your Attack Speed bonuses</source>
-        <translation type="unfinished">1 в секунду (скорость 1 на карточке) x ваши бонусы к скорости атаки</translation>
-    </message>
-    <message>
         <source>The longer of the cooldown and the cast time</source>
         <translation type="unfinished">Большее из перезарядки и времени применения</translation>
     </message>
@@ -8452,6 +8448,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Frostbite (%1 rating): x%2</source>
         <translation type="unfinished">Обморожение (показатель %1): x%2</translation>
+    </message>
+    <message>
+        <source>One attack: the weapon&apos;s Attack Speed with your bonuses</source>
+        <translation type="unfinished">Одна атака: скорость атаки оружия с вашими бонусами</translation>
     </message>
 </context>
 <context>

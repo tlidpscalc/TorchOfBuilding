@@ -55,7 +55,8 @@ void addLine(BuildState& b, const std::string& text, const std::string& source, 
             m.stat = "Damage";
             m.value *= std::max(1, o.minions);
         }
-        if (!o.scope.empty() && !enemyDebuff && !pr.playerBuff && !summoners) m.skillScope = o.scope;
+        if (!o.scope.empty() && !enemyDebuff && !pr.playerBuff && !summoners)
+            m.skillScope = o.scope == "Endless Vendetta" ? "Vendetta" : o.scope;   // Swift Stalk's slot: its supports are its Vendettas'
         if (pr.fixedEffect || fixedCount || m.stat == "PoolLoss") {   // ASSUMED: Empower Effect does not raise what Burst of Anger takes
             m.effectStat.clear();
         } else if (!pr.effectStat.empty()) {

@@ -4598,10 +4598,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">其触发施放的伤害</translation>
     </message>
     <message>
-        <source>1 a second (its card&apos;s Cast Speed 1) x your Attack Speed bonuses</source>
-        <translation type="unfinished">每秒 1 次（其说明中的施法速度 1）x 你的攻击速度加成</translation>
-    </message>
-    <message>
         <source>The longer of the cooldown and the cast time</source>
         <translation type="unfinished">冷却时间与施放时间中较长者</translation>
     </message>
@@ -8452,6 +8448,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Frostbite (%1 rating): x%2</source>
         <translation type="unfinished">冰结（冰结值 %1）：x%2</translation>
+    </message>
+    <message>
+        <source>One attack: the weapon&apos;s Attack Speed with your bonuses</source>
+        <translation type="unfinished">一次攻击：武器的攻击速度，加上你的加成</translation>
     </message>
 </context>
 <context>

@@ -1199,6 +1199,24 @@ TEST_CASE("Numbed: Thunderous Blow, Jolt, Tremor, Alarmed Awakening, the Assassi
     CHECK(bolt.mods.at(0).conditions.size() == 1);
 }
 
+TEST_CASE("Sheet: a damage over time skill's Damage Bonus counts Damage Over Time too") {
+    // As the game's row and its tooltip (a player's Path of Flames, 2027-01-01). Another skill keeps the two apart.
+    const auto with = [](const char* skill, std::vector<std::string> lines) {
+        return calculateMainSkillDps(loadBuild(gameData(), {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}},
+                                                            {"items", {{{"slot", "Belt"}, {"name", "Test Belt"}, {"lines", lines}}}}}));
+    };
+    const std::vector<std::string> lines = {"+30% damage", "+45% Damage Over Time", "+20% Fire Damage"};
+    const SkillDpsResult path = with("Path of Flames", lines);
+    REQUIRE(sheetRow(path, "Damage Bonus"));
+    CHECK(sheetRow(path, "Damage Bonus")->value == "75%");
+    CHECK(sheetRow(path, "Damage Bonus")->sources.size() == 2);
+    CHECK(sheetRow(path, "Fire Damage Bonus")->value == "20%");
+    CHECK_FALSE(sheetRow(path, "Damage over Time Bonus"));
+    const SkillDpsResult bolt = with("Frost Spike", lines);
+    REQUIRE(sheetRow(bolt, "Damage Bonus"));
+    CHECK(sheetRow(bolt, "Damage Bonus")->value == "30%");
+}
+
 TEST_CASE("Sheet: ailment chances, DoT and ailment bonuses, Affliction, Reaping and Numbed Effect, only when used") {
     // Owner, 2026-11-22: each chance on the Other tab (as the game's Frostbite Chance); the rest in "Not on the in-game sheet".
     const SkillDpsResult plain = withLines({"+30% Ignite Damage", "+20% Damage Over Time", "+50% Affliction Effect"});

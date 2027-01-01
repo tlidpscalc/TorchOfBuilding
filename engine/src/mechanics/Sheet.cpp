@@ -85,6 +85,9 @@ void CalcContext::manaRecoverySheet(SkillDpsResult& out) {
         out.sheet.push_back({"Mana", "Potential Mana Restoration % per Second", std::format("{:.6g}%", restorePct), {}});
 }
 
+// The main skill is a damage over time skill (Path of Flames, Wilting Beam, ...), not one with ailments alone.
+bool CalcContext::dealsDotItself() const { return s.dotPerSecond > 0.0 && (s.tags & bit(SkillTag::Persistent)) != 0; }
+
 // --- Character sheet: the totals the in-game sheet shows, each with every source behind it -------------
 // Filled from the same sums the DPS uses (with the engine's buffs and debuffs), for the main skill. Called at
 // both exits, once crit and speed are known.
@@ -172,10 +175,13 @@ TOB_NOINLINE void CalcContext::fillSheet() {
     const std::size_t firstOptional = r.sheet.size();
 
     // Damage.
-    bonusRow("Damage", "Damage Bonus", ModType::Increased, {"Damage", "HitDamage"}, typed, generic);
+    // A damage over time skill's rows count its Damage Over Time bonuses too, as the game's do: its tooltip says so, and a
+    // player's Path of Flames reads 816%, 366% of damage and 450% of Damage Over Time (2027-01-01).
+    const std::string_view dotToo = dealsDotItself() ? "DotDamage" : "Damage";
+    bonusRow("Damage", "Damage Bonus", ModType::Increased, {"Damage", "HitDamage", dotToo}, typed, generic);
     // Every damage type, not only the skill's own (Law of Trinity hits with each element); rows at 0 are left out below.
     for (DamageType t : kAllDamageTypeList)
-        bonusRow("Damage", std::format("{} Damage Bonus", toString(t)), ModType::Increased, {"Damage", "HitDamage"},
+        bonusRow("Damage", std::format("{} Damage Bonus", toString(t)), ModType::Increased, {"Damage", "HitDamage", dotToo},
                  typedCtx(t), ofType(t));
     additionalRow("Damage", "Additional Damage Bonus", {"Damage", "HitDamage"}, typed, generic);
     // The main stats' +0.5% a point is on this row (owner's sheet, 2026-11-22: 33% at 0 Strength and Dexterity, 47% at 10
@@ -729,7 +735,8 @@ TOB_NOINLINE void CalcContext::sheetEngineOnly(SheetRows& w, const std::string& 
     if (s.dotPerSecond > 0.0 || !dealt.empty()) {
         EvalContext dotCtx = s.dotPerSecond > 0.0 ? ctx : ailmentCtx;
         dotCtx.damageTypes = (s.dotPerSecond > 0.0 ? bit(s.damageType) : 0) | ailmentCtx.damageTypes;
-        w.bonus(group, "Damage over Time Bonus", db, ModType::Increased, {"DotDamage"}, dotCtx);
+        if (!dealsDotItself() || !dealt.empty())   // else in Damage Bonus already
+            w.bonus(group, "Damage over Time Bonus", db, ModType::Increased, {"DotDamage"}, dotCtx);
         w.additional(group, "Additional Damage over Time", db, {"DotDamage"}, dotCtx);
     }
     if (!dealt.empty()) {

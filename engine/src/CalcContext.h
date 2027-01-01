@@ -801,6 +801,7 @@ struct CalcContext {
 
     // --- Sheet.cpp ------------------------------------------------------------------------------------------
     void fillSheet();
+    bool dealsDotItself() const;
     // What comes back of Mana a second, as points and as % of Max Mana, at this many uses and hits a second of the main skill.
     struct ManaRates { double regenFlat = 0.0, regenPct = 0.0, restoreFlat = 0.0, restorePct = 0.0; };
     ManaRates manaRates(const Defences& d, double uses, double hits);

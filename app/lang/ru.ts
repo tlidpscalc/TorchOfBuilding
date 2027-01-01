@@ -11279,14 +11279,6 @@ Recover them?</source>
         <translation type="unfinished">Вопросы, обсуждение сборок, сообщения об ошибках и новые версии</translation>
     </message>
     <message>
-        <source>Support TorchOfBuilding...</source>
-        <translation type="unfinished">Поддержать TorchOfBuilding...</translation>
-    </message>
-    <message>
-        <source>Leave a tip on Ko-fi. Every feature stays free.</source>
-        <translation type="unfinished">Оставить чаевые на Ko-fi. Все функции остаются бесплатными.</translation>
-    </message>
-    <message>
         <source>Report a bug...</source>
         <translation type="unfinished">Сообщить об ошибке...</translation>
     </message>

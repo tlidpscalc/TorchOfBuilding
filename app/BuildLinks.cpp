@@ -4,6 +4,7 @@
 
 #include "ShareCode.h"
 
+#include <QCheckBox>
 #include <QCoreApplication>
 #include <QClipboard>
 #include <QDesktopServices>
@@ -141,6 +142,12 @@ void createLink(QObject* context, const QString& code, const QString& title, con
            });
 }
 
+QUrl publishPage(const QString& id) {
+    const QString key = deleteKey(id);
+    if (key.isEmpty()) return {};
+    return QUrl(base() + "/b/" + id + "#key=" + QString::fromLatin1(QUrl::toPercentEncoding(key)) + "&publish=1");
+}
+
 void removeLink(QObject* context, const QString& id, std::function<void(bool ok, const QString& error)> done) {
     QNetworkRequest r = request("/api/public/v1/builds/" + id);
     r.setRawHeader("X-Delete-Key", deleteKey(id).toUtf8());
@@ -238,6 +245,12 @@ void shareDialog(QWidget* parent, const nlohmann::json& build, const QString& pa
     form->addRow(QCoreApplication::translate("BuildLinks", "Title"), title);
     form->addRow(QCoreApplication::translate("BuildLinks", "Your name"), author);
     layout->addLayout(form);
+    // Off each time the window opens: a public build is the player's choice for this one build, never remembered.
+    auto* publish = new QCheckBox(QCoreApplication::translate("BuildLinks", "Also publish it in TLI Companion's public builds"));
+    publish->setObjectName("shareLinkPublish");
+    publish->setToolTip(QCoreApplication::translate("BuildLinks", "Opens TLI Companion in your browser once the link is made. You log in there and confirm; "
+        "until you do, only people with the link can see the build."));
+    layout->addWidget(publish);
     auto* link = new QLineEdit;
     link->setObjectName("shareLinkUrl");
     link->setReadOnly(true);
@@ -288,6 +301,16 @@ void shareDialog(QWidget* parent, const nlohmann::json& build, const QString& pa
             copy->show();
             open->show();
             remove->setVisible(!deleteKey(made.id).isEmpty());
+            publish->setEnabled(false);
+            if (!publish->isChecked()) return;
+            const QUrl page = publishPage(made.id);
+            if (page.isEmpty())
+                status->setText(status->text() + " " + QCoreApplication::translate("BuildLinks", "It can't be published from here: this copy of TorchOfBuilding "
+                    "did not make the link. Change the title to make a new one."));
+            else if (QDesktopServices::openUrl(page))
+                status->setText(status->text() + " " + QCoreApplication::translate("BuildLinks", "Confirm in your browser to publish it."));
+            else
+                status->setText(status->text() + " " + QCoreApplication::translate("BuildLinks", "Your browser did not open, so it is not published."));
         });
     });
     QObject::connect(remove, &QPushButton::clicked, &dialog, [=, &dialog] {

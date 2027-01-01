@@ -11,6 +11,10 @@ Moto: Charge Calling
   the app added up the Life of one troop after another, so builds with these gloves read higher and "Find upgrades"
   suggested them.
 
+Share as link
+- New box, off by default: also publish the build in TLI Companion's public builds. Your browser opens their site once the
+  link is made; log in there and confirm.
+
 0.14.7-alpha
 ------------
 Followers

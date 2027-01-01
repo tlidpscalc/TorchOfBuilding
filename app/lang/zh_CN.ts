@@ -439,6 +439,26 @@
         <source>Link removed: it no longer opens anywhere.</source>
         <translation type="unfinished">链接已移除，之后将无法再打开。</translation>
     </message>
+    <message>
+        <source>Also publish it in TLI Companion&apos;s public builds</source>
+        <translation type="unfinished">同时发布到 TLI Companion 的公开构筑</translation>
+    </message>
+    <message>
+        <source>Opens TLI Companion in your browser once the link is made. You log in there and confirm; until you do, only people with the link can see the build.</source>
+        <translation type="unfinished">链接生成后会在浏览器中打开 TLI Companion。请在那里登录并确认；在此之前，只有拥有链接的人能看到此构筑。</translation>
+    </message>
+    <message>
+        <source>It can&apos;t be published from here: this copy of TorchOfBuilding did not make the link. Change the title to make a new one.</source>
+        <translation type="unfinished">无法从这里发布：此链接不是由这份 TorchOfBuilding 生成的。请修改标题以生成新链接。</translation>
+    </message>
+    <message>
+        <source>Confirm in your browser to publish it.</source>
+        <translation type="unfinished">请在浏览器中确认发布。</translation>
+    </message>
+    <message>
+        <source>Your browser did not open, so it is not published.</source>
+        <translation type="unfinished">浏览器未能打开，因此尚未发布。</translation>
+    </message>
 </context>
 <context>
     <name>ConfigPage</name>

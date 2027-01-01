@@ -29,6 +29,7 @@ const Row kRows[] = {
     {"fight duration", QT_TRANSLATE_NOOP("ConfigPage", "Fight length (s, 0 = endless)"), G::General, K::Number},
     {"character level", QT_TRANSLATE_NOOP("ConfigPage", "Character level"), G::General, K::Count},
     {"weakness infiltration minion bug", QT_TRANSLATE_NOOP("ConfigPage", "Weakness Infiltration minion bug"), G::General, K::Flag},
+    {"path of flames reaped twice", QT_TRANSLATE_NOOP("ConfigPage", "Path of Flames: Reaps count it twice (staying on the enemy)"), G::General, K::Flag},
     {"whirlwind blade shotgun bug", QT_TRANSLATE_NOOP("ConfigPage", "Whirlwind Blade Shotgun bug (every blade falls off)"), G::General, K::Flag},
     {"whirlwind blade flying time", QT_TRANSLATE_NOOP("ConfigPage", "Whirlwind Blade flight to the dummy (s)"), G::General, K::Number},
     {"chilling spike large blades hitting", QT_TRANSLATE_NOOP("ConfigPage", "Chilling Spike large blades hitting the dummy"), G::General, K::Count},

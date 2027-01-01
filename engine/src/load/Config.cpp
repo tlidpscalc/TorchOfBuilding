@@ -142,6 +142,12 @@ void LoadContext::situationFlags() {
             return std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "weakness infiltration minion bug"; });
         }))
         b.config.flags.try_emplace("weakness infiltration minion bug", true);
+    // Path of Flames on top of the enemy: each Reap takes its damage over time twice (owner's clips, 2027-01-02; Ailments.cpp).
+    // On by default: the dummy is fought so; running in wide circles about half of the Reaps do.
+    if (std::ranges::any_of(arr(skills, "active"), [](const nlohmann::json& s) {
+            return s.is_object() && s.value("enabled", true) && s.value("name", "") == "Path of Flames";
+        }) && std::ranges::any_of(b.mods.mods(), [](const Mod& m) { return m.stat == "ReapSource"; }))
+        b.config.flags.try_emplace("path of flames reaped twice", true);
     // Whirlwind Blade's blades all taking the Shotgun falloff (owner's clip, 2026-12-08; maybe a game bug): on by default.
     if (b.main.projectiles.stayInterval > 0.0) b.config.flags.try_emplace("whirlwind blade shotgun bug", true);
     // A channelled skill is channelled without a break on the dummy (Channelling.cpp), so "while channeling" holds with it

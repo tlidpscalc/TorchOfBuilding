@@ -3,6 +3,10 @@ TorchOfBuilding - patch notes
 
 0.15.2-alpha
 ------------
+Skills
+- Path of Flames: while you stay on the enemy, each Reap counts its damage over time twice, as measured in game, so builds
+  that Reap with it read higher. Running in wide circles only about half of the Reaps do: Config has a switch to turn it off.
+
 Sheet
 - Damage over time skills (Path of Flames, Wilting Beam, ...): Damage Bonus now counts Damage Over Time bonuses too, as in
   game. Point at the row for each source. DPS is unchanged.

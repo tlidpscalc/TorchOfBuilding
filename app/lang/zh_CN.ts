@@ -2838,6 +2838,10 @@
         <source>Your own skills hit the enemy</source>
         <translation type="unfinished">你自己的技能击中敌人</translation>
     </message>
+    <message>
+        <source>Path of Flames: Reaps count it twice (staying on the enemy)</source>
+        <translation type="unfinished">烈焰之径：收割时计算两次（停留在敌人身上）</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -8440,6 +8444,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Your weapon cannot use %1: only triggers cast it</source>
         <translation type="unfinished">当前武器无法使用 %1：只能通过触发施放</translation>
+    </message>
+    <message>
+        <source>Path of Flames: each Reap counts its damage over time twice</source>
+        <translation type="unfinished">烈焰之径：每次收割将其持续伤害计算两次</translation>
     </message>
 </context>
 <context>

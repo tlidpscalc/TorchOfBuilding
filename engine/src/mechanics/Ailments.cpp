@@ -1171,6 +1171,11 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         r.blurAtReaps = b.atReaps;
         r.blurReapCycle = b.cycle;
     }
+    // Path of Flames' own damage over time counts twice in each Reap while you stay on the enemy, though it deals its damage once
+    // (owner's clips, 2027-01-02: 57 of 58 Reaps on top of the dummy read 821, two of its 411; about half in wide circles; Frost
+    // Terra never). Why is not known. Config "path of flames reaped twice".
+    const bool twice = s.is("Path of Flames") && s.dotPerSecond > 0.0 && cfg.flag("path of flames reaped twice");
+    if (twice) r.breakdown.add("Reaping", "Path of Flames: each Reap counts its damage over time twice");
     cfg.vars.try_emplace("recent reaping", reapsPerSecond * kRecentlySeconds);
     cfg.vars.try_emplace("reap dealt", reapsPerSecond * kRecentlySeconds);
     for (const auto& [mp, rate] : sources) {
@@ -1184,7 +1189,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         double reaped = 0.0;
         for (const AilmentDps& a : r.ailments)
             if (only.empty() || a.name == only)   // "reaped dot <name>": its DPS at the Blur reaps land with (SkillDps.cpp)
-                reaped += cfg.varOr("reaped dot " + a.name, a.dps) * durationScale(a.name);
+                reaped += cfg.varOr("reaped dot " + a.name, a.dps) * durationScale(a.name) * (twice && a.name == s.name ? 2.0 : 1.0);
         if (trigger == "affliction") reaped *= fullAffliction;
         const double v = m.value * reaped * rate;
         r.reapingDps += v;

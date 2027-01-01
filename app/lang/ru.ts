@@ -2838,6 +2838,10 @@
         <source>Your own skills hit the enemy</source>
         <translation type="unfinished">Ваши собственные умения попадают по врагу</translation>
     </message>
+    <message>
+        <source>Path of Flames: Reaps count it twice (staying on the enemy)</source>
+        <translation type="unfinished">Путь пламени: жатва учитывает его дважды (стоя на враге)</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -8440,6 +8444,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Your weapon cannot use %1: only triggers cast it</source>
         <translation type="unfinished">Ваше оружие не подходит для «%1»: его применяют только триггеры</translation>
+    </message>
+    <message>
+        <source>Path of Flames: each Reap counts its damage over time twice</source>
+        <translation type="unfinished">Путь пламени: каждая жатва учитывает его периодический урон дважды</translation>
     </message>
 </context>
 <context>

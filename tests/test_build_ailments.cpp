@@ -1199,6 +1199,30 @@ TEST_CASE("Numbed: Thunderous Blow, Jolt, Tremor, Alarmed Awakening, the Assassi
     CHECK(bolt.mods.at(0).conditions.size() == 1);
 }
 
+TEST_CASE("Path of Flames counts twice in each Reap, its damage over time once") {
+    // Owner's clips, 2027-01-02: 411 a Reap, 821 on top of the dummy; Frost Terra never doubled.
+    const auto with = [](const char* skill, bool off, std::vector<std::string> lines) {
+        nlohmann::json build = {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}},
+                                {"items", {{{"slot", "Belt"}, {"name", "Test Belt"}, {"lines", lines}}}}};
+        if (off) build["config"]["flags_off"] = {"path of flames reaped twice"};
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const std::vector<std::string> reap = {"Reaps 0.2 s of Damage Over Time when dealing Damage Over Time. The effect has a 1 s "
+                                           "Recovery Time against the same target", "+50% Reaping Duration"};
+    const SkillDpsResult twice = with("Path of Flames", false, reap), once = with("Path of Flames", true, reap);
+    REQUIRE(once.ailments.size() == 1);
+    CHECK(once.reapingDps == Approx(once.ailments[0].dps * 0.3));
+    CHECK(twice.reapingDps == Approx(once.reapingDps * 2.0));
+    CHECK(twice.ailments[0].dps == Approx(once.ailments[0].dps));
+    CHECK(twice.reapsPerSecond == once.reapsPerSecond);
+    const SkillDpsResult terra = with("Frost Terra", false, reap);
+    double dot = 0.0;
+    for (const AilmentDps& a : terra.ailments) dot += a.dps;
+    CHECK(terra.reapingDps == Approx(dot * 0.3));
+    CHECK_FALSE(loadBuild(gameData(), {{"skills", {{"main", "Path of Flames"}, {"active", {{{"name", "Path of Flames"}, {"level", 20}}}}}}})
+                    .config.flags.contains("path of flames reaped twice"));   // nothing Reaps: no switch to show
+}
+
 TEST_CASE("Sheet: a damage over time skill's Damage Bonus counts Damage Over Time too") {
     // As the game's row and its tooltip (a player's Path of Flames, 2027-01-01). Another skill keeps the two apart.
     const auto with = [](const char* skill, std::vector<std::string> lines) {

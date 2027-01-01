@@ -1404,11 +1404,20 @@ TOB_NOINLINE void addChargeCallingRules(std::vector<Rule>& r) {
          [](const std::smatch& m, std::vector<Mod>& out) { out.push_back(make("TroopsSummonedAtATime", ModType::Base, std::stod(m[1].str()))); });
     moto(R"(^\+?([\d.]+)% additional self-destruct damage triggered by self-destruct protocol$)",
          [](const std::smatch& m, std::vector<Mod>& out) { out.push_back(make("SelfDestructDamage", ModType::Additional, std::stod(m[1].str()))); });
-    // Fuel War with War: the Main Summon Skill every 0.1 s, past Modularization Skills' cooldown.
+    // Fuel War with War: the Main Summon Skill every 0.1 s, past Modularization Skills' cooldown. A second troop skill gets no
+    // triggers (owner, 2027-01-01).
     moto(R"(^triggers the main summon skill on the closest enemy within [\d.]+ ?m every ([\d.]+) ?s$)",
-         [](const std::smatch& m, std::vector<Mod>& out) { out.push_back(make("FuelWarEvery", ModType::Base, std::stod(m[1].str()))); });
+         [](const std::smatch& m, std::vector<Mod>& out) {
+             Mod every = make("FuelWarEvery", ModType::Base, std::stod(m[1].str()));
+             every.requiredTags = bit(SkillTag::Main);
+             out.push_back(std::move(every));
+         });
     moto(R"(^skills triggered this way ignore the cooldown of modularization skills$)",
-         [](const std::smatch&, std::vector<Mod>& out) { out.push_back(make("IgnoreModuleCooldown", ModType::Flag, 1.0)); });
+         [](const std::smatch&, std::vector<Mod>& out) {
+             Mod ignore = make("IgnoreModuleCooldown", ModType::Flag, 1.0);
+             ignore.requiredTags = bit(SkillTag::Main);
+             out.push_back(std::move(ignore));
+         });
     // Mechanical Parts (owner, 2026-11-10): a chance on each Self-Destruct, picked up at once; each pick-up counts on its
     // own for 4 s ("recently"), so the stacks are the parts of the last 4 s (Troops.cpp selfDestructRate). That is an average,
     // so its fraction counts (owner, 2027-01-01).

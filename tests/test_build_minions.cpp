@@ -1087,15 +1087,16 @@ TEST_CASE("Self-Destruct takes its time: a stand Minion Attack Speed shortens, a
 // with War, whose triggers are missed up to the frame the troop hits on.
 TEST_CASE("Fuel War with War: a Machine Guard every third 0.2 s trigger, a Module every second (owner, 2027-01-01)") {
     const GameData& data = gameData();
-    auto perSecond = [&](const char* name, double attackSpeed, const char* every, std::optional<double> seconds = {}) {
-        nlohmann::json skill = {{"name", name}, {"level", 20}, {"supports", nlohmann::json::array()}};
+    auto perSecond = [&](const char* name, double attackSpeed, const char* every, std::optional<double> seconds = {}, int level = 20,
+                         const char* troops = "The number of Max Synthetic Troops In Map is fixed at 1") {
+        nlohmann::json skill = {{"name", name}, {"level", level}, {"supports", nlohmann::json::array()}};
         nlohmann::json build = {{"name", "troops"}, {"skills", {{"main", name}, {"active", {skill}}}}};
         build["items"] = {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {
             "Allows you to click the Trait Skill to gain Charge Calling for 6 s. Cooldown: 6 s",
             "During Charge Calling, Synthetic Troop Minions summoned at a time +1 . All Synthetic Troop Minions will activate Self-Destruct "
             "Protocol and Charge at the enemy in the next 1 s, self-destructing upon colliding with an enemy or being defeated to deal "
             "Physical Attack Damage to enemies within the area",
-            "The number of Max Synthetic Troops In Map is fixed at 1", std::format("{:+g}% Minion Attack Speed", attackSpeed),
+            troops, std::format("{:+g}% Minion Attack Speed", attackSpeed),
             std::format("Triggers the Main Summon Skill on the closest enemy within 20m every {} s", every),
             "Skills triggered this way ignore the cooldown of Modularization Skills"}}}};
         if (seconds) build["config"]["vars"]["self-destruct seconds"] = *seconds;
@@ -1116,6 +1117,29 @@ TEST_CASE("Fuel War with War: a Machine Guard every third 0.2 s trigger, a Modul
     // 2027-01-01, 217 explosions 10 frames apart).
     CHECK(perSecond("Module: Trog 2nd General", 291.0, "0.18") == Approx(3.0).epsilon(0.001));
     CHECK(perSecond("Module: Trog 2nd General", 291.0, "0.1") == Approx(5.0).epsilon(0.001));   // 3 frames, whole already
+    // No Machine Lord, a level 6 Trog's 3 troops and Rally's 3 at a time (clip _1551): all three together, every second trigger.
+    CHECK(perSecond("Module: Trog 2nd General", 84.0, "0.2", {}, 6, "Synthetic Troop Minions summoned at a time +1") == Approx(7.5).epsilon(0.001));
+}
+
+TEST_CASE("Fuel War with War triggers the Main Summon Skill only, not a second troop skill (owner, 2027-01-01)") {
+    auto full = [](bool fuelWar) {
+        nlohmann::json main = {{"name", "Module: Trog 2nd General"}, {"level", 20}, {"supports", nlohmann::json::array()}, {"full_dps", true}};
+        nlohmann::json second = {{"name", "Module: Lean Phantom"}, {"level", 20}, {"supports", nlohmann::json::array()}, {"full_dps", true}};
+        nlohmann::json build = {{"name", "troops"}, {"skills", {{"main", "Module: Trog 2nd General"}, {"active", {main, second}}}}};
+        nlohmann::json lines = {"Allows you to click the Trait Skill to gain Charge Calling for 6 s. Cooldown: 6 s", "+84% Minion Attack Speed"};
+        if (fuelWar) {
+            lines.push_back("Triggers the Main Summon Skill on the closest enemy within 20m every 0.2 s");
+            lines.push_back("Skills triggered this way ignore the cooldown of Modularization Skills");
+        }
+        build["items"] = {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}};
+        return calculateFullDps(gameData(), build);
+    };
+    const FullDpsResult with = full(true), without = full(false);
+    REQUIRE(with.parts.size() == 2);
+    REQUIRE(without.parts.size() == 2);
+    CHECK(with.parts[0].dps > without.parts[0].dps * 5.0);
+    REQUIRE(without.parts[1].dps > 0.0);
+    CHECK(with.parts[1].dps == Approx(without.parts[1].dps));
 }
 
 TEST_CASE("Knockback Protocol keeps the enemy Paralyzed, for the troops and for you (owner, 2027-01-01)") {

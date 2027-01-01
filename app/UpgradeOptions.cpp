@@ -195,7 +195,11 @@ void UpgradeOptions::addAffixes(const std::string& slot, const Worn& worn) {
         for (const auto& [family, rows] : families)
             for (const nlohmann::json* r : rows)
                 if (!used.contains(family) && r->value("tier", "") == "1" && r->value("level", 0) <= ilvl) ++rivals[r->value("library", "")];
-        for (int at = 0; at < 3; ++at) {
+        std::set<int> grafts;   // a Vorax limb's: each takes one of the side's three places
+        for (const auto& s : worn.sections)
+            if (s.value("section", "") == "graft" && s.value("side", "") == side) grafts.insert(s.value("at", 0));
+        const int places = std::max(static_cast<int>(now.size()), 3 - static_cast<int>(grafts.size()));
+        for (int at = 0; at < std::min(3, places); ++at) {
             const nlohmann::json old = at < static_cast<int>(now.size()) ? now[static_cast<std::size_t>(at)] : nlohmann::json::object();
             if (at > static_cast<int>(now.size())) break;   // empty places fill in order: one more a set
             std::vector<std::string> from;

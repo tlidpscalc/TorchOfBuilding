@@ -2523,10 +2523,17 @@ QStringList CraftDialog::resolvedLines() const {
 
 // Where each line of `lines` comes from, for a shared build's reported ids (TLI Companion's request, 2026-12-09): the
 // section and the entry's place in the craft block's list of it (prefixes, suffixes, base_affixes, ... as craftJson
-// writes them, empty rows left out). A part of several lines (" | ") gives each the same one.
+// writes them, empty rows left out). A part of several lines (" | ") gives each the same one. A graft also has its `side`,
+// "prefix" or "suffix": it takes one of that side's three places.
 nlohmann::json CraftDialog::lineSections() const {
     nlohmann::json out = nlohmann::json::array();
-    for (const auto& [line, source] : resolvedParts()) out.push_back({{"section", source.first}, {"at", source.second}});
+    std::vector<std::string> sides;   // of each graft, as resolvedParts counts them
+    for (int i = 0; i < 2; ++i)
+        if (!organRoll_[i]->text().isEmpty()) sides.push_back(ss(organSlot_[i]->currentData().toString().section(':', 0, 0)));
+    for (const auto& [line, source] : resolvedParts()) {
+        out.push_back({{"section", source.first}, {"at", source.second}});
+        if (source.first == "graft") out.back()["side"] = sides[static_cast<std::size_t>(source.second)];
+    }
     return out;
 }
 

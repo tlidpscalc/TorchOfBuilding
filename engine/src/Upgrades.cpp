@@ -350,6 +350,38 @@ SupportFit supportFits(const nlohmann::json& skillData, const std::string& skill
     return SupportFit::DoesNotFit;
 }
 
+std::vector<bool> fittingSupports(const nlohmann::json& skillData, const std::string& skill, const nlohmann::json& supports) {
+    std::vector<bool> fits(supports.is_array() ? supports.size() : 0, true);
+    std::vector<std::string> names(fits.size());   // of the supports judged
+    std::vector<bool> changesTags(fits.size(), false);
+    for (std::size_t k = 0; k < fits.size(); ++k) {
+        const nlohmann::json& s = supports[k];
+        if (!s.is_object() || s.value("name", "").empty()) continue;
+        names[k] = s.value("name", "");
+        if (const auto card = skillData.find(names[k]); card != skillData.end()) {
+            const TagChange change = supportTagChange(*card);
+            changesTags[k] = change.add || change.remove;
+        }
+    }
+    auto misfit = [&](bool onlyTagChanges) {
+        for (std::size_t k = 0; k < fits.size(); ++k) {
+            if (!fits[k] || names[k].empty() || (onlyTagChanges && !changesTags[k])) continue;
+            if (supports[k].value("trait", false) || supports[k].contains("granted_by")) continue;
+            std::vector<std::string> others;   // only those can change the skill's tags
+            for (std::size_t j = 0; j < fits.size(); ++j)
+                if (j != k && fits[j] && changesTags[j]) others.push_back(names[j]);
+            if (supportFits(skillData, skill, names[k], nullptr, others) == SupportFit::DoesNotFit) return static_cast<int>(k);
+        }
+        return -1;
+    };
+    for (;;) {   // one at a time: one left out can change what the others need
+        int k = misfit(true);
+        if (k < 0) k = misfit(false);
+        if (k < 0) return fits;
+        fits[static_cast<std::size_t>(k)] = false;
+    }
+}
+
 std::string skillFamily(const nlohmann::json& skillData, const std::string& name) {
     const std::string low = lower(name);
     if (low.starts_with("precise: ")) return looseKey(name.substr(9));

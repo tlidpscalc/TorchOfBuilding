@@ -68,6 +68,8 @@ outside the steps read and write (`loadWeaponItem`, `loadTroops`, ...) is not al
 - `extraLines` (Config.cpp): writes mods (lines)
 - `fixedWeaponStats` (Gear.cpp): writes b.weapons; reads mods (every line-adding step before it). after `wornGear` (b.weapons)
 - `skillSlots` (Skills.cpp): writes b.main; skills; reads mods (every line-adding step before it)
+- `greyedSupports` (Skills.cpp, 2027-01-01; last thing in `skillSlots`): takes the supports their skill cannot take out of skills, writes each slot's "row_open" (what the row's Energy still counts; `supportSlotEnergy` reads it) and b.lines
+- `wrongWeaponSkills` (Skills.cpp, 2027-01-01; after `greyedSupports` in `skillSlots`): a skill the weapons cannot use gets "hand_cast" false in skills (and loses a Still Attack, Motionless or Root Attack); writes b.main.wrongWeapon, b.lines
 - `realMainSkill` (Skills.cpp): writes EmpowerBuff, empowerBuffs, realMain. after `skillSlots` (b.main, skills)
 - `gearCurses` (Skills.cpp): writes Config "has minions", "has synthetic troops". after `skillSlots` (skills)
 - `auraAllies` (Skills.cpp): writes Config "allies affected", "gains tenacity blessing", "has terra skill", "moved recently", "stands still to trigger gear skills", "you are ignited"; reads mods (every line-adding step before it). after `skillSlots` (skills)

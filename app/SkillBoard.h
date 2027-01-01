@@ -20,6 +20,9 @@ void setSkillIconDir(const QString& dir);
 QPixmap skillIcon(const nlohmann::json* card);
 QPixmap skillIcon(const nlohmann::json* card, const QString& name);   // falls back to <name slug>.png without a card
 
+QPixmap greyIcon(const QPixmap& icon);   // washed out, as the game draws what does not work
+QColor greyColour(const QColor& colour);
+
 // A pointy-top hexagon with the skill's initials, and its name underneath. Empty slots show a "+", locked
 // ones a padlock; `badge` is a small line under the name (e.g. "+50 Energy").
 class HexButton : public QAbstractButton {
@@ -31,6 +34,11 @@ public:
     void setShown(const QString& name);   // painted under it in place of the name: the same in the app's language
     void setBadge(const QString& badge, bool warn = false);
     void setLocked(bool locked);
+    // Greyed out, as in game (owner, 2027-01-01): a support its skill cannot take, or, with the "not allowed" mark, a skill the
+    // weapon cannot use or a passive that is not enabled.
+    void setGrey(bool grey, bool marked = false);
+    bool grey() const { return grey_; }
+    bool marked() const { return grey_ && marked_; }
     void setPill(const QString& pill, const QColor& color);     // "Active Skill" under the centre skill
     void setOnDark(bool onDark) { onDark_ = onDark; }           // light text, for the board's dark backdrop
     // Drag and drop between slots: `id` names this slot ("active:2", "support:4"); empty means it cannot be
@@ -57,7 +65,7 @@ private:
     QString name_, shown_, badge_, pill_;
     QColor color_, pillColor_;
     QPixmap icon_;
-    bool warn_ = false, locked_ = false, onDark_ = false;
+    bool warn_ = false, locked_ = false, onDark_ = false, grey_ = false, marked_ = false;
 };
 
 // The backdrop behind the support slots: a dark blue (active) or red (passive) glow with the hexagon's

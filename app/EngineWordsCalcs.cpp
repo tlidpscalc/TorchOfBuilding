@@ -458,6 +458,7 @@ const char* const kTroops[] = {   // troops
 const char* const kDPSAndBerserk[] = {   // DPS and Berserk
     QT_TRANSLATE_NOOP("EngineWords", "damage cap per %1 s window: %2 of windows over %3, %4 DPS lowered to %5"),
     QT_TRANSLATE_NOOP("EngineWords", "damage cap: %1 DPS lowered to %2 (%3 per 6 frames)"),
+    QT_TRANSLATE_NOOP("EngineWords", "Your weapon cannot use %1: only triggers cast it"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 cast by hand all the time: %2 casts a second, %3 DPS (added)"),
     QT_TRANSLATE_NOOP("EngineWords", "Burst: %1 a second while Berserk, Berserk up %2 of the time: %3 DPS over the time"),
     QT_TRANSLATE_NOOP("EngineWords", "Seething Spirit: casts %1 %2 a second while Berserk, Berserk up %3 of the time: %4 DPS over the time"),

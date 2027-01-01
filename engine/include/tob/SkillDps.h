@@ -208,6 +208,7 @@ struct SkillDpsResult : OwnDefences {
     bool ownNumbLightningOnly = true;   // their time-average (what the calculation used) and the max
     double turbulenceDps = 0.0; // Youga's Spacetime Turbulence: the recorded share of DoT and Reaping, as True Damage
     double coldPulseDps = 0.0;  // Gemma's Cold Pulse (Frostbitten Heart): its own hits, in dps
+    bool wrongWeapon = false;       // the weapons held cannot use the skill: only triggers cast it (MainSkill::wrongWeapon)
     double handMobilityDps = 0.0;   // Config "cast only the mobility skill": the Mobility skill's own hits, in dps (dps includes them)
     // Rehan's Anger: Burst's DPS (for Berserk's share of the time, in dps), its cooldown (s) and Bursts a second while
     // Berserk; Max Rage, the build-up to it (s), Berserk's length (s; 0 when it never ends) and its share of the time.

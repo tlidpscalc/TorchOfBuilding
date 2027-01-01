@@ -285,9 +285,9 @@ void LoadContext::supportSlotEnergy() {
     auto slotEnergy = [](const nlohmann::json& skill, const double* cost) {
         if (!skill.is_object() || skill.value("name", "").empty()) return 0.0;
         const auto& supports = arr(skill, "supports");
-        int last = -1;
+        int last = skill.value("row_open", 0) - 1;   // up to a greyed out support (LoadContext::greyedSupports)
         for (int i = 0; i < static_cast<int>(supports.size()) && i < 5; ++i)
-            if (supports[i].is_object() && !supports[i].value("name", "").empty()) last = i;
+            if (supports[i].is_object() && !supports[i].value("name", "").empty()) last = std::max(last, i);
         double spent = 0.0;
         for (int i = 0; i <= last; ++i) spent += cost[i];
         return spent;

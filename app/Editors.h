@@ -69,6 +69,11 @@ public:
     const nlohmann::json& skillData() const { return skillData_; }
     // Synthetic Troop Module affixes (module_affixes.json), offered for a selected Module skill.
     void setModuleAffixes(const nlohmann::json& affixes);
+    // The types of the weapons a build holds (tob::heldTypes), to grey out the skills they cannot use; unset: none is.
+    void setHeldTypes(std::function<std::vector<std::string>(const nlohmann::json&)> held) { heldTypes_ = std::move(held); }
+    // Why a skill, or a support of it, is greyed out, for its card and the Summary tab; empty when it works.
+    QString skillGreyReason(const std::string& kind, int index) const;
+    QString supportGreyReason(const std::string& kind, int index, int support) const;
     // What the Upgrades tab may put in place of the support in slot `slot` of skill `index`: ready entries at that support's
     // level, those the skill can take with its other supports. None for an empty slot, one a trait or item holds, or an
     // Activation Medium's (it sets how the skill is cast), and no Medium is offered.
@@ -127,6 +132,8 @@ public:
     void showSummaryCard(const std::string& kind, int slot, int support, const QRect& anchor, QScreen* screen);
     // The card of any skill or support as a build keeps it (the version history), at the level it has of its own.
     void showEntryCard(const nlohmann::json& entry, bool support, const QRect& anchor, QScreen* screen, const CardBanner& banner = {}) const;
+    bool supportGreyForTest(int slot) const;
+    bool skillGreyForTest(const std::string& kind, int index) const;
     SkillCard::Roll supportRollForTest(int slot) {
         const nlohmann::json* sup = hexEntry(QString("support:%1").arg(slot));
         return sup ? supportRoll(*sup) : SkillCard::Roll{};
@@ -168,6 +175,9 @@ protected:
 
 private:
     std::function<double(const nlohmann::json&)> dpsOf_;
+    std::function<std::vector<std::string>(const nlohmann::json&)> heldTypes_;
+    void showGreySkills();
+    void showHandCast(int i);
     void selectSkill(const std::string& kind, int index);
     nlohmann::json* selectedSkill();
     nlohmann::json* selectedSupport();
@@ -188,8 +198,8 @@ private:
     void openSkillPicker(const std::string& kind, int index);
     void putActive(int i, const QString& name);    // active slot i's dropdown handler
     void putSkill(const std::string& kind, int i, const QString& name);
-    // Puts `name` in `build`'s slot as a pick does: a new skill with the supports there that fit it and the slot's Enabled and
-    // Full DPS ticks, the same one at another level (0: as is).
+    // Puts `name` in `build`'s slot as a pick does: a new skill with the slot's supports (greyed out where they do not fit) and
+    // its Enabled and Full DPS ticks, the same one at another level (0: as is).
     static void placeSkill(nlohmann::json& build, const std::string& kind, int index, const std::string& name, int level,
                            const nlohmann::json& skillData, const nlohmann::json& traitData);
     void putPassive(int i, const QString& name);
@@ -262,7 +272,7 @@ private:
     HexButton* activeHex_[5];
     HexButton* passiveHex_[4];
     SkillBoard* board_;
-    QLabel* lostSupports_;   // under the board after a pick: the supports the new skill could not keep
+    QLabel* lostSupports_;   // under the board after a pick: a support a trait's own took the place of
     HexButton* centreHex_;
     QWidget* supportCell_[5];
     HexButton* supportHex_[5];

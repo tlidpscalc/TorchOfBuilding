@@ -199,6 +199,8 @@ struct LoadContext {
     bool aurasSet{};
     std::vector<CommandBurst> commandBursts;   // "Gains 19.5 Command" in a Euphoria: once per cycle (owner, 2026-11-03)
     void skillSlots();
+    void greyedSupports();
+    void wrongWeaponSkills();
     void realMainSkill();
     void gearCurses();
     void auraAllies();

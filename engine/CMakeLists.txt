@@ -47,6 +47,7 @@ add_library(tob_engine_objects OBJECT
     src/EmptyEntries.cpp
     src/Pactspirits.cpp
     src/SkillCopies.cpp
+    src/WeaponFit.cpp
     src/StrongestCopy.cpp
     src/mechanics/Ailments.cpp
     src/mechanics/Anger.cpp

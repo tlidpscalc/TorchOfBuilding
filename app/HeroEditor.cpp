@@ -3388,11 +3388,13 @@ bool HeroEditor::ammoFits(const nlohmann::json& build, const nlohmann::json& ski
     const nlohmann::json skills = build.value("skills", nlohmann::json::object());
     const std::string main = skills.is_object() ? skills.value("main", "") : "";
     if (main.empty()) return true;
-    std::vector<std::string> linked;
+    std::vector<std::string> linked;   // without the greyed out ones
     for (const auto& s : skills.value("active", nlohmann::json::array()))
         if (s.is_object() && s.value("name", "") == main) {
-            for (const auto& sup : s.value("supports", nlohmann::json::array()))
-                if (sup.is_object()) linked.push_back(sup.value("name", ""));
+            const nlohmann::json list = s.value("supports", nlohmann::json::array());
+            const std::vector<bool> works = tob::fittingSupports(skillsData, main, list);
+            for (std::size_t k = 0; k < works.size(); ++k)
+                if (works[k] && list[k].is_object()) linked.push_back(list[k].value("name", ""));
             break;
         }
     return tob::supportFits(skillsData, main, support, nullptr, linked) != tob::SupportFit::DoesNotFit;

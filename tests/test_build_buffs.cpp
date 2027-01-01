@@ -2619,6 +2619,8 @@ TEST_CASE("Full DPS pools the parts' events: an attack part's Multistrike keeps 
     // Owner, 2026-11-22: Aim on Multistrike is cast by whichever skill Multistrikes; the spell main skill alone has none.
     nlohmann::json build = youga3();
     build["config"]["vars"].erase("aim uptime");   // the build's own setting
+    for (auto& item : build["items"])   // a weapon Thunder Spike can be used with
+        if (item.value("slot", "") == "Main Hand") item["type"] = "Dagger";
     build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"+100% Multistrike Chance"}}});
     for (auto& s : build["skills"]["active"])
         if (s.is_object() && s.value("name", "") == "Aim") s["supports"][0] = {{"name", "Activation Medium: Multistrike"}};

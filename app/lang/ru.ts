@@ -8437,6 +8437,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Rounded up to whole frames</source>
         <translation type="unfinished">Округлено вверх до целых кадров</translation>
     </message>
+    <message>
+        <source>Your weapon cannot use %1: only triggers cast it</source>
+        <translation type="unfinished">Ваше оружие не подходит для «%1»: его применяют только триггеры</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -11522,6 +11526,14 @@ Recover them?</source>
         <source>This snapshot cannot be changed. Press &quot;Continue from it&quot; to build on it.</source>
         <translation type="unfinished">Этот снимок нельзя изменить. Чтобы изменять его, нажмите «Продолжить с него».</translation>
     </message>
+    <message>
+        <source> (your weapon cannot use it)</source>
+        <translation type="unfinished"> (не подходит оружие)</translation>
+    </message>
+    <message>
+        <source>Your weapon cannot use this skill, and nothing triggers it.</source>
+        <translation type="unfinished">Ваше оружие не подходит для этого навыка, и ничто его не запускает.</translation>
+    </message>
 </context>
 <context>
     <name>MobTable</name>
@@ -13858,6 +13870,18 @@ gives the shot that consumes it its support.</source>
     <message>
         <source>Click to select this slot; its skill is changed on the board</source>
         <translation type="unfinished">Щелкните, чтобы выбрать этот слот; навык меняется на доске справа</translation>
+    </message>
+    <message>
+        <source>Greyed out: it is not enabled.</source>
+        <translation type="unfinished">Неактивно: навык не включён.</translation>
+    </message>
+    <message>
+        <source>Greyed out: your weapon cannot use it. Only triggers, such as an Activation Medium, can cast it.</source>
+        <translation type="unfinished">Неактивно: с вашим оружием этот навык нельзя использовать. Его могут применять только триггеры, например эфир.</translation>
+    </message>
+    <message>
+        <source>Greyed out: it cannot support %1, so it does nothing.</source>
+        <translation type="unfinished">Неактивно: не может поддерживать «%1» и ничего не даёт.</translation>
     </message>
 </context>
 <context>

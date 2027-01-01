@@ -239,3 +239,107 @@ TEST_CASE("No support in the Youga builds is refused") {
                 }
     }
 }
+
+// A support its skill cannot take is greyed out in game: it stays in its slot, costs the slot's Energy and does nothing
+// (owner, 2027-01-01).
+TEST_CASE("A greyed out support does nothing but cost its slot's Energy") {
+    const nlohmann::json& skills = gameData().skills;
+    const auto fits = [&](const char* skill, std::vector<const char*> names) {
+        nlohmann::json list = nlohmann::json::array();
+        for (const char* n : names) list.push_back(n ? nlohmann::json{{"name", n}} : nlohmann::json());
+        return fittingSupports(skills, skill, list);
+    };
+    CHECK(fits("Hammer of Ash", {"Added Fire Damage", "Control Spell", nullptr}) == std::vector<bool>{true, false, true});
+    // Whirling Blade gives Whirlwind the Projectile tag; greyed out on another skill it gives none.
+    CHECK(fits("Whirlwind", {"Wind Projectiles", nullptr, nullptr, nullptr, "Whirlwind: Whirling Blade (Noble)"}) == std::vector<bool>(5, true));
+    CHECK(fits("Thunder Spike", {"Wind Projectiles", nullptr, nullptr, nullptr, "Whirlwind: Whirling Blade (Noble)"}) ==
+          std::vector<bool>{false, true, true, true, false});
+
+    nlohmann::json build = myth();
+    nlohmann::json& list = build["skills"]["active"][0]["supports"];
+    REQUIRE(list.size() == 5);
+    nlohmann::json empty = build;
+    empty["skills"]["active"][0]["supports"][4] = nullptr;
+    list[4] = {{"name", "Multistrike"}};   // on a Spell
+    const double dps = buildDps(gameData(), build);
+    CHECK(dps > 0.0);
+    CHECK(dps == Approx(buildDps(gameData(), empty)).epsilon(1e-12));
+    const BuildState with = loadBuild(gameData(), build), without = loadBuild(gameData(), empty);
+    CHECK(with.config.var("energy spent").value_or(0) == Approx(without.config.var("energy spent").value_or(0) + 100.0));
+    CHECK(std::ranges::any_of(with.lines, [](const LineReport& l) { return l.source == "Support: Multistrike" && l.error.starts_with("inactive"); }));
+}
+
+// A skill card's "Limited to ..." against the weapons held (owner's screenshot, 2027-01-01: with a hammer Spiral Strike is greyed
+// out and Hammer of Ash is not).
+TEST_CASE("Which weapons a skill works with") {
+    const nlohmann::json& skills = gameData().skills;
+    const auto fits = [&](const char* skill, std::vector<std::string> held) { return weaponFits(skills[skill], held); };
+    CHECK(fits("Spiral Strike", {"One-Handed Hammer"}) == false);
+    CHECK(fits("Hammer of Ash", {"One-Handed Hammer"}) == true);
+    CHECK(fits("Spiral Strike", {"Claw", "STR Shield"}) == true);
+    CHECK(fits("Spiral Strike", {"Two-Handed Sword"}) == false);
+    CHECK(fits("Thunder Spike", {"One-Handed Axe", "One-Handed Sword"}) == true);   // one right weapon is enough (ASSUMED)
+    CHECK(fits("Double Thrusts", {"Dagger", "One-Handed Sword"}) == true);
+    CHECK(fits("Double Thrusts", {"Dagger", "DEX Shield"}) == false);
+    CHECK(fits("Ice Shot", {"Musket"}) == true);
+    CHECK(fits("Ice Shot", {"Wand"}) == false);
+    CHECK(fits("Chain Lightning", {"Wand"}) == true);   // no restriction
+    CHECK(!fits("Spiral Strike", {}).has_value());      // no weapon yet: not judged
+    CHECK(!fits("Spiral Strike", {""}).has_value());    // nor one of no known type
+    // Every card's wording is read: a weapon that matches nothing is refused (Moon's Dawn's "Staffs" are not known).
+    for (const auto& [name, card] : skills.items())
+        if (card.contains("restriction") && name != "Moon's Dawn") {
+            INFO(name << ": " << card["restriction"].get<std::string>());
+            CHECK(weaponFits(card, {"Nothing"}) == false);
+        }
+}
+
+// A skill the weapon cannot use is not cast by hand: 0 DPS as the main skill and in Full DPS, unless something triggers it
+// (owner, 2027-01-01, with a clip: Activation Medium: Track casts Thunder Spike with a hammer held).
+TEST_CASE("A skill the weapon cannot use is cast only by triggers") {
+    std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/Girth_Rosa.json");
+    nlohmann::json build = nlohmann::json::parse(in);   // Timid, with Thunder Spike (slot 2) and Berserking Blade ticked
+    const auto hold = [&](const char* type) {
+        for (nlohmann::json& item : build["items"])
+            if (item.value("slot", "") == "Main Hand") item["type"] = type;
+    };
+    const auto part = [](const FullDpsResult& r, const std::string& skill) {
+        for (const FullDpsPart& p : r.parts)
+            if (p.skill == skill) return p;
+        FAIL("no part " << skill);
+        return FullDpsPart{};
+    };
+    hold("Two-Handed Axe");   // Berserking Blade takes axes, Thunder Spike does not
+    const FullDpsResult full = calculateFullDps(gameData(), build);
+    CHECK(part(full, "Thunder Spike").dps == 0.0);
+    CHECK(part(full, "Thunder Spike").result.wrongWeapon);
+    CHECK(part(full, "Berserking Blade").dps > 0.0);
+    CHECK_FALSE(part(full, "Berserking Blade").result.wrongWeapon);
+    const BuildState with = loadBuild(gameData(), build);
+    CHECK(std::ranges::any_of(with.lines, [](const LineReport& l) { return l.source == "Skill: Thunder Spike" && l.error.find("weapon") != std::string::npos; }));
+
+    build["skills"]["main"] = "Thunder Spike";
+    nlohmann::json& slot = build["skills"]["active"][1];
+    const auto dps = [&] { return calculateMainSkillDps(loadBuild(gameData(), build)); };
+    CHECK(dps().wrongWeapon);
+    CHECK(dps().dps == 0.0);
+    CHECK(dps().castsPerSecond == 0.0);
+    // On a Medium that triggers it: as with a weapon that could, its Hand Cast box off.
+    for (const char* medium : {"Activation Medium: Track", "Activation Medium: Rhythm"}) {
+        INFO(medium);
+        slot["supports"][0] = {{"name", medium}};
+        const double triggered = dps().dps;
+        CHECK(triggered > 0.0);
+        slot["hand_cast"] = false;
+        CHECK(dps().dps == Approx(triggered).epsilon(1e-12));
+        slot.erase("hand_cast");
+    }
+    // Still Attack has you attack yourself.
+    slot["supports"] = {{{"name", "Activation Medium: Still Attack"}}, nullptr, nullptr, nullptr, nullptr};
+    CHECK(dps().dps == 0.0);
+    const auto energy = [&] { return loadBuild(gameData(), build).config.var("energy spent"); };
+    const auto spent = energy();   // the Medium's slot costs the same
+    hold("One-Handed Sword");
+    CHECK(energy() == spent);
+    CHECK(dps().dps > 0.0);
+}

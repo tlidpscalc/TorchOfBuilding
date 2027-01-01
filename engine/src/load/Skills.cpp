@@ -12,6 +12,8 @@
 #include "tob/Upgrades.h"
 
 #include <format>
+#include <mutex>
+#include <shared_mutex>
 
 namespace tob::load {
 
@@ -1033,6 +1035,94 @@ void LoadContext::skillSlots() {
         break;
     }
     b.main.name = skills.value("main", "");
+    greyedSupports();
+    wrongWeaponSkills();
+}
+
+namespace {
+
+// fittingSupports, kept by skill and supports: a search loads a build thousands of times with mostly the same ones. Only for a
+// GameData as load() made it (as GameData::skill's index): a test may change a copy's cards.
+std::vector<bool> keptFits(const GameData& data, const std::string& skill, const nlohmann::json& supports) {
+    if (!data.skillIndexOf || data.skills.get_ptr<const nlohmann::json::object_t*>() != data.skillIndexOf || data.skills.size() != data.skillIndexSize)
+        return fittingSupports(data.skills, skill, supports);
+    static std::shared_mutex mutex;
+    static std::map<std::pair<const void*, std::string>, std::vector<bool>> kept;
+    std::string key = skill;
+    for (const auto& s : supports) {
+        key += '|';
+        if (!s.is_object()) continue;
+        key += s.value("name", "");
+        if (s.value("trait", false) || s.contains("granted_by")) key += '*';   // never judged
+    }
+    const std::pair<const void*, std::string> at{data.skillIndexOf, std::move(key)};
+    {
+        const std::shared_lock lock(mutex);
+        if (const auto it = kept.find(at); it != kept.end()) return it->second;
+    }
+    std::vector<bool> fits = fittingSupports(data.skills, skill, supports);
+    const std::unique_lock lock(mutex);
+    if (kept.size() > 20000) kept.clear();   // a long search tries many sets
+    return kept[at] = std::move(fits);
+}
+
+} // namespace
+
+// A support its skill cannot take does nothing (greyed out in game; owner, 2027-01-01): out of the calculation's copy of the
+// skills before anything reads them. Its slot stays open, so the row's Energy ("row_open") is as with it.
+void LoadContext::greyedSupports() {
+    for (const char* kind : {"active", "passive"}) {
+        const auto list = skills.is_object() ? skills.find(kind) : skills.end();
+        if (list == skills.end() || !list->is_array()) continue;
+        for (nlohmann::json& slot : *list) {
+            const nlohmann::json* card = slot.is_object() ? data.skill(slot.value("name", "")) : nullptr;
+            if (!card || !arr(slot, "supports").is_array() || arr(slot, "supports").empty()) continue;
+            nlohmann::json& supports = slot["supports"];
+            const std::string skill = card->value("name", slot.value("name", ""));
+            const std::vector<bool> fits = keptFits(data, skill, supports);
+            if (std::ranges::find(fits, false) == fits.end()) continue;
+            int open = slot.value("row_open", 0);
+            for (std::size_t k = 0; k < fits.size(); ++k)
+                if (supports[k].is_object() && !supports[k].value("name", "").empty()) open = std::max(open, static_cast<int>(k) + 1);
+            slot["row_open"] = open;
+            for (std::size_t k = 0; k < fits.size(); ++k) {
+                if (fits[k]) continue;
+                const std::string name = supports[k].value("name", "");
+                b.lines.push_back({"Support: " + name, name, true, true, "inactive: it cannot support " + skill});
+                supports[k] = nullptr;
+            }
+        }
+    }
+}
+
+// A skill the worn weapons cannot use (greyed out in game) is never cast by hand, but what triggers it still does (owner,
+// 2027-01-01, with a clip: Thunder Spike on Activation Medium: Track with a hammer): as with its slot's Hand Cast box off.
+// ASSUMED: the Media that keep you attacking or casting yourself (Still Attack, Motionless, Root Attack) do not get around it.
+void LoadContext::wrongWeaponSkills() {
+    const auto list = skills.is_object() ? skills.find("active") : skills.end();
+    if (list == skills.end() || !list->is_array()) return;
+    std::optional<std::vector<std::string>> held;
+    for (nlohmann::json& slot : *list) {
+        const nlohmann::json* card = slot.is_object() ? data.skill(slot.value("name", "")) : nullptr;
+        if (!card || !card->contains("restriction")) continue;
+        if (!held) held = heldTypes(data, build);
+        if (weaponFits(*card, *held).value_or(true)) continue;
+        const std::string name = slot.value("name", "");
+        b.lines.push_back({"Skill: " + name, name, true, true, "your weapon cannot use it: only triggers cast it"});
+        if (name == b.main.name) {
+            b.main.wrongWeapon = true;
+            // Nor does its Mobility skill take over, as with the box off (handMobilitySkill): you did not ask for that.
+            if (slot.value("hand_cast", true)) skills["weapon_stops_main"] = true;
+        }
+        slot["hand_cast"] = false;
+        if (!slot.contains("supports") || !slot["supports"].is_array()) continue;
+        nlohmann::json& supports = slot["supports"];
+        for (std::size_t k = 0; k < supports.size(); ++k)
+            if (supports[k].is_object() && mediumUses(supports[k].value("name", ""))) {
+                slot["row_open"] = std::max(slot.value("row_open", 0), static_cast<int>(k) + 1);   // its slot still costs Energy
+                supports[k] = nullptr;
+            }
+    }
 }
 
 // Full DPS works out other skills in the main skill's place; "Main Skill" lines stay with the build's own main skill
@@ -2816,7 +2906,7 @@ void LoadContext::otherSentries() {
 // "Triggers the Main Shadow Strike Skill 2 time(s) when casting an Attack Mobility Skill"). The Mobility skill is worked out
 // as the skill, as a Full DPS part is (its own hits; the main skill's "Main Skill" lines are not its); SkillDps adds it.
 void LoadContext::handMobilitySkill() {
-    if (!b.main.neverByHand || !b.mobility || skills.contains("real_main") ||
+    if (!b.main.neverByHand || skills.value("weapon_stops_main", false) || !b.mobility || skills.contains("real_main") ||
         (b.main.tags & bit(SkillTag::Mobility)))
         return;
     nlohmann::json jumps = build;

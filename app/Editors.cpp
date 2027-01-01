@@ -74,14 +74,22 @@ nlohmann::json& arrayAt(nlohmann::json& parent, const char* key) {
     return parent[key];
 }
 
-// The skill's supports outside slot `slot`: one that gives or takes a tag changes what the others can support
+// Whether the support in each slot works for the skill (tob::fittingSupports): one that does not is greyed out.
+std::vector<bool> worksIn(const nlohmann::json& skillData, const nlohmann::json* skill) {
+    if (!skill || !skill->is_object() || !skill->contains("supports")) return {};
+    return tob::fittingSupports(skillData, skill->value("name", ""), (*skill)["supports"]);
+}
+
+// The skill's supports outside slot `slot`, without the greyed out ones, which change nothing: one that gives or takes a tag changes what the others can support
 // (tob::supportFits; owner, 2026-12-04: Whirling Blade lets Whirlwind take Wind Projectiles).
-std::vector<std::string> supportsAlongside(const nlohmann::json* skill, int slot) {
+std::vector<std::string> supportsAlongside(const nlohmann::json& skillData, const nlohmann::json* skill, int slot) {
     std::vector<std::string> out;
     if (!skill || !skill->contains("supports") || !(*skill)["supports"].is_array()) return out;
-    const nlohmann::json& list = (*skill)["supports"];
-    for (int k = 0; k < static_cast<int>(list.size()); ++k)
-        if (k != slot && list[k].is_object()) out.push_back(list[k].value("name", ""));
+    nlohmann::json list = (*skill)["supports"];
+    if (slot >= 0 && slot < static_cast<int>(list.size())) list[slot] = nullptr;
+    const std::vector<bool> works = tob::fittingSupports(skillData, skill->value("name", ""), list);
+    for (std::size_t k = 0; k < list.size(); ++k)
+        if (works[k] && list[k].is_object()) out.push_back(list[k].value("name", ""));
     return out;
 }
 
@@ -642,9 +650,62 @@ std::string SkillsEditor::slotKey(const std::string& kind, int index) const {
     return index < static_cast<int>(list.size()) && list[index].is_object() ? list[index].value("name", "") : std::string();
 }
 
+// Why the skill in a slot does nothing now: the weapon, or its Enabled box ("" when it works).
+QString SkillsEditor::skillGreyReason(const std::string& kind, int index) const {
+    const nlohmann::json list = build_ ? build_->value("skills", nlohmann::json::object()).value(kind, nlohmann::json::array()) : nlohmann::json::array();
+    if (index < 0 || index >= static_cast<int>(list.size()) || !list[index].is_object()) return {};
+    if (kind == "passive" && !list[index].value("enabled", true)) return tr("Greyed out: it is not enabled.");
+    const nlohmann::json* card = cardFor(skillData_, list[index].value("name", ""));
+    if (!card || !card->contains("restriction") || !heldTypes_ || tob::weaponFits(*card, heldTypes_(*build_)).value_or(true)) return {};
+    return tr("Greyed out: your weapon cannot use it. Only triggers, such as an Activation Medium, can cast it.") + "<br>" + lang::text(qs(card->value("restriction", ""))).toHtmlEscaped();
+}
+
+// Why the support in slot `support` of that skill does nothing ("" when it works or the slot is empty).
+QString SkillsEditor::supportGreyReason(const std::string& kind, int index, int support) const {
+    const nlohmann::json list = build_ ? build_->value("skills", nlohmann::json::object()).value(kind, nlohmann::json::array()) : nlohmann::json::array();
+    if (index < 0 || index >= static_cast<int>(list.size()) || !list[index].is_object()) return {};
+    const std::vector<bool> works = worksIn(skillData_, &list[index]);
+    if (support < 0 || support >= static_cast<int>(works.size()) || works[support]) return {};
+    return tr("Greyed out: it cannot support %1, so it does nothing.").arg(lang::skill(qs(list[index].value("name", ""))));
+}
+
+bool SkillsEditor::supportGreyForTest(int slot) const { return supportHex_[slot]->grey(); }
+
+bool SkillsEditor::skillGreyForTest(const std::string& kind, int index) const {
+    return (kind == "active" ? activeHex_[index] : passiveHex_[index])->marked();
+}
+
+// The skills' hexagons: grey where the skill does nothing. After every recalculation too: the weapon is another tab's.
+void SkillsEditor::showGreySkills() {
+    for (int i = 0; i < kActiveSlots; ++i) {
+        activeHex_[i]->setGrey(!skillGreyReason("active", i).isEmpty(), true);
+        showHandCast(i);
+    }
+    showRotationBoxes();
+    for (int i = 0; i < kPassiveSlots; ++i) passiveHex_[i]->setGrey(!skillGreyReason("passive", i).isEmpty(), true);
+    centreHex_->setGrey(!skillGreyReason(selKind_, selIndex_).isEmpty());
+}
+
+// Slot i's Hand Cast box: off and locked where you cannot cast the skill, since only its item triggers it or your weapon cannot
+// use it (owner, 2027-01-01). The build keeps the box as it was set, for the next weapon.
+void SkillsEditor::showHandCast(int i) {
+    const nlohmann::json list = build_ ? build_->value("skills", nlohmann::json::object()).value("active", nlohmann::json::array()) : nlohmann::json::array();
+    const nlohmann::json slot = i < static_cast<int>(list.size()) && list[i].is_object() ? list[i] : nlohmann::json();
+    const bool filled = slot.is_object();
+    const bool triggered = filled && triggerOnly(slot);
+    const QString weapon = skillGreyReason("active", i);
+    QCheckBox* box = activeHandCast_[i];
+    const QSignalBlocker quiet(box);
+    box->setEnabled(filled && !slot.value("trait", false) && !triggered && weapon.isEmpty());
+    box->setChecked(filled && !triggered && weapon.isEmpty() && slot.value("hand_cast", true));
+    box->setToolTip(triggered ? tr("Only %1 casts this skill: you cannot cast it yourself.").arg(lang::skill(qs(slot.value("granted_by", ""))))
+                    : weapon.isEmpty() ? handCastTip() : weapon);
+}
+
 void SkillsEditor::setSkillLevels(const std::map<std::string, int>& levels, const std::vector<std::string>& slotNames) {
     skillLevels_ = levels;
     slotNames_ = slotNames;
+    showGreySkills();
     refreshAmmo();   // after any edit (the Hero tab's traits open or close the Special Ammo slots)
     for (const auto& [box, key] : levelKeys_) showModifiedLevel(box);
 }
@@ -733,7 +794,8 @@ void SkillsEditor::showRotationBoxes() {
     auto inRotation = [&](int i) {
         if (!active || !active->is_array() || i >= static_cast<int>(active->size()) || !(*active)[i].is_object()) return false;
         const nlohmann::json& slot = (*active)[i];
-        return !slot.value("trait", false) && !triggerOnly(slot) && (i == 0 || slot.value("full_dps", false)) && slot.value("hand_cast", true);
+        return !slot.value("trait", false) && !triggerOnly(slot) && (i == 0 || slot.value("full_dps", false)) && slot.value("hand_cast", true) &&
+               skillGreyReason("active", i).isEmpty();
     };
     int count = 0;
     for (int i = 0; i < kActiveSlots; ++i) count += inRotation(i);
@@ -1058,6 +1120,7 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
             nlohmann::json& passive = arrayAt((*build_)["skills"], "passive");
             if (i >= static_cast<int>(passive.size()) || !passive[i].is_object()) return;
             passive[i]["enabled"] = on;
+            showGreySkills();
             emit changed();
         });
     }
@@ -1492,11 +1555,7 @@ void SkillsEditor::refresh() {
             }
             activeFullDps_[i]->setEnabled(filled && i > 0 && !placed);
             activeFullDps_[i]->setChecked(filled && (i == 0 || active[i].value("full_dps", false)));
-            const bool triggered = filled && triggerOnly(active[i]);
-            activeHandCast_[i]->setEnabled(filled && !placed && !triggered);
-            activeHandCast_[i]->setChecked(filled && !triggered && active[i].value("hand_cast", true));
-            activeHandCast_[i]->setToolTip(triggered ? tr("Only %1 casts this skill: you cannot cast it yourself.").arg(lang::skill(qs(active[i].value("granted_by", ""))))
-                                                     : handCastTip());
+            showHandCast(i);
             activeRotation_[i]->setEnabled(filled && !placed);
             activeRotation_[i]->setValue(filled ? active[i].value("rotation_casts", 0) : 0);
             if (i == kActiveSlots - 1) showRotationBoxes();
@@ -1578,6 +1637,7 @@ void SkillsEditor::refresh() {
     }
     showModuleAffixes();
     updating_ = wasUpdating;
+    showGreySkills();
     showSupports();
 }
 
@@ -1669,6 +1729,7 @@ void SkillsEditor::showSupports() {
             if (list[k].is_object()) lastUsed = k;
     }
     const double left = energyTotal_ - energySpent_;
+    const std::vector<bool> works = worksIn(skillData_, skill);
     double unlock = 0;
     for (int k = 0; k < kSupportSlots; ++k) {
         QComboBox* combo = supportSlots_[k];
@@ -1696,6 +1757,7 @@ void SkillsEditor::showSupports() {
         showLevel(supportLevel_[k], entry, leveled, slotKey(selKind_, selIndex_) + "|" + current.toStdString());
         supportCell_[k]->setEnabled(skill != nullptr);
         supportHex_[k]->setSkill(entry ? current : QString(), skillColor(card), entry ? skillIcon(card, current) : QPixmap());
+        supportHex_[k]->setGrey(entry && k < static_cast<int>(works.size()) && !works[k]);
         supportHex_[k]->setShown(entry ? lang::skill(current) : QString());
         if (k > lastUsed) unlock += cost[k];
         const bool short_ = energyTotal_ >= 0 && k > lastUsed && unlock > left;
@@ -1718,7 +1780,7 @@ QStringList SkillsEditor::supportOptions(int k) {
     if (!filled || canRemoveSupport(k)) out << "(Empty)";
     // A support the skill already has in another slot is not offered again, nor its Precise or plain version (owner,
     // 2026-11-22: they cannot be on together); emptying that slot brings them back.
-    QStringList offered = supportsForSlot(k, qs(skill->value("name", "")), supportsAlongside(skill, k));
+    QStringList offered = supportsForSlot(k, qs(skill->value("name", "")), supportsAlongside(skillData_, skill, k));
     for (int j = 0; j < kSupportSlots && j < static_cast<int>(list.size()); ++j)
         if (j != k && list[j].is_object()) {
             const std::string family = tob::skillFamily(skillData_, list[j].value("name", ""));
@@ -1749,7 +1811,7 @@ QString SkillsEditor::supportTooltip(int slot, const QString& name) {
     if (name == current) return "In this slot now: " + dpsText(base) + " DPS";
     if (name != "(Empty)") {
         std::string why;
-        if (tob::supportFits(skillData_, skillName, name.toStdString(), &why, supportsAlongside(skill, slot)) ==
+        if (tob::supportFits(skillData_, skillName, name.toStdString(), &why, supportsAlongside(skillData_, skill, slot)) ==
             tob::SupportFit::DoesNotFit)
             return "<b>" + name.toHtmlEscaped() + "</b> cannot support " + qs(skillName).toHtmlEscaped() + ": " +
                    qs(why).toHtmlEscaped() + ".";
@@ -1771,7 +1833,7 @@ QString SkillsEditor::supportTooltip(int slot, const QString& name) {
     QString tip = head + (current == "(Empty)" ? QString() : " (replacing " + current.toHtmlEscaped() + ")") + ": " +
                   changeText(base, afterDps ? *afterDps : dpsOf_(after));
     if (name != "(Empty)" &&
-        tob::supportFits(skillData_, skillName, name.toStdString(), nullptr, supportsAlongside(skill, slot)) == tob::SupportFit::Unknown)
+        tob::supportFits(skillData_, skillName, name.toStdString(), nullptr, supportsAlongside(skillData_, skill, slot)) == tob::SupportFit::Unknown)
         tip += "<br><i>Its card's rule (" +
                qs(skillData_[name.toStdString()]["description"][0][0].get<std::string>()).toHtmlEscaped() +
                ") was not checked.</i>";
@@ -1969,6 +2031,11 @@ void SkillsEditor::showCardAt(QWidget* widget, const QPoint& pos) {
         anchor = QRect(widget->mapToGlobal(QPoint(0, 0)), widget->size());
         if (where.toString().startsWith("support:") || where.toString().startsWith("ammo:"))
             if (const nlohmann::json* sup = hexEntry(where.toString())) roll = supportRoll(*sup);
+        const QString kind = where.toString().section(':', 0, 0);
+        const int at = where.toString().section(':', 1).toInt();
+        note = kind == "support"  ? supportGreyReason(selKind_, selIndex_, at)
+               : kind == "centre" ? skillGreyReason(selKind_, selIndex_)
+               : kind == "active" || kind == "passive" ? skillGreyReason(kind.toStdString(), at) : QString();
     }
     if (name.isEmpty() || name == "(Empty)") {
         // "(Empty)": its DPS change is in the row; a tooltip under the pointer would take the hover from the list.
@@ -2001,7 +2068,8 @@ void SkillsEditor::showSummaryCard(const std::string& kind, int slot, int suppor
     // Rolled supports have tiers, not levels: no level on the card (as the hexagon's).
     const bool rolled = roll && (roll->stars > 0 || !roll->rolled.empty());
     if (rolled) level = 0;
-    SkillCard::showFor(cardFor(skillData_, name), qs(name), level, {}, anchor, rolled ? &*roll : nullptr, screen, true);
+    SkillCard::showFor(cardFor(skillData_, name), qs(name), level, sup ? supportGreyReason(kind, slot, support) : skillGreyReason(kind, slot),
+                       anchor, rolled ? &*roll : nullptr, screen, true);
 }
 
 void SkillsEditor::showEntryCard(const nlohmann::json& entry, bool support, const QRect& anchor, QScreen* screen, const CardBanner& banner) const {
@@ -3629,45 +3697,23 @@ bool SkillsEditor::magiInActiveSlots() const {
 }
 
 namespace {
-// The supports a slot keeps when its skill becomes `skill`, each in its own slot as it is (a player's request, 2027-01-01):
-// those the support picker would offer there, so none that does not fit, no second copy (or Precise version) of one, and none
-// a trait placed (the trait places its own again). One that changes the skill's tags (Whirling Blade) is judged before those
-// that may need the change.
-nlohmann::json supportsKept(const nlohmann::json& slot, const std::string& skill, const nlohmann::json& skillData) {
-    nlohmann::json kept = {{"supports", nlohmann::json::array()}};
-    nlohmann::json& list = kept["supports"];
-    for (int k = 0; k < kSupportSlots; ++k) list.push_back(nullptr);
+// The supports a slot keeps when its skill is changed: all of them, each in its own slot as it is, those the new skill cannot
+// take greyed out, as in game (owner, 2027-01-01). Only what a trait placed goes: the trait places its own again.
+nlohmann::json supportsKept(const nlohmann::json& slot) {
+    nlohmann::json kept = nlohmann::json::array();
     const nlohmann::json old = slot.is_object() ? slot.value("supports", nlohmann::json::array()) : nlohmann::json::array();
-    std::set<std::string> families;
-    for (int k = 0; k < kSupportSlots && k < static_cast<int>(old.size()); ++k)
-        if (old[k].is_object() && !givenByOther(old[k]) && cardFor(skillData, old[k].value("name", "")) &&
-            families.insert(tob::skillFamily(skillData, old[k].value("name", ""))).second)
-            list[k] = old[k];
-    // One at a time: a support taken out can change what the others need.
-    auto misfit = [&](bool onlyTagChanges) {
-        for (int k = 0; k < kSupportSlots; ++k) {
-            if (!list[k].is_object()) continue;
-            const std::string name = list[k].value("name", "");
-            if (onlyTagChanges) {
-                const tob::TagChange change = tob::supportTagChange(skillData[name]);
-                if (!change.add && !change.remove) continue;
-            }
-            if (!supportGoesIn(skillData, name, k, skill, supportsAlongside(&kept, k))) return k;
-        }
-        return -1;
-    };
-    for (;;) {
-        int k = misfit(true);
-        if (k < 0) k = misfit(false);
-        if (k < 0) return list;
-        list[k] = nullptr;
-    }
+    for (std::size_t k = 0; k < std::max<std::size_t>(old.size(), kSupportSlots); ++k)
+        kept.push_back(k < old.size() && old[k].is_object() && !givenByOther(old[k]) ? old[k] : nlohmann::json());
+    return kept;
 }
 
 // The supports the player had put on `before` that `after` no longer has, by name.
 QStringList supportsLost(const nlohmann::json& before, const nlohmann::json& after) {
-    std::vector<std::string> left = supportsAlongside(&after, -1);
     QStringList out;
+    std::vector<std::string> left;
+    if (after.is_object())
+        for (const nlohmann::json& s : after.value("supports", nlohmann::json::array()))
+            if (s.is_object()) left.push_back(s.value("name", ""));
     if (!before.is_object()) return out;
     for (const nlohmann::json& s : before.value("supports", nlohmann::json::array())) {
         if (!s.is_object() || givenByOther(s) || s.value("name", "").empty()) continue;
@@ -3687,7 +3733,7 @@ void SkillsEditor::placeSkill(nlohmann::json& build, const std::string& kind, in
     if (name.empty()) {
         slot = nullptr;
     } else if (!slot.is_object() || slot.value("name", "") != name) {
-        nlohmann::json supports = supportsKept(slot, name, skillData);
+        nlohmann::json supports = supportsKept(slot);
         // The slot's Enabled and Full DPS ticks stay as they were (owner, 2027-01-01); on a passive slot only a Spirit Magus has
         // the Full DPS box, so the tick does not stay unseen on an aura.
         const bool enabled = !slot.is_object() || slot.value("enabled", true);
@@ -3706,8 +3752,8 @@ void SkillsEditor::placeSkill(nlohmann::json& build, const std::string& kind, in
     }
 }
 
-// Puts `name` ("(Empty)": none) in the slot, at the picker's level if one is pending, and names the supports the new skill
-// could not keep under the board.
+// Puts `name` ("(Empty)": none) in the slot, at the picker's level if one is pending, and names under the board a
+// support a trait's own took the place of.
 void SkillsEditor::putSkill(const std::string& kind, int i, const QString& name) {
     const std::string skill = name == "(Empty)" ? "" : name.toStdString();
     const auto slotNow = [&] {
@@ -3741,7 +3787,7 @@ void SkillsEditor::putPassive(int i, const QString& name) {
 }
 
 // The DPS each of `names` gives in the slot, worked out with the skill placed as a pick places it. The main skill's slot
-// shows the DPS itself (a new main skill may lose some of the old one's supports, so most changes would be losses); the
+// shows the DPS itself (some of the old one's supports may not work on a new main skill, so most changes would be losses); the
 // others the change against the build as it is.
 SkillPicker::RankJob SkillsEditor::skillRankJob(const std::string& kind, int index, const QStringList& names, int level) {
     if (!dpsOf_ || !build_) return {};
@@ -3816,7 +3862,7 @@ std::unique_ptr<SkillPicker> SkillsEditor::supportPicker(int slot) {
     // The picker gets every support that can fit as picks come and go, and shows those that do (setup.fits): with what is
     // on the skill now, with none of it, or with one of the skill's own that change its tags (Rumbling Thunder; owner,
     // 2026-12-26: its Mobility supports came in only once it was equipped).
-    std::vector<std::vector<std::string>> mixes = {supportsAlongside(skill, slot), supportsAlongside(skill, -1), {}};
+    std::vector<std::vector<std::string>> mixes = {supportsAlongside(skillData_, skill, slot), supportsAlongside(skillData_, skill, -1), {}};
     for (const QString& name : supportNames_)
         if (isCanvas(name.toStdString()) && canvasFor(skillData_, name.toStdString(), skillName.toStdString()))
             if (const tob::TagChange c = tob::supportTagChange(skillData_[name.toStdString()]); c.add || c.remove) mixes.push_back({name.toStdString()});
@@ -3885,7 +3931,7 @@ std::vector<nlohmann::json> SkillsEditor::supportOptions(const std::string& kind
     for (const auto& s : supports)
         if (s.is_object()) onSkill.insert(tob::skillFamily(skillData_, s.value("name", "")));
     const QString name = qs(skill.value("name", ""));
-    for (const QString& n : supportsForSlot(slot, name, supportsAlongside(&skill, slot))) {
+    for (const QString& n : supportsForSlot(slot, name, supportsAlongside(skillData_, &skill, slot))) {
         const nlohmann::json* card = cardFor(skillData_, n.toStdString());
         if (!card || isMedium(*card) || onSkill.contains(tob::skillFamily(skillData_, n.toStdString()))) continue;
         nlohmann::json entry = {{"name", n.toStdString()}};

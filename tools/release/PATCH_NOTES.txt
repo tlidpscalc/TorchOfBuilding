@@ -4,8 +4,11 @@ TorchOfBuilding - patch notes
 0.15.1-alpha
 ------------
 Skills tab
-- Changing a skill or aura for another keeps every support the new one can take, as it was. The ones that do not fit are
-  removed and named under the board; one Undo brings everything back. The slot's Full DPS and Enabled ticks stay too.
+- Changing a skill or aura for another keeps its supports. The ones the new skill cannot take stay in their slots greyed out,
+  as in game: they do nothing, but their slots still cost Energy. The slot's Full DPS and Enabled ticks stay too.
+- Skills your weapon cannot use and passives that are not enabled are greyed out too, with the game's mark. Point at one to
+  see why. A skill your weapon cannot use is not cast by hand any more (its Hand Cast box is off and greyed out): it has
+  0 DPS unless an Activation Medium or another trigger casts it.
 - Supports go in any slot, not one by one from the first: Whirling Blade can go in slot 5 on its own, and Wind Projectiles
   after it. The Energy warnings are as before: a slot costs everything up to it.
 - Bigger hexagons on the left, and plain skill names beside them in place of the wide buttons.

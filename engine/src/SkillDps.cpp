@@ -1802,6 +1802,10 @@ static SkillDpsResult handMobilityDps(const BuildState& build) {
 SkillDpsResult calculateMainSkillDps(const BuildState& build) {
     SkillDpsResult r = build.handMobility ? handMobilityDps(build) : mainSkillDpsCycled(build);
     calc::finishTraitStats(r);
+    if (build.main.wrongWeapon) {
+        r.wrongWeapon = true;
+        r.breakdown.add("Speed", std::format("Your weapon cannot use {}: only triggers cast it", build.main.name));
+    }
     if (const MainSkill& s = build.main; s.burstTriggerAt > 0.0)   // Solid River
         r.breakdown.add("Spell Burst", s.triggerCanBurst
             ? std::format("Full Spell Burst triggers the main skill: Charge Speed {:.4g}% of the base, {:.4g}% needed", s.burstTriggerSpeed, s.burstTriggerAt)

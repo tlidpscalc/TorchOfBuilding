@@ -8437,6 +8437,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Rounded up to whole frames</source>
         <translation type="unfinished">向上取整为整帧</translation>
     </message>
+    <message>
+        <source>Your weapon cannot use %1: only triggers cast it</source>
+        <translation type="unfinished">当前武器无法使用 %1：只能通过触发施放</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -11522,6 +11526,14 @@ Recover them?</source>
         <source>This snapshot cannot be changed. Press &quot;Continue from it&quot; to build on it.</source>
         <translation type="unfinished">此快照无法更改。点击“从此快照继续”即可在其基础上修改。</translation>
     </message>
+    <message>
+        <source> (your weapon cannot use it)</source>
+        <translation type="unfinished">（当前武器无法使用）</translation>
+    </message>
+    <message>
+        <source>Your weapon cannot use this skill, and nothing triggers it.</source>
+        <translation type="unfinished">当前武器无法使用该技能，也没有任何效果触发它。</translation>
+    </message>
 </context>
 <context>
     <name>MobTable</name>
@@ -13858,6 +13870,18 @@ gives the shot that consumes it its support.</source>
     <message>
         <source>Click to select this slot; its skill is changed on the board</source>
         <translation type="unfinished">点击选中此栏位；在右侧面板上更换技能</translation>
+    </message>
+    <message>
+        <source>Greyed out: it is not enabled.</source>
+        <translation type="unfinished">已变灰：未启用。</translation>
+    </message>
+    <message>
+        <source>Greyed out: your weapon cannot use it. Only triggers, such as an Activation Medium, can cast it.</source>
+        <translation type="unfinished">已变灰：当前武器无法使用该技能，只能由触发媒介等触发施放。</translation>
+    </message>
+    <message>
+        <source>Greyed out: it cannot support %1, so it does nothing.</source>
+        <translation type="unfinished">已变灰：无法辅助 %1，因此不起作用。</translation>
     </message>
 </context>
 <context>

@@ -687,6 +687,8 @@ void SummaryPage::addSkills(QVBoxLayout* column) {
     auto hide = [] { SkillCard::hideCard(); };
     const qreal dpr = devicePixelRatioF();
     const QColor fill(28, 34, 48), ring(120, 132, 156);
+    // Greyed out where it does nothing, as on the Skills tab.
+    const auto shownIcon = [](const QPixmap& icon, const QString& greyed) { return greyed.isEmpty() ? icon : greyIcon(icon); };
     bool any = false;
     for (const std::string kind : {"active", "passive"}) {
         const nlohmann::json list = skills.is_object() ? skills.value(kind, nlohmann::json::array()) : nlohmann::json::array();
@@ -705,13 +707,13 @@ void SummaryPage::addSkills(QVBoxLayout* column) {
             const int r = grid->rowCount();
             grid->addWidget(label, r, 0);
             auto* chain = new LinkedRow;
-            chain->add(chip(roundIcon(skillIcon(cardOf(name), qs(name)), px(34), fill, QColor(214, 162, 30), dpr), 34, {},
+            chain->add(chip(roundIcon(shownIcon(skillIcon(cardOf(name), qs(name)), editor->skillGreyReason(kind, i)), px(34), fill, QColor(214, 162, 30), dpr), 34, {},
                             [editor, kind, i](QWidget* w) { editor->showSummaryCard(kind, i, -1, globalRect(w), w->screen()); }, hide));
             const nlohmann::json sups = list[i].value("supports", nlohmann::json::array());
             for (int s = 0; s < static_cast<int>(sups.size()); ++s) {
                 if (!sups[s].is_object() || sups[s].value("name", "").empty()) continue;
                 const std::string sup = sups[s].value("name", "");
-                chain->add(chip(roundIcon(skillIcon(cardOf(sup), qs(sup)), px(26), fill, ring, dpr), 26, {},
+                chain->add(chip(roundIcon(shownIcon(skillIcon(cardOf(sup), qs(sup)), editor->supportGreyReason(kind, i, s)), px(26), fill, ring, dpr), 26, {},
                                 [editor, kind, i, s](QWidget* w) { editor->showSummaryCard(kind, i, s, globalRect(w), w->screen()); }, hide));
             }
             chain->finish();

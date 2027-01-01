@@ -2233,7 +2233,7 @@ TEST_CASE("Costs at a full pool, Bull's Rage's Life and Trouble Maker's explosio
     };
     const Defences bull = rage(nlohmann::json::array());
     CHECK(bull.lifeLoss(0.5) == Approx(0.15 * bull.maxLife / 10.0));
-    CHECK(rage({{{"name", "Emergency restoration"}}}).lifeLoss(0.5) == Approx(1.1 * bull.lifeLoss(0.5)));
+    CHECK(rage({{{"name", "Well-Fought Battle"}}}).lifeLoss(0.5) == Approx(1.1 * bull.lifeLoss(0.5)));
 }
 
 TEST_CASE("Blur's Rating avoids damage") {   // tlidb: +0.25% chance a point

@@ -163,6 +163,32 @@ void HexButton::setBadge(const QString& badge, bool warn) {
     update();
 }
 
+QColor greyColour(const QColor& colour) {
+    // Mostly its own grey, lifted and a little warm, with a trace of the colour left (the owner's screenshots).
+    const int g = qGray(colour.rgb());
+    return QColor((colour.red() * 12 + g * 48 + 128 * 40) / 100, (colour.green() * 12 + g * 48 + 120 * 40) / 100,
+                  (colour.blue() * 12 + g * 48 + 120 * 40) / 100, colour.alpha());
+}
+
+QPixmap greyIcon(const QPixmap& icon) {
+    if (icon.isNull()) return icon;
+    QImage image = icon.toImage().convertToFormat(QImage::Format_ARGB32);
+    for (int y = 0; y < image.height(); ++y) {
+        auto* row = reinterpret_cast<QRgb*>(image.scanLine(y));
+        for (int x = 0; x < image.width(); ++x) row[x] = greyColour(QColor::fromRgba(row[x])).rgba();
+    }
+    QPixmap out = QPixmap::fromImage(image);
+    out.setDevicePixelRatio(icon.devicePixelRatio());
+    return out;
+}
+
+void HexButton::setGrey(bool grey, bool marked) {
+    if (grey == grey_ && marked == marked_) return;
+    grey_ = grey;
+    marked_ = marked;
+    update();
+}
+
 void HexButton::setLocked(bool locked) {
     locked_ = locked;
     update();
@@ -208,8 +234,9 @@ void HexButton::paintEvent(QPaintEvent*) {
         p.setPen(QPen(QColor(90, 140, 200, locked_ ? 120 : 220), 1.5));
     } else {
         QLinearGradient fill(c.x(), c.y() - r, c.x(), c.y() + r);
-        fill.setColorAt(0, color_.lighter(135));
-        fill.setColorAt(1, color_.darker(170));
+        const QColor colour = grey_ ? greyColour(color_) : color_;
+        fill.setColorAt(0, colour.lighter(135));
+        fill.setColorAt(1, colour.darker(170));
         p.setBrush(fill);
         p.setPen(QPen(isChecked() ? QColor(220, 240, 255) : QColor(230, 230, 230, 170), isChecked() ? 2.5 : 1.5));
     }
@@ -232,7 +259,7 @@ void HexButton::paintEvent(QPaintEvent*) {
     } else if (!icon_.isNull()) {
         p.save();
         p.setClipPath(hexagon(c, r - 1.5));
-        p.drawPixmap(QRectF(c.x() - r * 0.95, c.y() - r * 0.95, r * 1.9, r * 1.9), icon_, icon_.rect());
+        p.drawPixmap(QRectF(c.x() - r * 0.95, c.y() - r * 0.95, r * 1.9, r * 1.9), grey_ ? greyIcon(icon_) : icon_, icon_.rect());
         p.restore();
         p.setBrush(Qt::NoBrush);
         p.setPen(QPen(isChecked() ? QColor(220, 240, 255) : QColor(230, 230, 230, 170), isChecked() ? 2.5 : 1.5));
@@ -245,6 +272,17 @@ void HexButton::paintEvent(QPaintEvent*) {
         p.drawText(QRectF(c.x() - r + 1, c.y() - r + 1, 2 * r, 2 * r), Qt::AlignCenter, initials(name_));
         p.setPen(QColor(250, 252, 255));
         p.drawText(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r), Qt::AlignCenter, initials(name_));
+    }
+    if (grey_ && marked_ && !empty) {   // the game's "not allowed" mark, low on the right
+        const double m = r * 0.3;
+        const QPointF at(c.x() + r * 0.68, c.y() + r * 0.62);
+        p.setPen(QPen(QColor(60, 62, 68), 1));
+        p.setBrush(QColor(96, 98, 104));
+        p.drawEllipse(at, m, m);
+        p.setPen(QPen(QColor(240, 242, 246), std::max(1.3, r * 0.07)));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(at, m * 0.58, m * 0.58);
+        p.drawLine(at + QPointF(-m * 0.41, m * 0.41), at + QPointF(m * 0.41, -m * 0.41));
     }
     if (!showName_) return;
 

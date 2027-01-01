@@ -2065,6 +2065,8 @@ TEST_CASE("Activation Medium: Instruction adds the Instructions of its interval,
     for (auto& s : build["skills"]["active"])
         if (s.is_object() && s.value("name", "") == "Homing Frost Bolt") s["supports"][0] = {{"name", "Activation Medium: Instruction"}, {"tier", "1"}};   // tlidb's T0 has no trigger line
     build["skills"]["active"].push_back({{"name", "Thunder Spike"}, {"supports", {{{"name", "Activation Medium: Critical Strike"}}}}});
+    for (auto& item : build["items"])   // a weapon Thunder Spike can be used with: this Medium leaves the casting to you
+        if (item.value("slot", "") == "Main Hand") item["type"] = "Dagger";
     const BuildState b = loadBuild(gameData(), build);
     const auto line = std::ranges::find_if(b.lines, [](const LineReport& l) { return l.source.starts_with("Activation Medium: Instruction ("); });
     REQUIRE(line != b.lines.end());
@@ -2121,6 +2123,7 @@ TEST_CASE("A skill and its Precise version are one: only one applies (owner, 202
     CHECK(inactive(auras, "Passive: Cruelty"));
     CHECK(auras.config.var("auras").value_or(0) == Approx(1));
     // Two supports on one skill: the higher level applies, the other is listed as inactive.
+    data.skills["Test Strike"]["tags"].push_back("Focus");   // what these two support
     nlohmann::json sup = attackBuild(false, false);
     sup["skills"]["active"][0]["supports"] =
         nlohmann::json::array({{{"name", "Focus Buff"}, {"level", 10}}, {{"name", "Precise: Focus Buff"}, {"level", 20}}});
@@ -2324,7 +2327,7 @@ TEST_CASE("A support makes the main skill a Triggered Skill only when it trigger
         return loadBuild(gameData(), build).config.flag("skill triggered");
     };
     CHECK_FALSE(triggered("Multistrike"));
-    CHECK(triggered("Activation Medium: Severe Injury"));
+    CHECK(triggered("Activation Medium: Rhythm"));
 }
 
 TEST_CASE("A support that gives or takes a tag changes the skill's tags and its supports (owner, 2026-12-04)") {

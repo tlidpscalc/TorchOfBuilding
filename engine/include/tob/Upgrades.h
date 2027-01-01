@@ -67,6 +67,18 @@ enum class SupportFit { Fits, DoesNotFit, Unknown };
 SupportFit supportFits(const nlohmann::json& skillData, const std::string& skill, const std::string& support,
                        std::string* reason = nullptr, const std::vector<std::string>& alongside = {});
 
+// Which of a skill's supports (its "supports" list) can support it, entry by entry; an empty slot counts as fitting. One that
+// cannot is greyed out in game: it stays in its slot, whose Energy it costs, and does nothing (owner, 2027-01-01). One that
+// changes the skill's tags is judged before those that may need the change, so a greyed one changes none. What a trait or an
+// item placed is never judged.
+std::vector<bool> fittingSupports(const nlohmann::json& skillData, const std::string& skill, const nlohmann::json& supports);
+
+// Whether weapons of the types in `held` ("One-Handed Sword", "Tin Staff"; WeaponFit.cpp) can use a skill, by its card's
+// "restriction" ("Limited to swords, axes, and hammers"); nothing when the card names a kind of weapon not known here.
+std::optional<bool> weaponFits(const nlohmann::json& skillCard, const std::vector<std::string>& held);
+// The types of the weapons a build holds, main hand first; a Shield is "Shield" or "STR Shield", a weapon of no known type "".
+std::vector<std::string> heldTypes(const GameData& data, const nlohmann::json& build);
+
 // The Skill Slot a picked trait gives for the hero's Trait Skill ("Gains a Skill Slot, in which a Support Skill or
 // Activation Medium Support Skill can be installed to support Trait Skill Charge Calling"; owner, 2026-12-31): the trait
 // and the Trait Skill, or nothing when no picked trait opens one. `tree` is the hero's trait tree, `traits` the build's

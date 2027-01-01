@@ -1048,6 +1048,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_
     };
     skillsEditor_ = new SkillsEditor(data_.skills, data_.traits);
     skillsEditor_->setModuleAffixes(data_.moduleAffixes);
+    skillsEditor_->setHeldTypes([this](const nlohmann::json& build) { return tob::heldTypes(data_, build); });
     skillsEditor_->setDpsFunction(dpsOf);
     gearEditor_ = new GearEditor(craftData_);
     gearEditor_->setDpsFunction(dpsOf);
@@ -2500,7 +2501,9 @@ void MainWindow::calculateBuild() {
     if (full.parts.empty()) addEntry(lang::skill(QString::fromStdString(state_->main.name)), r.dps, r);
     for (const FullDpsPart& part : full.parts) {
         QString label = lang::skill(QString::fromStdString(part.skill)) + (part.main ? tr(" (main skill)") : "");
-        if (part.rotationCasts > 0.0)
+        if (part.result.wrongWeapon && part.dps <= 0.0)
+            label += tr(" (your weapon cannot use it)");
+        else if (part.rotationCasts > 0.0)
             label += tr(" (%1 a rotation, %2% of the time)").arg(part.rotationCasts).arg(part.rotationShare * 100.0, 0, 'f', 0);
         else if (part.rotationShare <= 0.0)
             label += tr(" (cast all the time: counted with the main skill)");
@@ -2519,6 +2522,8 @@ void MainWindow::calculateBuild() {
         output_->addNote(QString("<span style='font-size:xx-large; font-weight:bold'>%1</span> <span style='color:%2; "
                                  "font-size:large; font-weight:bold'>DPS</span>").arg(shortNumber(r.dps), muted));
     }
+    if (!withOthers && r.wrongWeapon && r.dps <= 0.0)
+        output_->addNote(QString("<span style='color:%1'>%2</span>").arg(theme::css(theme::current().error), tr("Your weapon cannot use this skill, and nothing triggers it.")));
     if (unsupported > 0)
         output_->addNote(QString("<span style='color:%1'>%2</span> <a href='unsupported' style='color:%3'>%4</a>")
                              .arg(theme::css(theme::current().error),

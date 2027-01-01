@@ -117,7 +117,8 @@ private:
     void setChanges(const std::map<QString, double>& changes);   // the tiles' DPS changes, then best first again
     void tileClicked(const QString& name);
     void showSlots();
-    std::vector<std::string> alongside(int slot) const;   // the other slots' supports, the picked ones in place
+    nlohmann::json effective() const;   // the five slots' supports, the picked ones in place
+    std::vector<std::string> alongside(int slot) const;   // the other slots' supports that work (no greyed out ones)
     void checkFits();   // which tiles fit the slot the next pick goes in; takes out picks that no longer do
     void rerank();
 

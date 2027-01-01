@@ -192,11 +192,15 @@ namespace {
 class StripSlot : public QAbstractButton {
 public:
     StripSlot(int slot, const SkillPicker::Slot& now, const QString& pending, const nlohmann::json* card, double energy,
-              bool over, bool target, QWidget* parent)
+              bool over, bool target, bool works, QWidget* parent)
         : QAbstractButton(parent), slot_(slot), now_(now), pending_(pending), energy_(energy), over_(over), target_(target) {
         const QString shown = pending.isEmpty() ? now.name : pending;
         icon_ = shown.isEmpty() ? QPixmap() : skillIcon(card, shown);
         colour_ = shown.isEmpty() ? QColor() : skillColor(card);
+        if (!works && !shown.isEmpty()) {   // greyed out, as on the board
+            icon_ = greyIcon(icon_);
+            colour_ = greyColour(colour_);
+        }
         setFixedSize(124, 150);
         setCursor(now.locked ? Qt::ForbiddenCursor : Qt::PointingHandCursor);
         setToolTip(now.locked ? SkillPicker::tr("Held by a trait")
@@ -558,11 +562,22 @@ int SkillPicker::activeSlot() const {
     return -1;
 }
 
+nlohmann::json SkillPicker::effective() const {
+    nlohmann::json list = nlohmann::json::array();
+    for (int k = 0; k < 5; ++k) {
+        const QString& name = pending_[k].isEmpty() ? setup_.current[k].name : pending_[k];
+        list.push_back(name.isEmpty() ? nlohmann::json() : nlohmann::json{{"name", name.toStdString()}, {"trait", setup_.current[k].locked}});
+    }
+    return list;
+}
+
 std::vector<std::string> SkillPicker::alongside(int slot) const {
+    nlohmann::json list = effective();
+    if (slot >= 0) list[slot] = nullptr;
+    const std::vector<bool> works = tob::fittingSupports(skillData_, setup_.skill.toStdString(), list);
     std::vector<std::string> out;
-    for (int k = 0; k < 5; ++k)
-        if (const QString& name = pending_[k].isEmpty() ? setup_.current[k].name : pending_[k]; k != slot && !name.isEmpty())
-            out.push_back(name.toStdString());
+    for (std::size_t k = 0; k < works.size(); ++k)
+        if (works[k] && list[k].is_object()) out.push_back(list[k].value("name", ""));
     return out;
 }
 
@@ -717,6 +732,7 @@ void SkillPicker::showSlots() {
     double total = 0.0, running = setup_.energyLeft;
     std::vector<double> energy(5, 0.0);
     std::vector<bool> over(5, false);
+    const std::vector<bool> works = tob::fittingSupports(skillData_, setup_.skill.toStdString(), effective());
     for (const Placement& p : places) {
         total += p.energy;
         running -= p.energy;
@@ -725,7 +741,7 @@ void SkillPicker::showSlots() {
     }
     for (int k = 0; k < 5; ++k) {
         const QString shown = pending_[k].isEmpty() ? setup_.current[k].name : pending_[k];
-        auto* slot = new StripSlot(k, setup_.current[k], pending_[k], cardOf(shown), energy[k], over[k], setup_.target == k, strip_);
+        auto* slot = new StripSlot(k, setup_.current[k], pending_[k], cardOf(shown), energy[k], over[k], setup_.target == k, works[k], strip_);
         connect(slot, &QAbstractButton::clicked, this, [this, k] {
             if (setup_.current[k].locked) return;   // what a trait or an item placed stays
             setup_.target = setup_.target == k ? -1 : k;

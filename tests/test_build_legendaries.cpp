@@ -1245,7 +1245,7 @@ TEST_CASE("Legendary rulings of 2026-11-06: gear with a turn, a limit or a cost"
     CHECK(loadBuild(gameData(), costly).main.manaCost == Approx(15.0));
     costly["skills"]["active"][0]["level"] = 1;
     CHECK(loadBuild(gameData(), costly).main.manaCost == Approx(15.0));
-    costly["skills"]["active"][0]["supports"] = {{{"name", "Multiple Projectiles"}, {"level", 20}}};
+    costly["skills"]["active"][0]["supports"] = {{{"name", "Empowered Element"}, {"level", 20}}};
     CHECK(loadBuild(gameData(), costly).main.manaCost == Approx(16.5));
 
     // Wind Chasers: the duration of the skill Aim, and of nothing else.

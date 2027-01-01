@@ -59,6 +59,7 @@ struct MainSkill {
     bool clockworkCore = false;     // supported by Clockwork Core: hits are multiplied by Tangle count
     bool spellTangle = false;       // supported by Spell Tangle: cast as Tangles too, which sit on minions
     bool autoCast = false;          // cast by an Activation Medium (not Still Attack / Motionless), not by hand
+    bool wrongWeapon = false;       // the weapons held cannot use it: only triggers cast it (owner, 2027-01-01)
     bool neverByHand = false;       // its slot's "Cast by hand" box is off: only triggers cast it (owner, 2026-12-04)
     bool triggerCanBurst = false;   // its medium (Burst Activation) still lets it activate Spell Burst
     double burstTriggerAt = 0.0;    // Solid River: a full Spell Burst casts it from this Charge Speed on, % of the base (0: no such line)

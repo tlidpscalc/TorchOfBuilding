@@ -742,8 +742,8 @@ void checkAnySupportSlot(const tob::GameData& game) {
     check(places == QStringList({"-", "-", wind, "-", blade}), "the picker shows the supports in their slots");
 }
 
-// Changing a slot's skill (a player's request, 2027-01-01): the supports the new one can take stay in their slots just as they
-// were, the others go and are named, in one change. What stays and goes is what the support picker offers for the new skill.
+// Changing a slot's skill (a player's request, 2027-01-01): every support stays in its slot just as it was, in one change; those
+// the new skill cannot take are greyed out, as in game (owner), and do nothing. Grey is what the support picker would not offer.
 void checkSkillSwap(const tob::GameData& game) {
     using nlohmann::json;
     const json restrain = {{"name", "Restrain"}, {"level", 15}}, seal = {{"name", "Seal Conversion"}, {"level", 7}, {"level_guessed", true}};
@@ -751,64 +751,124 @@ void checkSkillSwap(const tob::GameData& game) {
     const json control = {{"name", "Control Spell"}, {"level", 3}}, multistrike = {{"name", "Multistrike"}, {"level", 12}};
     const json web = {{"name", "Chain Lightning: Web of Lightning (Magnificent)"}, {"stars", 4}, {"tier", "1"}};
     const json blade = {{"name", "Whirlwind: Whirling Blade (Noble)"}, {"stars", 2}}, wind = {{"name", "Wind Projectiles"}};
-    const json aura = {{"name", "Aura Amplification"}}, none = nullptr;
+    const json aura = {{"name", "Aura Amplification"}}, none = nullptr, willpower = {{"name", "Willpower"}};
     json build;
     SkillsEditor editor(game.skills, game.traits);
     auto* note = editor.findChild<QLabel*>("lostSupports");
-    if (!note) return check(false, "Skills tab: the line naming the supports a new skill could not keep is there");
+    if (!note) return check(false, "Skills tab: the line naming a support a trait's own replaced is there");
     int changes = 0;
     QObject::connect(&editor, &SkillsEditor::changed, [&changes] { ++changes; });
-    // `skill` with `supports` in the slot, changed to `to`: `want` is left, and the note names the rest.
-    auto swap = [&](const std::string& kind, int index, const char* skill, const json& supports, const char* to, const json& want) {
+    // `skill` with `supports` in the slot, changed to `to`: all stay, those in the slots `grey` greyed out.
+    auto swap = [&](const std::string& kind, int index, const char* skill, const json& supports, const char* to, const std::vector<int>& grey) {
         build = {{"skills", {{"main", ""}, {"active", json::array({none, none, none, none, none})}, {"passive", json::array({none, none, none, none})}}}};
         build["skills"][kind][index] = {{"name", skill}, {"supports", supports}};
         if (kind == "active" && index == 0) build["skills"]["main"] = skill;
         editor.setBuild(&build);
         const json before = build;
+        editor.selectSkillForTest(kind, index);
+        const auto greys = [&] {
+            std::vector<int> out;
+            for (int k = 0; k < 5; ++k)
+                if (!editor.supportGreyReason(kind, index, k).isEmpty() && editor.supportGreyForTest(k)) out.push_back(k);
+            return out;
+        };
+        const std::vector<int> atFirst = greys();   // Whirlwind, Channeled, takes no Multistrike
         changes = 0;
         const bool put = editor.setSkillAt(kind, index, to, 20);
         const json now = build["skills"][kind][index];
-        bool named = put && now.value("name", "") == to && changes == 1, asPicker = true;
-        QStringList lost;
+        const std::vector<int> shown = greys();
+        const bool one = put && now.value("name", "") == to && changes == 1 && note->isHidden();
+        // The calculation reads it as with those slots empty.
+        json cleared = build;
+        for (const int k : grey) cleared["skills"][kind][index]["supports"][k] = nullptr;
+        const auto mods = [&](const json& b) { return tob::loadBuild(game, b).mods.mods().size(); };
+        const bool idle = mods(build) == mods(cleared) && tob::buildDps(game, build) == tob::buildDps(game, cleared);
+        bool asPicker = true;
         for (int k = 0; k < 5; ++k) {
             if (!supports[k].is_object()) continue;
-            const QString name = QString::fromStdString(supports[k].value("name", ""));
-            const bool stayed = now["supports"][k].is_object();
-            if (!stayed) lost << name;
-            json kept = build;   // the slot emptied: does the picker offer the support there?
+            const json kept = build;   // the slot emptied: does the picker offer the support there?
             build["skills"][kind][index]["supports"][k] = nullptr;
             editor.selectSkillForTest(kind, index);
             std::unique_ptr<SkillPicker> picker = editor.supportPicker(k);
-            asPicker = asPicker && picker && picker->shownForTest().contains(name) == stayed;
-            build = std::move(kept);
+            picker->clickSlotForTest(k);
+            if (!picker->shownForTest().contains(QString::fromStdString(supports[k].value("name", ""))) ) picker->clickSlotForTest(k);
+            asPicker = asPicker && picker->shownForTest().contains(QString::fromStdString(supports[k].value("name", ""))) ==
+                                       (std::find(grey.begin(), grey.end(), k) == grey.end());
+            build = kept;
         }
-        editor.setBuild(&build);
-        const bool quiet = note->isHidden();   // the note goes with the next load
+        editor.setSkillAt(kind, index, skill, 20);   // and back: they work as before
+        const bool again = build["skills"][kind][index]["supports"] == supports && greys() == atFirst;
         build = before;   // Undo: the build from before the one change
         editor.setBuild(&build);
-        const bool undone = build == before;
-        editor.setSkillAt(kind, index, to, 20);
-        for (const QString& name : lost) named = named && note->text().contains(name);
-        named = named && note->isHidden() == lost.isEmpty() && quiet && undone;
-        std::cout << "    " << skill << " -> " << to << ": " << now["supports"].dump() << (lost.isEmpty() ? "" : "; " + note->text().toStdString()) << "\n";
-        check(now["supports"] == want, std::string(skill) + " changed to " + to + " keeps the supports that fit, as they were");
-        check(named, std::string(skill) + " to " + to + ": one change, the supports lost are named, and Undo brings them back");
-        check(asPicker, std::string(skill) + " to " + to + ": what stays is what the support picker offers");
+        const std::string what = std::string(skill) + " -> " + to;
+        std::cout << "    " << what << ": grey";
+        for (const int k : shown) std::cout << " " << supports[k].value("name", "");
+        std::cout << "\n";
+        check(now["supports"] == supports && one, what + ": every support stays as it was, in one change");
+        check(shown == grey && idle, what + ": the ones it cannot take are greyed out and do nothing");
+        check(asPicker, what + ": what is not grey is what the support picker offers");
+        check(again && build == before, what + ": back on the first skill they work as before");
     };
-    swap("passive", 1, "Fearless", {restrain, seal, none, aura, none}, "Cruelty", {restrain, seal, none, aura, none});
-    swap("passive", 0, "Fearless", {restrain, seal, aura, none, none}, "Summon Thunder Magus", {restrain, seal, none, none, none});
-    swap("active", 0, "Chain Lightning", {medium, control, web, none, none}, "Homing Frost Bolt", {medium, control, none, none, none});
-    swap("active", 2, "Thunder Spike", {multistrike, {{"name", "Willpower"}}, none, none, none}, "Chain Lightning", {none, {{"name", "Willpower"}}, none, none, none});
-    swap("active", 1, "Chain Lightning", {medium, control, web, none, none}, "Summon Machine Guard", {medium, control, none, none, none});
+    swap("passive", 1, "Fearless", {restrain, seal, none, aura, none}, "Cruelty", {});
+    swap("passive", 0, "Fearless", {restrain, seal, aura, none, none}, "Summon Thunder Magus", {2});
+    swap("active", 0, "Chain Lightning", {medium, control, web, none, none}, "Homing Frost Bolt", {2});
+    swap("active", 0, "Thunder Spike", {multistrike, willpower, none, none, none}, "Chain Lightning", {0});
+    swap("active", 1, "Chain Lightning", {medium, control, web, none, none}, "Summon Machine Guard", {2});
     // Wind Projectiles was there only for the Projectile tag Whirling Blade gives.
-    swap("active", 0, "Whirlwind", {wind, multistrike, none, none, blade}, "Thunder Spike", {none, multistrike, none, none, none});
-    // A file with a support twice: one stays.
-    swap("active", 0, "Chain Lightning", {control, control, none, none, none}, "Homing Frost Bolt", {control, none, none, none, none});
+    swap("active", 0, "Whirlwind", {wind, multistrike, none, none, blade}, "Thunder Spike", {0, 4});
     editor.setSkillAt("active", 0, "");
-    const bool cleared = build["skills"]["active"][0].is_null() && note->isHidden();
+    const bool cleared = build["skills"]["active"][0].is_null();
     editor.setSkillAt("active", 0, "Chain Lightning", 20);
     check(cleared && build["skills"]["active"][0]["supports"] == json::array({none, none, none, none, none}),
           "an emptied slot loses its supports: the next skill starts with none");
+}
+
+// A skill the worn weapon cannot use, and a passive that is not enabled, are greyed out with the game's mark (owner's
+// screenshots, 2027-01-01): with a hammer Spiral Strike is, Hammer of Ash is not, and its supports keep their colours.
+void checkGreySkills(const Selftest& self) {
+    const tob::GameData& game = self.game;
+    nlohmann::json build = {{"skills", {{"main", "Hammer of Ash"},
+                                        {"active", {{{"name", "Hammer of Ash"}, {"supports", {{{"name", "Quick Mobility"}}, {{"name", "Raging Slash"}}, {{"name", "Willpower"}}}}}, nullptr, {{"name", "Spiral Strike"}, {"supports", {{{"name", "Quick Mobility"}}}}}}},
+                                        {"passive", {{{"name", "Fearless"}, {"enabled", false}}, {{"name", "Cruelty"}, {"enabled", true}}}}}},
+                            {"items", {{{"slot", "Main Hand"}, {"name", "Test Hammer"}, {"type", "One-Handed Hammer"}, {"lines", nlohmann::json::array()}}}}};
+    SkillsEditor editor(game.skills, game.traits);
+    editor.setHeldTypes([&game](const nlohmann::json& b) { return tob::heldTypes(game, b); });
+    editor.setBuild(&build);
+    editor.selectSkillForTest("active", 2);
+    const auto grey = [&](const std::string& kind, int i) { return editor.skillGreyForTest(kind, i) && !editor.skillGreyReason(kind, i).isEmpty(); };
+    check(!grey("active", 0) && grey("active", 2) && !editor.supportGreyForTest(0), "with a hammer Spiral Strike is greyed out, not its supports, nor Hammer of Ash");
+    check(grey("passive", 0) && !grey("passive", 1), "a passive skill that is not enabled is greyed out");
+    std::cout << "    " << editor.skillGreyReason("active", 2).toStdString() << "\n";
+    const auto dpsWith = [&](const char* main, const char* type, const char* medium = "") {
+        nlohmann::json b = build;
+        b["skills"]["main"] = main;
+        b["items"][0]["type"] = type;
+        b["items"][0]["lines"] = {"100 - 200 Physical Damage", "500 Critical Strike Rating", "1.5 Attack Speed"};
+        b["skills"]["active"][2]["supports"] = {{{"name", medium}}};
+        return mainSkillDps(game, b);
+    };
+    check(dpsWith("Spiral Strike", "One-Handed Hammer", "Activation Medium: Rhythm") > 0.0, "on an Activation Medium that triggers it it deals damage");
+    check(dpsWith("Spiral Strike", "One-Handed Hammer") == 0.0 && dpsWith("Spiral Strike", "One-Handed Sword") > 0.0 &&
+              dpsWith("Hammer of Ash", "One-Handed Hammer") > 0.0, "a skill the weapon cannot use has 0 DPS, and its DPS with one it can");
+    if (const char* shot = env("TOB_GREY_SHOT")) {
+        setSkillIconDir(self.iconDir);
+        editor.setStyleSheet(theme::styleSheet(theme::current(), theme::Shape::Soft));
+        editor.selectSkillForTest("active", 0);   // Raging Slash does not fit it
+        editor.resize(1300, 760);
+        editor.show();
+        QApplication::processEvents();
+        editor.grab().save(shot);
+    }
+    auto* hand = editor.findChild<QCheckBox*>("handCast_2");
+    auto* usable = editor.findChild<QCheckBox*>("handCast_0");
+    check(hand && !hand->isEnabled() && !hand->isChecked() && !build["skills"]["active"][2].contains("hand_cast") && usable->isEnabled() && usable->isChecked(),
+          "its Hand Cast box is off and greyed out, the build's own setting kept");
+    build["items"][0]["type"] = "One-Handed Sword";   // another tab's edit: seen with the next recalculation
+    editor.setSkillLevels({});
+    check(!grey("active", 0) && !grey("active", 2), "with a sword both are in colour again");
+    build["items"] = nlohmann::json::array();
+    editor.setSkillLevels({});
+    check(!grey("active", 2), "with no weapon yet no skill is greyed out");
 }
 
 // The slot's Full DPS and Enabled ticks stay as they were (owner, 2027-01-01), on or off; an emptied slot starts afresh.
@@ -853,7 +913,7 @@ void checkSkillSwapTrait(const Selftest& self) {
     auto* note = editor.findChild<QLabel*>("lostSupports");
     const nlohmann::json& slot = build["skills"]["active"][0];
     editor.setSkillAt("active", 0, "Thunder Spike", 20);
-    const bool gone = note && !slot["supports"][1].is_object() && !note->text().contains("Clockwork Core");
+    const bool gone = note && !slot["supports"][1].is_object() && note->isHidden();
     build["skills"]["active"][0]["supports"] = {nullptr, {{"name", "Willpower"}}, nullptr, nullptr, nullptr};
     editor.setSkillAt("active", 0, "Chain Lightning", 20);
     check(gone && slot["supports"][1].value("name", "") == "Clockwork Core" && slot["supports"][1].value("trait", false) &&
@@ -1255,6 +1315,7 @@ void selftestSkills(const Selftest& self) {
     checkAnySupportSlot(self.game);
     checkSkillSwap(self.game);
     checkSkillSwapTicks(self.game);
+    checkGreySkills(self);
     checkSkillSwapTrait(self);
     checkImmolatingWorld(self);
     checkBarrierBurst(self);

@@ -240,6 +240,7 @@ struct LoadContext {
     void otherSkillsHits();
     void otherUsedTags();
     void ownHits();
+    void offshootRating();
     void activatedSupports();
     void centralizedLoading();
     void lockOn();

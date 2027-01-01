@@ -1,8 +1,17 @@
 TorchOfBuilding - patch notes
 =============================
 
-0.14.8-alpha
+0.15.0-alpha
 ------------
+Build Snapshots
+- New menu, Build Snapshot: "Create build snapshot" keeps the build as it is now under a name. Create one at each step as you
+  play: the build's file and its share code carry them all, so one code shows the whole progression.
+- The drop-down above the results lists the snapshots over your loadouts. One click shows a snapshot, read-only, while your
+  build waits as you left it. From there you can copy it to a new loadout, save it as a build file of its own or compare it.
+- "Compare build snapshots" shows only what changed between two of them, in pictures: gear, memories, skills, talents, slates,
+  Pactspirits and Config. Point at a change for both cards, with the affixes they share greyed out.
+- Older versions of the app open such a code as the build alone.
+
 Crashes
 - "Max stacks of each Blessing" (Divine Grace): the app could crash while it worked such a build out, most likely during "Find upgrades".
 
@@ -10,6 +19,14 @@ Moto: Charge Calling
 - Quantum Convergence's damage for Life lost no longer counts for troops that explode: each one is new, at full Life. So far
   the app added up the Life of one troop after another, so builds with these gloves read higher and "Find upgrades"
   suggested them.
+
+Skills
+- Frost Spike: Offshoot's +20 Max Frostbite Rating now counts for all your skills, not only the one it supports: a second Frost
+  Spike on Activation Medium: Motionless raises your main skill too. Two Offshoots still give it once.
+
+Share as link
+- New box, off by default: publish the build publicly in TLI Companion's build section. Your browser opens their site once the
+  link is made; log in there and confirm.
 
 0.14.7-alpha
 ------------

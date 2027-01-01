@@ -182,6 +182,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     if (stats.contains("Steep Strike Width")) s.steepAreaWidth = std::stod(stats["Steep Strike Width"].get<std::string>());
     s.steepAreaWidens = stats.value("Skill Area Widens", "") == "Steep Strike";
     if (stats.contains("Fissure Radius")) s.fissureRadius = std::stod(stats["Fissure Radius"].get<std::string>());
+    if (stats.contains("Explosion Radius")) s.explosionRadius = std::stod(stats["Explosion Radius"].get<std::string>());
     if (stats.contains("Steep Strike Radius")) s.steepAreaRadius = std::stod(stats["Steep Strike Radius"].get<std::string>());
     if (stats.contains("Main Stat")) {
         std::string ms = stats["Main Stat"].get<std::string>();
@@ -648,6 +649,19 @@ bool defensiveCard(const nlohmann::json& card) {
     return std::ranges::find(tags, nlohmann::json("Defensive")) != tags.end();
 }
 
+// Hammer of Ash: Upheaval: "+30% base radius for the explosions of the supported skill's Projectiles" (Areas.cpp and hammerOfAshHits);
+// the parser calls the line inert.
+TOB_NOINLINE double explosionRadiusMore(const nlohmann::json& card) {
+    static const Re kRadius(R"(^\+?([\d.]+)% base radius for the explosions of the supported skill's projectiles$)");
+    std::smatch m;
+    for (const auto& group : arr(card, "description"))
+        if (group.is_array())
+            for (const auto& l : group)
+                if (l.is_string())
+                    if (const std::string text = normalizeText(l.get<std::string>()); rxMatch(text, m, kRadius)) return std::stod(m[1].str());
+    return 0.0;
+}
+
 void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& supports, const std::string& skill,
                   int minions = 1) {
     // A support gains the levels of every tag on its card, besides Support Skill Level and All Skills' levels: "+1
@@ -694,6 +708,7 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
             b.main.autoCast = true;
         // Triggered skills cannot activate Spell Burst, except through Burst Activation, which "attempts to trigger the
         // supported skill's Spell Burst" (owner, 2026-10-30).
+        if (skill == b.main.name && card && b.main.explosionRadius > 0.0) b.main.explosionRadiusMore += explosionRadiusMore(*card);
         if (skill == b.main.name && name == "Activation Medium: Burst Activation") b.main.triggerCanBurst = true;
         if (skill == b.main.name && name.starts_with("Activation Medium:")) b.main.medium = name;
         // A main skill a support triggers counts as a Triggered Skill (owner, 2026-11-01), for "when this skill is
@@ -2668,6 +2683,25 @@ void LoadContext::otherSkillsHits() {
                 }
         }
     if (joy) b.config.vars["your hits per second"] = hits;
+}
+
+// Frost Spike: Offshoot, "+20 Max Frostbite Rating for 2 s after using the supported skill": the rating is yours, so a Frost Spike in
+// another slot that is being used gives it to the skill worked out too (issue #79). The same buff on several skills counts once, as the
+// skill's own does. ASSUMED: a skill you or its Activation Medium uses is used again within the 2 s; triggered casts are not uses.
+void LoadContext::offshootRating() {
+    const auto offshoot = [](const Mod& m) { return m.stat == "FrostbiteRating" && m.source.starts_with("Support: Frost Spike: Offshoot"); };
+    if (std::ranges::any_of(b.mods.mods(), [&](const Mod& m) { return offshoot(m) && m.skillScope == b.main.name; })) return;
+    const bool moving = b.config.flags.contains("standing still while attacking") && !b.config.flag("standing still while attacking");
+    for (const auto& slot : arr(skills, "active")) {
+        if (!slot.is_object() || !slot.value("enabled", true) || !slotUsed(slot)) continue;
+        if (moving && mediumUses(mediumOf(arr(slot, "supports")))) continue;   // they use the skill only while you stand still
+        const auto it = std::ranges::find_if(b.mods.mods(), [&](const Mod& m) { return offshoot(m) && m.skillScope == slot.value("name", ""); });
+        if (it == b.mods.mods().end()) continue;
+        Mod shared = *it;
+        shared.skillScope.clear();
+        b.mods.add(std::move(shared));
+        return;
+    }
 }
 
 // Royal Arsenal (owner, 2026-12-23): a Magnificent or Noble Support Skill is activated when it is equipped and supports a

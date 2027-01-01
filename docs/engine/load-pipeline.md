@@ -100,6 +100,7 @@ outside the steps read and write (`loadWeaponItem`, `loadTroops`, ...) is not al
 - `shielded` (Config.cpp): mods of the built-in +15% Defense and -5% additional Movement Speed while holding a Shield. after `weaponConditions` (Config "holding a shield"); before `lifeAndManaStates` (defences)
 - `lifeAndManaStates` (Config.cpp): writes Config "enemy at full life", "enemy at low life", "enemy at low life or full life", "full energy shield", "full life", "full mana", "low energy shield", "low life", "low mana"; reads mods (every line-adding step before it)
 - `supportSlotEnergy` (Config.cpp): writes Config "energy", "energy spent", "remaining energy"; reads mods (every line-adding step before it). after `focusStrikeSkills` (b.main); `wornGear` (energy); `skillSlots` (skills)
+- `offshootRating` (Skills.cpp): mods: another slot's Frost Spike: Offshoot rating for the skill worked out. after `activeSkillCards` (its supports' mods), `situationFlags` (Config "standing still while attacking")
 - `activatedSupports` (Skills.cpp): writes Config "activated magnificent / noble support skill" (Royal Arsenal).
 - `centralizedLoading` (Skills.cpp): mods of a slotted Centralized Loading by its uptime. after `skillSlots` (skillLevels), `situationFlags` ("used mobility skill recently")
 - `naturesPartyNumbed` (Minions.cpp): externalAilments. after `mergingStream` (magi.inMap)

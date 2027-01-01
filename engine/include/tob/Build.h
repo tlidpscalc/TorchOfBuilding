@@ -206,6 +206,8 @@ struct MainSkill {
     bool steepAreaWidens = false;   // its "Skill Area Widens": Skill Area makes that strip wider, not longer (Moon Strike)
     double steepAreaWidth = 0.0;   // its "Steep Strike Width": a strip in front of you, steepAreaRadius its length
     double fissureRadius = 0.0;   // Groundshaker's "Fissure Radius", spread by a Demolisher Charge: areaRadius is then the slam's
+    double explosionRadius = 0.0;   // Hammer of Ash's "Explosion Radius", its Embers': areaRadius is then the pummel's
+    double explosionRadiusMore = 0.0;   // Upheaval's "+30% base radius for the explosions", percent
     double steepAreaRadius = 0.0;   // its "Steep Strike Radius": areaRadius is then the Sweep Slash's
     // Shadow Swamp: its card's "On hit, Shadow Shot moves the existing Swamp Terra ... and causes another explosion",
     // and Shadow Shot's damage at the skill's level row (Splatter's Shadow Shots).

@@ -9,6 +9,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 class QObject;
+class QUrl;
 class QWidget;
 
 // Short build links on TLI Companion (tlicompanion.com/api#builds, 2026-12-04): a build's share code stored under an
@@ -40,6 +41,10 @@ void createLink(QObject* context, const QString& code, const QString& title, con
 // Removes a link this install made (its delete key is kept in the settings).
 void removeLink(QObject* context, const QString& id, std::function<void(bool ok, const QString& error)> done);
 QString deleteKey(const QString& id);   // "" when this install did not make it
+// The page where the player, logged in there, confirms making a link's build public (tlicompanion.com/api, "Update a
+// link"). The link's delete key goes in the part after #, which a browser never sends; it is only ever given to
+// base(), and only opened when the player ticked the box. Empty when this install did not make the link.
+QUrl publishPage(const QString& id);
 
 // The Auction House prices TLI Companion shares (tlicompanion.com/api, "Price API"): the median FE price of each item, by the
 // game's item id, for the Upgrades tab's crafting cost. A plain GET with no key, only once the player ticks Crafting cost
@@ -50,8 +55,9 @@ void fetchPrices(QObject* context, std::function<void(bool ok, const std::map<in
 // or nothing when cancelled.
 std::optional<nlohmann::json> importDialog(QWidget* parent);
 // Import / Share -> Share as link: says what is uploaded and where, then makes the link and offers Copy, Open and
-// Remove. The title starts as the name of the build's file (`path`, "" when not saved yet) and can be changed.
-// `versions`: its released versions (tob/Versions.h), sent along unless their box is unticked.
+// Remove, and with its box ticked (off at first) opens publishPage. The title starts as the name of the build's file
+// (`path`, "" when not saved yet) and can be changed. `versions`: its snapshots (tob/Versions.h), sent along unless their
+// box is unticked.
 void shareDialog(QWidget* parent, const nlohmann::json& build, const nlohmann::json& versions, const QString& path);
 
 } // namespace buildlinks

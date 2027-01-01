@@ -18,6 +18,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
+#include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QElapsedTimer>
@@ -30,6 +31,7 @@
 #include <QNetworkRequest>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSettings>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTimer>
@@ -41,6 +43,15 @@
 #include <thread>
 
 void checkLinkScheme(QWidget& w, const std::function<void(bool, const QString&)>& check, QStringList& lines);
+
+// Takes the web pages the app opens, in place of the browser (QDesktopServices::setUrlHandler).
+class BrowserStandIn : public QObject {
+    Q_OBJECT
+public:
+    QList<QUrl> opened;
+public slots:
+    void open(const QUrl& url) { opened << url; }
+};
 
 namespace {
 
@@ -128,11 +139,13 @@ void checkBuildLinks(QWidget& w, const std::function<void(bool, const QString&)>
 
     const nlohmann::json build = {{"hero", "Scent Weaver|Sage"}, {"skills", {{"main", "Chain Lightning"}}}, {"character_level", 90}};
     const QByteArray code = sharecode::encode(build).toUtf8();
+    bool withKey = true;   // false: the build was shared before, from somewhere else
     StandIn server;
     server.answer = [&](const StandIn::Request& r) -> std::pair<int, QByteArray> {
         if (r.method == "GET" && r.path == "/b/Abcd1234.tob1") return {200, code};
         if (r.method == "POST" && r.path == "/api/public/v1/builds")
-            return {201, R"({"id":"Abcd1234","url":"https://tlicompanion.com/b/Abcd1234","deleteKey":"dk-check","created":true})"};
+            return withKey ? std::pair<int, QByteArray>{201, R"({"id":"Abcd1234","url":"https://tlicompanion.com/b/Abcd1234","deleteKey":"dk-check","created":true})"}
+                           : std::pair<int, QByteArray>{200, R"({"id":"Abcd1234","url":"https://tlicompanion.com/b/Abcd1234","created":false})"};
         if (r.method == "DELETE" && r.path == "/api/public/v1/builds/Abcd1234" && r.head.toLower().contains("x-delete-key: dk-check"))
             return {200, R"({"id":"Abcd1234","deleted":true})"};
         return {404, R"({"error":"not found"})"};
@@ -157,11 +170,15 @@ void checkBuildLinks(QWidget& w, const std::function<void(bool, const QString&)>
     const auto imported = buildlinks::importDialog(&w);
     check(imported && *imported == build, "Import share code or link opens the build behind a link");
 
+    BrowserStandIn browser;   // the pages the app would open in the player's browser
+    QDesktopServices::setUrlHandler("http", &browser, "open");
+
     // Share as link: the upload carries the code, the suggested title and the name typed; Remove takes it down.
     QTimer::singleShot(0, &w, [&] {
         QWidget* dialog = openDialog("shareLinkDialog");
         auto* title = dialog ? dialog->findChild<QLineEdit*>("shareLinkTitle") : nullptr;
         auto* author = dialog ? dialog->findChild<QLineEdit*>("shareLinkAuthor") : nullptr;
+        auto* publish = dialog ? dialog->findChild<QCheckBox*>("shareLinkPublish") : nullptr;
         auto* create = dialog ? dialog->findChild<QPushButton*>("shareLinkCreate") : nullptr;
         auto* link = dialog ? dialog->findChild<QLineEdit*>("shareLinkUrl") : nullptr;
         auto* remove = dialog ? dialog->findChild<QPushButton*>("shareLinkRemove") : nullptr;
@@ -180,6 +197,8 @@ void checkBuildLinks(QWidget& w, const std::function<void(bool, const QString&)>
                   sharecode::decode(QString::fromStdString(post->body.value("code", ""))) == build && !post->body.contains("installId"),
               "the upload is the build's share code with the title and name, and no install id");
         check(remove->isVisible(), "a link this install made can be removed");
+        check(publish && !publish->isChecked() && !publish->isEnabled() && browser.opened.isEmpty(),
+              "publishing is off at first, and then nothing opens in the browser");
         remove->click();
         const bool removed = waitFor([&] { return status->text().startsWith("Link removed"); });
         check(removed && buildlinks::deleteKey("Abcd1234").isEmpty(), "Remove link takes it down and forgets its delete key");
@@ -187,6 +206,37 @@ void checkBuildLinks(QWidget& w, const std::function<void(bool, const QString&)>
         static_cast<QDialog*>(dialog)->accept();
     });
     buildlinks::shareDialog(&w, build, nlohmann::json::array(), "");
+
+    // With the box ticked: TLI Companion's page to confirm on opens, with the link's key after the #. A link made
+    // elsewhere (no key in the reply, none kept) opens nothing and says why.
+    for (const bool ours : {true, false}) {
+        if (!ours) QSettings().remove("buildLinks/Abcd1234");
+        withKey = ours;
+        browser.opened.clear();
+        QTimer::singleShot(0, &w, [&] {
+            QWidget* dialog = openDialog("shareLinkDialog");
+            auto* publish = dialog ? dialog->findChild<QCheckBox*>("shareLinkPublish") : nullptr;
+            auto* create = dialog ? dialog->findChild<QPushButton*>("shareLinkCreate") : nullptr;
+            auto* link = dialog ? dialog->findChild<QLineEdit*>("shareLinkUrl") : nullptr;
+            auto* status = dialog ? dialog->findChild<QLabel*>("shareLinkStatus") : nullptr;
+            check(publish && create && link && status && !publish->isChecked(), "the publish box is off again each time");
+            if (!publish || !create || !link || !status) return;
+            publish->click();
+            create->click();
+            waitFor([&] { return link->isVisible(); });
+            if (ours)
+                check(browser.opened == QList<QUrl>{QUrl(buildlinks::base() + "/b/Abcd1234#key=dk-check&publish=1")} &&
+                          status->text().contains("Confirm in your browser") && !link->text().contains("key") &&
+                          !QGuiApplication::clipboard()->text().contains("dk-check"),
+                      "the publish box opens the page to confirm on, and the key stays out of the link shown and copied");
+            else
+                check(browser.opened.isEmpty() && status->text().contains("can't be published"),
+                      "a link made elsewhere is not published, and says so");
+            static_cast<QDialog*>(dialog)->accept();
+        });
+        buildlinks::shareDialog(&w, build, nlohmann::json::array(), "");
+    }
+    QDesktopServices::unsetUrlHandler("http");
 
     // A saved build: titled after its file, which the player can change before the link is made.
     QTimer::singleShot(0, &w, [&] {
@@ -397,3 +447,5 @@ void checkTranslationReport(QWidget& dialog, const std::function<void(bool, cons
           "a suggestion is sent with both wordings and its language, without the build or a picture");
     check(shown->text().isEmpty() && better->text().isEmpty() && !send->isEnabled(), "the window is ready for another one");
 }
+
+#include "FeedbackCheck.moc"

@@ -1277,3 +1277,26 @@ TEST_CASE("Coverage Set 3 (owner, 2026-12-04): Trauma rolls, ailment chance for 
     CHECK(ailmentDps(taken, "trauma") == Approx(ailmentDps(cursed("+39% additional Damage Over Time"), "trauma")));
     CHECK(taken.hitDps == Approx(withLines({base, "+100% Trauma chance"}).hitDps));
 }
+
+TEST_CASE("Frost Spike: Offshoot's Max Frostbite Rating reaches your other skills (issue #79)") {
+    const auto rating = [](bool own, bool other, const char* medium, bool handCast = true, bool still = true) {
+        const nlohmann::json offshoot = {{"name", "Frost Spike: Offshoot (Magnificent)"}, {"stars", 1}, {"tier", "0"}, {"lines", {"+20 Max Frostbite Rating for 2 s after using the supported skill"}}};
+        nlohmann::json first = {{"name", "Frost Spike"}, {"supports", nlohmann::json::array()}};
+        nlohmann::json second = {{"name", "Frost Spike"}, {"hand_cast", handCast}, {"supports", nlohmann::json::array()}};
+        if (*medium) second["supports"].push_back({{"name", medium}});
+        if (own) first["supports"].push_back(offshoot);
+        if (other) second["supports"].push_back(offshoot);
+        nlohmann::json build = {{"skills", {{"main", "Frost Spike"}, {"active", {first, second}}}}};
+        build["config"]["flags"] = {"frostbitten"};
+        if (!still) build["config"]["flags_off"] = {"standing still while attacking"};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).frostbiteRating;
+    };
+    const double plain = rating(false, false, "");
+    CHECK(rating(true, false, "") == plain + 20.0);
+    CHECK(rating(false, true, "Activation Medium: Motionless") == plain + 20.0);
+    CHECK(rating(false, true, "Activation Medium: Motionless", false) == plain + 20.0);
+    CHECK(rating(false, true, "") == plain + 20.0);
+    CHECK(rating(true, true, "Activation Medium: Motionless") == plain + 20.0);   // once
+    CHECK(rating(false, true, "", false) == plain);   // never used
+    CHECK(rating(false, true, "Activation Medium: Motionless", true, false) == plain);   // moving
+}

@@ -66,6 +66,22 @@
         <translation type="unfinished">Рассекающий удар</translation>
     </message>
     <message>
+        <source>%1 hit the dummy</source>
+        <translation type="unfinished">Попадают в манекен: %1</translation>
+    </message>
+    <message>
+        <source>%1 miss</source>
+        <translation type="unfinished">Мимо: %1</translation>
+    </message>
+    <message>
+        <source>Pummel</source>
+        <translation type="unfinished">Сотрясение</translation>
+    </message>
+    <message>
+        <source>Ember explosion</source>
+        <translation type="unfinished">Взрыв углей</translation>
+    </message>
+    <message>
         <source>Steep Strike</source>
         <translation type="unfinished">Прорубающий удар</translation>
     </message>
@@ -442,6 +458,26 @@
     <message>
         <source>With its snapshots (%1)</source>
         <translation type="unfinished">Со снимками (%1)</translation>
+    </message>
+    <message>
+        <source>Publish it publicly in TLI Companion&apos;s build section</source>
+        <translation type="unfinished">Опубликовать для всех в разделе сборок TLI Companion</translation>
+    </message>
+    <message>
+        <source>Opens TLI Companion in your browser once the link is made. You log in there and confirm; until you do, only people with the link can see the build.</source>
+        <translation type="unfinished">Когда ссылка будет создана, в браузере откроется TLI Companion. Войдите там и подтвердите; до этого сборку видят только те, у кого есть ссылка.</translation>
+    </message>
+    <message>
+        <source>It can&apos;t be published from here: this copy of TorchOfBuilding did not make the link. Change the title to make a new one.</source>
+        <translation type="unfinished">Опубликовать ее отсюда нельзя: ссылка создана не в этой копии TorchOfBuilding. Измените название, чтобы создать новую.</translation>
+    </message>
+    <message>
+        <source>Confirm in your browser to publish it.</source>
+        <translation type="unfinished">Подтвердите публикацию в браузере.</translation>
+    </message>
+    <message>
+        <source>Your browser did not open, so it is not published.</source>
+        <translation type="unfinished">Браузер не открылся, поэтому сборка не опубликована.</translation>
     </message>
 </context>
 <context>

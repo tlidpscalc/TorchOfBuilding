@@ -291,6 +291,20 @@ void checkAreaTab(MainWindow& w, const std::function<void(bool, const QString&)>
           "each part of a skill has its own map, at the skill's one scale: " + text("areaPartName") + " (" + text("areaPartSize") + ")");
     if (const QString dir = qEnvironmentVariable("TOB_AREA_SHOTS"); !dir.isEmpty())
         page->findChild<QWidget*>("areaBody")->grab().save(QDir(dir).filePath("area_fan.png"));
+    // Skills that land several times at once: each where it lands, green or red, with a legend (owner, 2027-01-01).
+    nlohmann::json shotgun = fan;
+    shotgun["skills"]["main"] = "Flame Slash";
+    shotgun["skills"]["active"] = {{{"name", "Flame Slash"}, {"level", 20}, {"full_dps", true}}, {{"name", "Hammer of Ash"}, {"level", 20}, {"full_dps", true}}};
+    for (const double away : {5.0, 1.4}) {
+        shotgun["config"]["vars"]["metres from the dummy"] = away;
+        show(shotgun);
+        const QString hits = text("areaHits");
+        check(away > 2.0 ? hits.contains("1 hit the dummy") && hits.contains("2 miss") && hits.contains("3 hit the dummy")
+                         : hits.contains("3 hit the dummy") && hits.contains("2 miss") && hits.contains("1 hit the dummy"),
+              QString("how many flames and explosions hit at %1 m: ").arg(away) + text("areaPartName") + " (" + hits + ")");
+        if (const QString dir = qEnvironmentVariable("TOB_AREA_SHOTS"); !dir.isEmpty())
+            page->findChild<QWidget*>("areaBody")->grab().save(QDir(dir).filePath(QString("area_hits_%1.png").arg(away)));
+    }
     nlohmann::json none = several;
     none["skills"]["main"] = "Homing Frost Bolt";
     none["skills"]["active"] = {{{"name", "Homing Frost Bolt"}, {"level", 20}}};

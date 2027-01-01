@@ -493,7 +493,7 @@ and inside objects. That holds through open, edit, save, autosave and new share 
 
 ## 17. Build versions
 
-From the release after 0.14.8 (the app calls them Build Snapshots). A creator releases the build under a name, plays on and releases it again; the build file and its
+From 0.15.0 (the app calls them Build Snapshots). A creator releases the build under a name, plays on and releases it again; the build file and its
 share code carry every release:
 
 ```json

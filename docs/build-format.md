@@ -14,7 +14,6 @@ disagree, the app is right and this page is the bug.
 Related pages:
 - [share-code-format.md](share-code-format.md): byte-level code layout, with tested Python and JavaScript
   encoders and decoders.
-- [review/tob1-fixtures/](review/tob1-fixtures/): a two-loadout test build and its code.
 - **JavaScript:** [`@gdefiled/tob1`](https://www.npmjs.com/package/@gdefiled/tob1) on npm (source in
   [`tools/tob1-js`](../tools/tob1-js/), MIT, written by TLI Companion's developer). It decodes and encodes codes
   as the app does, places slates by [slate-placement.md](slate-placement.md), and has types for this build JSON.

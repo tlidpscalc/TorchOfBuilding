@@ -3,6 +3,23 @@ TorchOfBuilding - patch notes
 
 0.14.7-alpha
 ------------
+Followers
+- Tartarus: Forking Thunder now keeps the enemy Marked. So far the app left its Mark out, so builds with it read higher.
+- Four other debuffs on the enemy count too: the Paralysis of Leap Attack's Chance Paralysis, Weakened Elements, Deep
+  Corrosion and the curse of Brand of Agony. Saved builds get all of these when you open them.
+- "Followers can inflict 4 additional Curse(s)" and Brand of Agony's extra curse only make room for the follower's curses,
+  no longer for yours. Builds that used the room for curses of their own can read lower.
+
+Moto: Charge Calling
+- Fuel War with War triggers only your Main Summon Skill, as its text says. A second troop skill ticked for Full DPS no
+  longer gets the triggers and reads lower.
+- The triggers come on whole frames of the game: slightly more often than before at level 2, slightly less at levels 3 and 4,
+  the same at 1 and 5. Three Trog 2nd Generals at level 1 read 105.4K against a dummy run of 105.0K.
+- Mechanical Parts count with their average, no longer rounded down to whole parts.
+
+Sheet
+- "Additional damage on Critical Strike" is a row of its own, so Critical Strike Damage reads as in game. DPS is the same.
+
 Linux
 - On a computer set to a language that writes decimals with a comma (German, French, Polish, Russian and others), the app
   dropped everything after the decimal point: 1.4% counted as 1%, so DPS and defences were wrong and two rolls of an affix

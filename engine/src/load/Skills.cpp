@@ -2670,6 +2670,25 @@ void LoadContext::otherSkillsHits() {
     if (joy) b.config.vars["your hits per second"] = hits;
 }
 
+// Frost Spike: Offshoot, "+20 Max Frostbite Rating for 2 s after using the supported skill": the rating is yours, so a Frost Spike in
+// another slot that is being used gives it to the skill worked out too (issue #79). The same buff on several skills counts once, as the
+// skill's own does. ASSUMED: a skill you or its Activation Medium uses is used again within the 2 s; triggered casts are not uses.
+void LoadContext::offshootRating() {
+    const auto offshoot = [](const Mod& m) { return m.stat == "FrostbiteRating" && m.source.starts_with("Support: Frost Spike: Offshoot"); };
+    if (std::ranges::any_of(b.mods.mods(), [&](const Mod& m) { return offshoot(m) && m.skillScope == b.main.name; })) return;
+    const bool moving = b.config.flags.contains("standing still while attacking") && !b.config.flag("standing still while attacking");
+    for (const auto& slot : arr(skills, "active")) {
+        if (!slot.is_object() || !slot.value("enabled", true) || !slotUsed(slot)) continue;
+        if (moving && mediumUses(mediumOf(arr(slot, "supports")))) continue;   // they use the skill only while you stand still
+        const auto it = std::ranges::find_if(b.mods.mods(), [&](const Mod& m) { return offshoot(m) && m.skillScope == slot.value("name", ""); });
+        if (it == b.mods.mods().end()) continue;
+        Mod shared = *it;
+        shared.skillScope.clear();
+        b.mods.add(std::move(shared));
+        return;
+    }
+}
+
 // Royal Arsenal (owner, 2026-12-23): a Magnificent or Noble Support Skill is activated when it is equipped and supports a
 // skill; Ranger of Glory's Special Ammo slots count too, those the picked traits open.
 void LoadContext::activatedSupports() {

@@ -365,6 +365,7 @@ void load::LoadContext::run() {
     shielded();   // Config.cpp
     lifeAndManaStates();   // Config.cpp
     supportSlotEnergy();   // Config.cpp
+    offshootRating();   // Skills.cpp
     activatedSupports();   // Skills.cpp
     centralizedLoading();   // Skills.cpp
     naturesPartyNumbed();   // Minions.cpp

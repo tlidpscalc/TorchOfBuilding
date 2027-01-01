@@ -11,6 +11,10 @@ Moto: Charge Calling
   the app added up the Life of one troop after another, so builds with these gloves read higher and "Find upgrades"
   suggested them.
 
+Skills
+- Frost Spike: Offshoot's +20 Max Frostbite Rating now counts for all your skills, not only the one it supports: a second Frost
+  Spike on Activation Medium: Motionless raises your main skill too. Two Offshoots still give it once.
+
 Share as link
 - New box, off by default: publish the build publicly in TLI Companion's build section. Your browser opens their site once the
   link is made; log in there and confirm.

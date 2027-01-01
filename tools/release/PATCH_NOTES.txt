@@ -1,6 +1,12 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.15.1-alpha
+------------
+Upgrades
+- Vorax gear: a grafted affix now takes its prefix or suffix place. "Find upgrades" counted it as empty and could suggest a
+  seventh affix.
+
 0.15.0-alpha
 ------------
 Build Snapshots

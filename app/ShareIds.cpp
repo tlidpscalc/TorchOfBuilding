@@ -428,7 +428,11 @@ nlohmann::json IdIndex::itemIdsOf(const nlohmann::json& build) const {
             }
             entry["lines"] = ids;
         }
-        if (itemSections) entry["sections"] = itemSections(item);
+        if (itemSections) {
+            entry["sections"] = itemSections(item);
+            for (auto& s : entry["sections"])
+                if (s.is_object()) s.erase("side");   // a graft's, for the Upgrades tab: not in the shared format
+        }
         out.push_back(std::move(entry));
     }
     return out;

@@ -403,6 +403,41 @@ void checkRoyalCycle(const Selftest& self) {
     check(opened.item()["lines"].size() == item["lines"].size(), "one saved with the doubled lines opens with each once");
 }
 
+// A Vorax limb's grafts take affix places too (issue #80): on a chest with two affixes and a graft on each side every affix
+// replaces one; without its suffix graft, one suffix place is free.
+void checkGrafts(const Selftest& self) {
+    const nlohmann::json none = nlohmann::json::array();
+    const auto affix = [](long long family, const char* tier, nlohmann::json values) {
+        return nlohmann::json{{"family", family}, {"tier", tier}, {"upgrade", 0}, {"values", std::move(values)}};
+    };
+    const auto graft = [&](const char* text, const char* side) {
+        return nlohmann::json{{"text", text}, {"side", side}, {"at", 2}, {"corroded", false}, {"values", none}};
+    };
+    nlohmann::json chest = {{"slot", "Chest"}, {"name", "Vorax Limb: Chest"}};
+    chest["craft"] = {{"kind", "vorax"}, {"type", "Vorax Limb: Chest"}, {"base", ""}, {"ilvl", 86}, {"corrosion", "none"}, {"base_affixes", none}};
+    chest["craft"]["prefixes"] = {affix(2511413, "0", {89}), affix(2511458, "0", none)};
+    chest["craft"]["suffixes"] = {affix(2521408, "1", {17}), affix(2521453, "0", {60})};
+    const nlohmann::json first = graft("Wield My Sword", "prefix"), second = graft("Absolve My Sin", "suffix");
+    const auto emptyPlaces = [&](const nlohmann::json& grafts) {
+        nlohmann::json item = chest;
+        item["craft"]["organ"] = {{"legendary", "Silent Avowal"}, {"lines", grafts}};
+        item = CraftDialog(self.data, "Chest", item).item();
+        const nlohmann::json build = {{"items", nlohmann::json::array({item})}};
+        const UpgradeOptions options(self.data, self.game, build, {}, kGearOnly);
+        std::set<std::string> empty;
+        int replacing = 0;
+        for (const UpgradeChange& c : options.changes())
+            if (c.kind == UpgradeChange::Kind::Affix) {
+                if (c.from.isEmpty()) empty.insert(c.side + std::to_string(c.at));
+                else ++replacing;
+            }
+        return std::pair{empty, replacing};
+    };
+    const auto [full, replacing] = emptyPlaces(nlohmann::json::array({first, second}));
+    check(full.empty() && replacing > 20, "a limb full of affixes and grafts only has affixes replaced");
+    check(emptyPlaces(nlohmann::json::array({first})).first == std::set<std::string>{"suffix2"}, "without one graft, its place is free");
+}
+
 // A legendary whose base asks for more than the build's level is left out (Farewell Desire is on a level 64 sword).
 void checkRequiredLevel(const Selftest& self) {
     const nlohmann::json sword = {{"slot", "Main Hand"}, {"name", "Sword"}, {"lines", nlohmann::json::array()},
@@ -468,6 +503,7 @@ void selftestUpgrades(const Selftest& self) {
     checkCosts();
     checkRoyalCycle(self);
     checkRequiredLevel(self);
+    checkGrafts(self);
     checkAlternatives(self);
     checkEmptySockets(self);
     Search mia(self, "Mia_Sage_2.json");

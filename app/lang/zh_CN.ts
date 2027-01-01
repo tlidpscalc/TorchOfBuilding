@@ -66,6 +66,22 @@
         <translation type="unfinished">挥击</translation>
     </message>
     <message>
+        <source>%1 hit the dummy</source>
+        <translation type="unfinished">%1 个命中假人</translation>
+    </message>
+    <message>
+        <source>%1 miss</source>
+        <translation type="unfinished">%1 个未命中</translation>
+    </message>
+    <message>
+        <source>Pummel</source>
+        <translation type="unfinished">猛击</translation>
+    </message>
+    <message>
+        <source>Ember explosion</source>
+        <translation type="unfinished">余烬爆炸</translation>
+    </message>
+    <message>
         <source>Steep Strike</source>
         <translation type="unfinished">斩击</translation>
     </message>

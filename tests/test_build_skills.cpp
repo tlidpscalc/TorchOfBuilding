@@ -2588,15 +2588,91 @@ TEST_CASE("Sheet: the other values a line in use reads, in \"Not on the in-game 
     CHECK((none && none->value == "0"));
 }
 
-TEST_CASE("Flame Slash: a Steep Strike's fire torrents, +2 for every 115% Skill Area, all on the dummy at the 50% falloff") {
-    // Owner, 2026-12-07: all of them hit the dummy unless Config "fire torrents hitting the dummy" lowers it.
-    auto steep = [](std::initializer_list<const char*> lines, std::optional<double> hitting = std::nullopt) {
+TEST_CASE("Hammer of Ash: the pummel's and the Embers' areas, and how many land by distance (owner's clips, 2027-01-01)") {
+    auto run = [](double metres, std::initializer_list<const char*> lines = {}, const char* support = nullptr) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Hammer of Ash";
+        build["skills"]["active"] = {{{"name", "Hammer of Ash"}}};
+        if (support) build["skills"]["active"][0]["supports"] = {{{"name", support}, {"lines", nlohmann::json::array()}}};
+        build["extra_lines"] = lines;
+        build["config"]["vars"]["metres from the dummy"] = metres;
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const SkillDpsResult r = run(4.0);
+    REQUIRE(r.areas.size() == 2);
+    CHECK(r.areas[0].name == "Ember explosion");
+    CHECK(r.areas[0].radius == Approx(3.5));
+    CHECK(r.areas[0].ahead == Approx(4.0));   // where the dummy stands
+    CHECK(r.areas[1].name == "Pummel");
+    CHECK(r.areas[1].radius == Approx(3.5));
+    CHECK(r.areas[1].ahead == Approx(2.0));
+    // Each explosion where it goes off, for the Area tab's green and red: as many hits as the DPS counts.
+    for (const auto& [metres, explosions, pummels] : {std::tuple{1.4, 1, 1}, {3.35, 3, 1}, {4.34, 3, 1}, {5.84, 3, 0}}) {
+        INFO(metres);
+        const SkillDpsResult at = run(metres);
+        const auto& embers = *std::ranges::find(at.areas, "Ember explosion", &AreaCircle::name);
+        const auto& pummel = *std::ranges::find(at.areas, "Pummel", &AreaCircle::name);
+        REQUIRE(embers.copies.size() == 3);
+        CHECK(embers.thrown == Approx(3.0));
+        CHECK(embers.hitting == Approx(explosions));
+        CHECK(std::ranges::count(embers.copies, true, &AreaCircle::Copy::hits) == explosions);
+        CHECK(embers.copies[0].ahead == Approx(metres));
+        CHECK(embers.copies[1].side == Approx(-embers.copies[2].side));
+        for (const auto& c : embers.copies) CHECK(c.hits == (std::hypot(c.ahead - metres, c.side) <= 3.82));
+        CHECK(pummel.hitting == Approx(pummels));
+    }
+    CHECK(run(4.0, {"+44% Skill Area"}).areas.at(1).radius == Approx(3.5 * 1.2));
+    // +108% Skill Area (owner's clip, same day): both circles wider, and the side Embers fly out wider, so they need more room.
+    for (const auto& [metres, explosions, pummels] : {std::tuple{1.9, 1, 1}, {2.28, 1, 1}, {2.77, 1, 1}, {3.99, 3, 1}, {4.8, 3, 1}, {5.33, 3, 1}, {6.24, 3, 1}, {6.62, 3, 1}, {7.57, 3, 0}}) {
+        INFO(metres);
+        const SkillDpsResult at = run(metres, {"+108% Skill Area"});
+        CHECK(std::ranges::find(at.areas, "Ember explosion", &AreaCircle::name)->hitting == Approx(explosions));
+        CHECK(std::ranges::find(at.areas, "Pummel", &AreaCircle::name)->hitting == Approx(pummels));
+    }
+    // +204% (owner's clip, same day): no wider than at +108%, so the bigger explosions land from nearer.
+    for (const auto& [metres, explosions, pummels] : {std::tuple{1.32, 1, 1}, {2.06, 1, 1}, {2.2, 1, 1}, {2.7, 3, 1}, {3.41, 3, 1}, {4.51, 3, 1}, {5.69, 3, 1}, {6.92, 3, 1}, {7.36, 3, 1}, {9.76, 3, 0}}) {
+        INFO(metres);
+        const SkillDpsResult at = run(metres, {"+204% Skill Area"});
+        CHECK(std::ranges::find(at.areas, "Ember explosion", &AreaCircle::name)->hitting == Approx(explosions));
+        CHECK(std::ranges::find(at.areas, "Pummel", &AreaCircle::name)->hitting == Approx(pummels));
+    }
+    // Upheaval: +30% base radius for the explosions alone.
+    const SkillDpsResult wide = run(4.0, {"+44% Skill Area"}, "Hammer of Ash: Upheaval (Magnificent)");
+    CHECK(wide.areas.at(0).radius == Approx(3.5 * 1.3 * 1.2));
+    CHECK(wide.areas.at(1).radius == Approx(3.5 * 1.2));
+
+    // The explosions' damage as shares of the pummel's in full: the clip's 17.6K, then 5.3K for each later hit.
+    auto part = [](const SkillDpsResult& r, const std::string& name) {
+        for (const auto& c : r.components)
+            if (c.name == name) return c.dps;
+        return 0.0;
+    };
+    const double one = part(run(1.4), "explosion");
+    REQUIRE(one > 0.0);
+    CHECK(part(run(1.4), "pummel") > 0.0);
+    for (const auto& [metres, hits] : {std::pair{3.35, 3.0}, {4.34, 3.0}, {5.19, 3.0}, {5.61, 3.0}, {5.84, 1.6 / 0.3}, {6.96, 1.6 / 0.3}}) {
+        INFO(metres);
+        CHECK(part(run(metres), "explosion") == Approx(one * hits));
+        CHECK((part(run(metres), "pummel") > 0.0) == (metres < 5.7));
+    }
+    // Config "hammer of ash embers hitting the dummy" still says how many.
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["main"] = "Hammer of Ash";
+    build["skills"]["active"] = {{{"name", "Hammer of Ash"}}};
+    build["config"]["vars"] = {{"metres from the dummy", 1.4}, {"hammer of ash embers hitting the dummy", 3.0}};
+    CHECK(part(calculateMainSkillDps(loadBuild(gameData(), build)), "explosion") > one * 2.9);
+}
+
+TEST_CASE("Flame Slash: a Steep Strike's fire torrents, +2 for every 115% Skill Area, those that reach the dummy at the 50% falloff") {
+    // By the distance (owner's clip, 2027-01-01) unless Config "fire torrents hitting the dummy" sets it.
+    auto steep = [](std::initializer_list<const char*> lines, std::optional<double> hitting = std::nullopt, double metres = 1.0) {
         nlohmann::json build = attackBuild(false, false);
         build["skills"]["main"] = "Flame Slash";
         build["skills"]["active"] = {{{"name", "Flame Slash"}}};
         build["extra_lines"] = nlohmann::json::array();
         for (const char* l : lines) build["extra_lines"].push_back(l);
         if (hitting) build["config"]["vars"]["fire torrents hitting the dummy"] = *hitting;
+        build["config"]["vars"]["metres from the dummy"] = metres;
         const BuildState b = loadBuild(gameData(), build);
         CHECK(b.main.steepFlames == Approx(3.0));
         for (const LineReport& l : b.lines)
@@ -2618,6 +2694,35 @@ TEST_CASE("Flame Slash: a Steep Strike's fire torrents, +2 for every 115% Skill 
     CHECK(steep({"+115% Skill Area"}) == Approx(area * 3.0));
     CHECK(steep({"+229% Skill Area"}) == Approx(steep({"+229% Skill Area"}, 1.0) * 3.0));
     CHECK(steep({"+230% Skill Area"}) == Approx(steep({"+230% Skill Area"}, 1.0) * 4.0));
+    // Each flame's own strip for the Area tab, those the DPS counts marked as hits, the middle one first.
+    auto strips = [](double metres, std::optional<double> hitting) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Flame Slash";
+        build["skills"]["active"] = {{{"name", "Flame Slash"}}};
+        build["extra_lines"] = {"+128% Skill Area"};
+        build["config"]["vars"]["metres from the dummy"] = metres;
+        if (hitting) build["config"]["vars"]["fire torrents hitting the dummy"] = *hitting;
+        return calculateMainSkillDps(loadBuild(gameData(), build)).areas.at(0);
+    };
+    for (const auto& [metres, set, hits] : {std::tuple{2.66, std::optional<double>{}, 5}, {4.2, {}, 3}, {7.7, {}, 1}, {7.7, 2.0, 2}}) {
+        INFO(metres);
+        const AreaCircle a = strips(metres, set);
+        REQUIRE(a.copies.size() == 5);
+        CHECK(a.copies[0].angle == Approx(0.0));
+        CHECK(std::abs(a.copies[4].angle) == Approx(40.0));
+        CHECK(a.hitting == Approx(hits));
+        CHECK(std::ranges::count(a.copies, true, &AreaCircle::Copy::hits) == hits);
+        CHECK(a.copies[0].hits);
+    }
+    // The clip, at +128%: x3 at 1.05, 1.62 and 2.66 m, x2 from 3.92 to 5.41 m, x1 at 6.6 and 7.7 m.
+    const double wide = steep({"+128% Skill Area"}, 1.0);
+    for (const auto& [metres, hits] : {std::pair{1.05, 3.0}, {1.62, 3.0}, {2.66, 3.0}, {3.92, 2.0}, {4.20, 2.0}, {5.16, 2.0}, {5.41, 2.0}, {6.6, 1.0}, {7.7, 1.0}}) {
+        INFO(metres);
+        CHECK(steep({"+128% Skill Area"}, std::nullopt, metres) == Approx(wide * hits));
+    }
+    CHECK(steep({"+128% Skill Area"}, 5.0, 7.7) == Approx(wide * 3.0));   // the Config's count wins
+    CHECK(steep({}, std::nullopt, 4.0) == Approx(one * 2.0));
+    CHECK(steep({}, std::nullopt, 5.06) == Approx(one));                  // one of 3 in an earlier clip
 }
 
 TEST_CASE("Blazing Meteor: each projectile hit detonates an Ash, one explosion a hit") {
@@ -2947,6 +3052,29 @@ TEST_CASE("Area map: known radii at Skill Area, the others named, never guessed"
     CHECK(bolt[1].name == "Sweep Slash");
     CHECK(bolt[1].radius == Approx(5.5 * 1.2));
     CHECK(bolt[1].fan == Approx(90.0));
+    // Focused Slash (owner's clips, same day, at 0% and +108% Skill Area): 5.7 m, 90 degrees; 10.5 m. Its width is Thunder Slash's, ASSUMED.
+    const auto focused = slam({"+108% Skill Area"}, "Focused Slash");
+    REQUIRE(focused.size() == 2);
+    CHECK(focused[0].radius == Approx(10.5 * std::sqrt(2.08)));
+    CHECK(focused[0].width == Approx(5.5));
+    CHECK(focused[1].radius == Approx(5.7 * std::sqrt(2.08)));
+    CHECK(focused[1].fan == Approx(90.0));
+    // Flame Slash (owner's clips, same day): 5.5 m; its flames 9 m, +30% and 2 more for each full 115% Skill Area.
+    const auto flames = slam({"+108% Skill Area"}, "Flame Slash");
+    REQUIRE(flames.size() == 2);
+    CHECK(flames[0].name == "Steep Strike");
+    CHECK(flames[0].radius == Approx(9.0));
+    CHECK(flames[0].fan == Approx(60.0));
+    CHECK(flames[1].radius == Approx(5.5 * std::sqrt(2.08)));
+    CHECK(flames[1].fan == Approx(90.0));
+    CHECK(slam({"+128% Skill Area"}, "Flame Slash").at(0).radius == Approx(11.7));
+    CHECK(slam({"+128% Skill Area"}, "Flame Slash").at(0).fan == Approx(100.0));
+    const auto icy = slam({}, "Icy Blade");
+    REQUIRE(icy.size() == 2);
+    CHECK(icy[0].radius == Approx(10.5));
+    CHECK(icy[0].width == Approx(5.5));   // Thunder Slash's, ASSUMED
+    CHECK(icy[1].radius == Approx(5.5));
+    CHECK(icy[1].fan == Approx(90.0));
     // Moon Strike (owner's clips, same day): a 5 m fan 90 degrees wide, and a wave 16 m long and 6 m wide that Skill Area widens, not lengthens.
     const auto moon = slam({"+44% Skill Area"}, "Moon Strike");
     REQUIRE(moon.size() == 2);

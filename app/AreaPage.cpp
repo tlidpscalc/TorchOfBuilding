@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QPainter>
 #include <QScrollBar>
+#include <QTransform>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -34,6 +35,8 @@ QString nameOf(const tob::AreaMap::Circle& c) {
                          : c.circle.name == "Terra at its widest"  ? AreaPage::tr("Terra at its widest")
                          : c.circle.name == "Fissure"              ? AreaPage::tr("Fissure")
                          : c.circle.name == "Fissure at its widest" ? AreaPage::tr("Fissure at its widest")
+                         : c.circle.name == "Pummel"               ? AreaPage::tr("Pummel")
+                         : c.circle.name == "Ember explosion"      ? AreaPage::tr("Ember explosion")
                          : c.circle.name == "Sweep Slash"          ? AreaPage::tr("Sweep Slash")
                          : c.circle.name == "Steep Strike"         ? AreaPage::tr("Steep Strike")
                                                                    : QString::fromStdString(c.circle.name);
@@ -57,6 +60,46 @@ QPen penOf(const tob::AreaMap::Circle& c, const QColor& colour, double width) {
     QPen pen(colour, width);
     if (c.circle.kind == Kind::Reach) pen.setDashPattern({5.0, 3.0});
     return pen;
+}
+
+QColor hitColour(bool hits) {
+    const theme::Tokens& t = theme::current();
+    return theme::readable(hits ? t.gain : t.loss, t.base);
+}
+
+// The legend under a part's map: green for those that hit the dummy, red for those that miss it.
+class HitKey : public QWidget {
+public:
+    HitKey(bool hits, double count) : hits_(hits) {
+        setObjectName("areaHitKey");
+        auto* h = new QHBoxLayout(this);
+        h->setContentsMargins(18, 0, 0, 0);
+        auto* words = new QLabel((hits ? AreaPage::tr("%1 hit the dummy") : AreaPage::tr("%1 miss")).arg(std::round(count * 100.0) / 100.0));
+        words->setObjectName("areaHits");
+        h->addWidget(words);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        QColor fill = hitColour(hits_);
+        p.setPen(QPen(fill, 1.5));
+        fill.setAlpha(90);
+        p.setBrush(fill);
+        p.drawEllipse(QPointF(7, height() / 2.0), 5, 5);
+    }
+
+private:
+    bool hits_;
+};
+
+// How far from you a part reaches, every copy of it drawn.
+double reachOf(const tob::AreaCircle& c) {
+    double most = c.radius + c.ahead;
+    for (const auto& copy : c.copies)
+        if (copy.width <= 0.0) most = std::max(most, std::max(std::abs(copy.ahead), std::abs(copy.side)) + c.radius);
+    return most;
 }
 
 // A circle's line in its row, drawn as on the diagram.
@@ -139,6 +182,32 @@ QPainterPath AreaDiagram::outline(const tob::AreaCircle& c) const {
     return path;
 }
 
+QPainterPath AreaDiagram::outline(const tob::AreaCircle& c, const tob::AreaCircle::Copy& copy) const {
+    const rangemap::Scale s = scale();
+    const double ppm = s.pixelsPerMetre();
+    QPainterPath path;
+    if (copy.width <= 0.0) path.addEllipse(s.square.center() + QPointF(copy.ahead, -copy.side) * ppm, c.radius * ppm, c.radius * ppm);
+    else path.addRect(QRectF(0.0, -copy.width * ppm / 2.0, c.radius * ppm, copy.width * ppm));
+    if (copy.width <= 0.0) return path;
+    QTransform turn;
+    turn.translate(s.square.center().x(), s.square.center().y());
+    turn.rotate(-copy.angle);
+    return turn.map(path);
+}
+
+// Each copy of a part where it lands, the misses below.
+void AreaDiagram::drawCopies(QPainter& p, const tob::AreaCircle& c) const {
+    for (const bool hits : {false, true})
+        for (const auto& copy : c.copies) {
+            if (copy.hits != hits) continue;
+            QColor fill = hitColour(hits);
+            p.setPen(QPen(fill, 2.0));
+            fill.setAlpha(45);
+            p.setBrush(fill);
+            p.drawPath(outline(c, copy));
+        }
+}
+
 void AreaDiagram::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
@@ -148,7 +217,8 @@ void AreaDiagram::paintEvent(QPaintEvent*) {
     p.setClipRect(s.square);
     rangemap::circles(p, s);
     rangemap::dummy(p, s.square.center() + QPointF(enemyMetres_ * s.pixelsPerMetre(), 0.0), s.pixelsPerMetre());
-    drawCircles(p);
+    if (metresShown_ > 0.0 && circles_.size() == 1 && !circles_[0].circle.copies.empty()) drawCopies(p, circles_[0].circle);
+    else drawCircles(p);
     rangemap::player(p, s.square.center(), 0.0, theme::current().gold);
     if (metresShown_ <= 0.0) drawRadii(p);   // a part's own map has its size written below it
     p.restore();
@@ -284,7 +354,7 @@ void AreaPage::fillParts() {
         const std::vector<int> parts = ofSkill(first.skill);
         if (parts.size() < 2) continue;
         double most = 0.0;
-        for (const int i : parts) most = std::max(most, map_.circles[i].circle.radius + map_.circles[i].circle.ahead);
+        for (const int i : parts) most = std::max(most, reachOf(map_.circles[i].circle));
         for (const int i : parts) {
             auto* frame = new QFrame;
             frame->setObjectName("areaPart");
@@ -302,6 +372,11 @@ void AreaPage::fillParts() {
             auto* size = wrapped("areaPartSize");
             size->setText(sizeOf(map_.circles[i].circle));
             v->addWidget(size);
+            if (const tob::AreaCircle& c = map_.circles[i].circle; c.thrown > 0.0) {
+                if (c.hitting > 0.0) v->addWidget(new HitKey(true, c.hitting));
+                if (c.thrown - c.hitting > 1e-9) v->addWidget(new HitKey(false, c.thrown - c.hitting));
+            }
+            v->addStretch(1);
             partsLayout_->addWidget(frame, partsLayout_->count(), 0);
         }
     }
@@ -332,7 +407,7 @@ void AreaPage::restyle() {
                           "#areaRow, #areaPart { background: %1; border: 1px solid %2; border-radius: %3px; }"
                           "#areaRow QLabel { background: transparent; }"
                           "#areaPart QLabel { background: transparent; }"
-                          "#areaName, #areaPartName { color: %4; } #areaRadius, #areaPartSize { color: %5; font-weight: 600; }"
+                          "#areaName, #areaPartName { color: %4; } #areaRadius, #areaPartSize { color: %5; font-weight: 600; } #areaHits { color: %4; }"
                           "#areaBase, #areaHint { color: %6; } #areaMessage, #areaUnknown { color: %4; }")
                       .arg(theme::css(t.panel), theme::css(t.border))
                       .arg(theme::radiusSmall())

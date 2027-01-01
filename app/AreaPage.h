@@ -25,6 +25,7 @@ public:
     // One part's own map: its colour on the whole map, and the metres it must show so a skill's parts compare.
     void setPart(const tob::AreaMap::Circle& part, int colourIndex, double metresShown, double enemyMetres);
     QPainterPath outline(const tob::AreaCircle& c) const;   // on the widget: a circle, or a fan towards the dummy
+    QPainterPath outline(const tob::AreaCircle& c, const tob::AreaCircle::Copy& copy) const;
     rangemap::Scale scale() const;
     static QColor colour(int index);
 
@@ -33,6 +34,7 @@ protected:
 
 private:
     void drawCircles(QPainter& p) const;
+    void drawCopies(QPainter& p, const tob::AreaCircle& c) const;   // on a part's own map: green hits the dummy, red misses it (owner, 2027-01-01)
     void drawRadii(QPainter& p) const;   // the metres on each circle, kept apart
 
     std::vector<tob::AreaMap::Circle> circles_;

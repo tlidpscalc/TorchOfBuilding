@@ -125,6 +125,9 @@ std::vector<std::pair<Re, std::string>> followerGearAndSentryRewrites() {
         // Their Infiltration on the enemy (ASSUMED: the minions hit the dummy, with Sever's -99% damage too).
         {re(R"(^inflicts (fire|cold|lightning) infiltration when minions summoned by this skill deal \w+ damage$)"),
          "inflicts $1 infiltration when this skill hits"},
+        // Knockback Protocol: always knocks back, so the dummy stays Paralyzed (owner's clip, 2027-01-01: its icon is up).
+        {re(R"(^\+?100% knockback chance for minions summoned by this skill\. inflicts paralysis when knocking back enemies$)"),
+         "inflicts paralysis"},
         // Vigilant Guard (ModParserWholeMinions.cpp).
         {re(R"(^gains vigilance while holding a shield$)"),
          "vigilance with a shield held"},

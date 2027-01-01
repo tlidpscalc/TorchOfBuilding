@@ -618,12 +618,47 @@ void CalcContext::risingEdge() {
 // Seconds from a troop's summon to its explosion (owner's three clips of 2026-12-31, Machine Guards): it stands 27.6 clip
 // frames (1/60 s) at -4% Minion Attack Speed and 20.9 at +23%, so 0.44 s / (1 + bonus) (also at +52% and +112%, clips of
 // 2027-01-01), then charges: 0.13 s from touching the dummy, about 0.3 s from further off, 0.17 and 0.20 s over all the
-// troops of two runs standing at it, so 0.18 s. ASSUMED: you stand at the dummy, a Module's troop as a Machine Guard, additional Attack Speed as the plain. At most 1 s (Self-Destruct Protocol). Config "self-destruct seconds" sets it.
+// troops of two runs standing at it, so 0.18 s. Most Modules' troops are big enough to touch the dummy
+// at once: 0.05 s (Trog 2nd General, two clips of 2027-01-01: 17.6 and 17.9 frames in all at +79%, whatever its Physique;
+// Lean Phantom and Ent Great Elder 16 and 18 at +110%); Goblin Priest of Elements charges as a Machine Guard (22 to 24).
+// ASSUMED: you stand at the dummy, every other Module as Trog 2nd General, additional Attack Speed as the plain. At most 1 s
+// (Self-Destruct Protocol). Config "self-destruct seconds" sets it.
+static bool touchesAtOnce(const std::string& skill) {
+    return skill.starts_with("Module: ") && skill != "Module: Goblin Priest of Elements";
+}
+
 double CalcContext::selfDestructSeconds(const MainSkill::MinionSkill& ms) {
-    constexpr double kStandSeconds = 0.44, kChargeSeconds = 0.18;
+    constexpr double kStandSeconds = 0.44, kChargeSeconds = 0.18, kModuleChargeSeconds = 0.05;
     const EvalContext mc = skillCtx(ms);
     const double speed = (1.0 + troopDb.sum(ModType::Increased, {"AttackSpeed", "Speed"}, mc) / 100.0) * troopDb.more({"AttackSpeed", "Speed"}, mc);
-    return std::clamp(cfg.varOr("self-destruct seconds", kStandSeconds / std::max(0.01, speed) + kChargeSeconds), 0.0, 1.0);
+    return std::clamp(cfg.varOr("self-destruct seconds", kStandSeconds / std::max(0.01, speed) +
+                                                            (touchesAtOnce(s.name) ? kModuleChargeSeconds : kChargeSeconds)), 0.0, 1.0);
+}
+
+// Explosions a second of each troop with Fuel War with War, in the game's 1/30 s frames (owner's clips, 2027-01-01): a
+// trigger comes on a whole frame, and a troop holds its place to the frame it hits on, that one included. A Machine Guard
+// that hits after 12 frames misses the trigger 12 frames after its own (every 0.2 s: one each 18 frames, not 12), a Module's
+// after 9 takes that one. ASSUMED: times round up to whole frames.
+// Troops appear at three places in turn and the third is further from the enemy: those of the first two hit `nearer` seconds
+// sooner (clip 2027-01-01_1157, one troop: 3 explosions every 7 triggers). ASSUMED: the same turns with more troops.
+static double triggeredExplosions(double triggers, double seconds, double nearer, int troops, int atATime) {
+    constexpr int kTriggers = 3000, kPlaces = 3;
+    const double period = kFramesPerSecond / triggers;
+    auto frames = [](double s) { return std::ceil(s * kFramesPerSecond - 1e-9); };
+    const double far = frames(seconds), near = frames(std::max(0.0, seconds - nearer));
+    std::vector<double> until(static_cast<std::size_t>(troops), -1.0);
+    int summoned = 0;
+    for (int k = 0; k < kTriggers; ++k) {
+        const double frame = std::ceil(k * period - 1e-9);
+        int left = atATime;
+        for (double& u : until)
+            if (left > 0 && frame > u) {
+                u = frame + (summoned % kPlaces == kPlaces - 1 ? far : near);
+                --left;
+                ++summoned;
+            }
+    }
+    return summoned * triggers / kTriggers / troops;
 }
 
 // Charge Calling's Self-Destruct (owner, 2026-11-10): a troop explodes those seconds after its summon, and a new one comes
@@ -638,7 +673,12 @@ double CalcContext::selfDestructRate(const MainSkill::MinionSkill& ms, bool repo
     // A cast fills only the free places up to the most troops (owner, 2026-11-10, answer 7): one a cast with Machine Lord's 1.
     const double atATime = std::min(troops, std::max(1.0, 1.0 + base("TroopsSummonedAtATime")));
     const double casts = std::max(1.0, std::ceil(seconds * recasts - 1e-9));
-    const double rate = recasts / casts * std::min(1.0, casts * atATime / troops) * cfg.varOr("self-destruct started", 1.0);
+    // A troop that touches the enemy at once does so from every place, and a time set in Config is every troop's.
+    const double nearer = touchesAtOnce(s.name) || build.config.var("self-destruct seconds") ? 0.0 : 0.025;
+    const double settled = base("FuelWarEvery") > 0.0 && recasts > 0.0 && seconds > 0.0
+                               ? triggeredExplosions(recasts, seconds, nearer, static_cast<int>(troops), static_cast<int>(atATime))
+                               : recasts / casts * std::min(1.0, casts * atATime / troops);
+    const double rate = settled * cfg.varOr("self-destruct started", 1.0);
     if (report && seconds > 0.0) r.coldRamps.push_back({"self-destruct started", "Self-Destruct", 1.0, 0.0, 1.0 / seconds, 1.0});
     // Mechanical Parts (owner, 2026-11-10): a chance on each explosion, each pick-up counted for 4 s on its own; Artificial
     // Moon's bonus is up while one came in the last 4 s. Config "mechanical parts picked up recently" sets the count.
@@ -667,10 +707,12 @@ void CalcContext::troopRotation() {
     magusSpeedBuffs.clear();
     // "+20% Minion Attack and Cast Speed for 4 s when your Synthetic Troops deal Double Damage" (Mechanical Throne):
     // up min(1, Double Damage hits a second of all the troops x 4 s), from their speeds without it (ASSUMED). Hits that
-    // Machinist's Dirge turns into Triple Damage count too (owner, 2026-12-22).
+    // Machinist's Dirge turns into Triple Damage count too (owner, 2026-12-22). Not for Charge Calling's troops: each is
+    // summoned after the Double that gives it, and stands as long as without it (owner, 2027-01-01, Machine Lord clips).
     std::vector<Mod> onDouble;
+    const bool explodes = std::ranges::any_of(s.minions.skills, [](const MainSkill::MinionSkill& ms) { return ms.selfDestruct; });
     for (const Mod& m : db.mods())
-        if (m.stat == "SpeedOnTroopDoubleDamage" && db.applies(m, ctx)) onDouble.push_back(m);
+        if (!explodes && m.stat == "SpeedOnTroopDoubleDamage" && db.applies(m, ctx)) onDouble.push_back(m);
     rotate(onDouble.empty());
     if (!onDouble.empty()) {
         double doubles = 0.0;
@@ -1488,7 +1530,9 @@ void CalcContext::troopSheet() {
     // Interlocking Soul (DefenceStates.cpp). ASSUMED: a Minion attacks with its skills that have the Attack tag.
     for (std::size_t i = 0; i < n; ++i)
         if (!s.minions.skills[i].empower && (s.minions.skills[i].tags & bit(SkillTag::Attack))) r.minionAttacksPerSecond += s.minions.troops * alive * perSecond[i];
-    r.summonUsesPerSecond = recasts;
+    // "When you use Summon Skills": not what Fuel War with War triggers (owner's clip, 2027-01-01: Life never moved), nor a
+    // triggering Medium ("using" a skill is a cast by hand, owner 2026-12-26).
+    r.summonUsesPerSecond = base("FuelWarEvery") > 0.0 || mediumTriggers(s.medium) ? 0.0 : recasts;
     r.breakdown.add("DPS", std::format("{:.3g} troops x {:.4g} = {:.4g} DPS", s.minions.troops * alive, perTroop, r.dps));
 }
 

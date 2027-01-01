@@ -2596,6 +2596,9 @@ TEST_CASE("Interlocking Soul: Life for Summon Skills and Minions' attacks") {
     CHECK(r.defences.lifeLoss(1.0) == Approx(0.05 * r.defences.maxLife * r.minionAttacksPerSecond));
     build["config"]["vars"]["troop skill casts per second"] = 0.5;
     CHECK(lossEvery(calculateMainSkillDps(loadBuild(gameData(), build)).defences, "Summon") == Approx(2.0));
+    // Fuel War with War triggers the skill, so you do not use it (owner's clip, 2027-01-01).
+    build["items"][0]["lines"].push_back("Triggers the Main Summon Skill on the closest enemy within 20m every 0.2 s");
+    CHECK(lossEvery(calculateMainSkillDps(loadBuild(gameData(), build)).defences, "Summon") == 0.0);
 }
 
 TEST_CASE("Defences from what you do and wear: Spell Burst, Terra, Origins, Enamor and others") {

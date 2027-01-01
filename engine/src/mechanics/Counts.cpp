@@ -80,7 +80,8 @@ void CalcContext::spellProjectilesRecently() {
 }
 
 // What the Modules count of you and of their own Minions. Tyrant: your Steep Strike chance (ASSUMED: your lines for Slash-Strike Skills).
-// Punisher: the Minions' Skill Area, additional lines included (ASSUMED).
+// Punisher: the Minions' Skill Area. Mechanical Modification's "+40% additional Skill Area" gives it nothing (owner's clip,
+// 2027-01-01, Self-Destruct), so ASSUMED: additional lines never count.
 void CalcContext::summonerCounts() {
     if (readsVar("steep strike chance")) {
         const EvalContext you{bit(SkillTag::Attack) | bit(SkillTag::SlashStrike), 0, &cfg, "", nullptr};
@@ -88,8 +89,7 @@ void CalcContext::summonerCounts() {
     }
     if (readsVar("minion skill area")) {
         const EvalContext minion{troopTags, 0, &cfg, s.name, nullptr};
-        const double area = (1.0 + troopDb.sum(ModType::Increased, {"SkillArea"}, minion) / 100.0) * troopDb.more({"SkillArea"}, minion);
-        cfg.vars.try_emplace("minion skill area", std::max(0.0, area - 1.0) * 100.0);
+        cfg.vars.try_emplace("minion skill area", std::max(0.0, troopDb.sum(ModType::Increased, {"SkillArea"}, minion)));
     }
 }
 

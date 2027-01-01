@@ -952,15 +952,15 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
     };
     CHECK(started({}) == 0.0);
     CHECK(started({{"self-destruct seconds", 0.5}}) == Approx(2.0));
-    // 1 s to explode: each troop once a second at most.
+    // 1 s to explode: the trigger on the frame it hits on is missed, so each troop once every 1.1 s at most.
     CHECK(calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime, fuel}, {{"self-destruct seconds", 1.0}}))).dps ==
-          Approx(troops * std::min(1.0, 20.0 / troops) * each));
+          Approx(troops * std::min(1.0 / 1.1, 20.0 / troops) * each).epsilon(0.002));
     CHECK(calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime, fuel, "+44% additional Self-Destruct Damage triggered by "
                                                                                     "Self-Destruct Protocol"}))).dps ==
           Approx(20.0 * each * 1.44));
     // 0.45 s to explode: Fuel War's next trigger at 0.5 s, each troop twice a second at most.
     CHECK(calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime, fuel}, {{"self-destruct seconds", 0.45}}))).dps ==
-          Approx(troops * std::min(2.0, 20.0 / troops) * each));
+          Approx(troops * std::min(2.0, 20.0 / troops) * each).epsilon(0.002));
     // Without Fuel War, troops come back only with casts: 0.25 a second, 2 at a time.
     CHECK(calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime}, {{"troop skill casts per second", 0.25}}))).dps ==
           Approx(0.25 * 2.0 * each));
@@ -1023,7 +1023,7 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
 // that fill only the free places.
 TEST_CASE("Self-Destruct takes its time: a stand Minion Attack Speed shortens, a charge, and casts into free places (owner, 2026-12-31)") {
     const GameData& data = gameData();
-    auto rates = [&](int level, double attackSpeed, double casts, std::optional<double> seconds = {}, bool rally = false) {
+    auto rates = [&](int level, double attackSpeed, double casts, std::optional<double> seconds = {}, bool rally = false, std::initializer_list<const char*> more = {}) {
         nlohmann::json skill = {{"name", "Summon Machine Guard"}, {"level", level}, {"supports", nlohmann::json::array()}};
         nlohmann::json build = {{"name", "troops"}, {"skills", {{"main", "Summon Machine Guard"}, {"active", {skill}}}}};
         nlohmann::json lines = {"Allows you to click the Trait Skill to gain Charge Calling for 6 s. Cooldown: 6 s",
@@ -1032,6 +1032,7 @@ TEST_CASE("Self-Destruct takes its time: a stand Minion Attack Speed shortens, a
                                 "with an enemy or being defeated to deal Physical Attack Damage to enemies within the area"};
         if (attackSpeed != 0.0) lines.push_back(std::format("{:+g}% Minion Attack Speed", attackSpeed));
         if (rally) lines.push_back("Synthetic Troop Minions summoned at a time +1");
+        for (const char* l : more) lines.push_back(l);
         build["items"] = {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}};
         build["config"]["vars"]["troop skill casts per second"] = casts;
         if (seconds) build["config"]["vars"]["self-destruct seconds"] = *seconds;
@@ -1051,6 +1052,10 @@ TEST_CASE("Self-Destruct takes its time: a stand Minion Attack Speed shortens, a
     REQUIRE(places == 3);
     const auto [quick, quickDps, same] = rates(10, 0.0, 1.875, 0.5);
     CHECK(slowDps / quickDps == Approx(3.0 / 4.0));
+    // Mechanical Throne's speed on Double Damage does not reach troops summoned after it (owner, 2027-01-01).
+    CHECK(std::get<0>(rates(10, 68.0, 2.21, {}, false, {"+100% chance for Synthetic Troop Minions to deal Double Damage",
+                                                        "+20% Minion Attack and Cast Speed for 4 s when your Synthetic Troops deal Double Damage"})) ==
+          Approx(0.44 / 1.68 + 0.18));
     // At a cast every 0.8 s both fill each cast.
     CHECK(std::get<1>(rates(10, 0.0, 1.25, 0.65)) == Approx(std::get<1>(rates(10, 0.0, 1.25, 0.5))));
     // The owner's two clips of 2027-01-01: 4 places, 3 at a time, a cast every 0.452 s. Close (0.40 s) each cast brings 3; from
@@ -1060,6 +1065,92 @@ TEST_CASE("Self-Destruct takes its time: a stand Minion Attack Speed shortens, a
     // At +52% (sheet) the app's own time is just past the gap: 276 explosions in 134 casts, not 3 a cast.
     CHECK(std::get<1>(rates(20, 52.0, 2.21, {}, true)) / closeDps == Approx(4.0 / 6.0));
     CHECK(std::get<1>(rates(20, 0.0, 2.21, 0.50, true)) / closeDps == Approx(4.0 / 6.0));
+}
+
+// The owner's clips of 2027-01-01, Machine Lord's one troop at +79% Minion Attack Speed: explosions a second with Fuel War
+// with War, whose triggers are missed up to the frame the troop hits on.
+TEST_CASE("Fuel War with War: a Machine Guard every third 0.2 s trigger, a Module every second (owner, 2027-01-01)") {
+    const GameData& data = gameData();
+    auto perSecond = [&](const char* name, double attackSpeed, const char* every, std::optional<double> seconds = {}) {
+        nlohmann::json skill = {{"name", name}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        nlohmann::json build = {{"name", "troops"}, {"skills", {{"main", name}, {"active", {skill}}}}};
+        build["items"] = {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {
+            "Allows you to click the Trait Skill to gain Charge Calling for 6 s. Cooldown: 6 s",
+            "During Charge Calling, Synthetic Troop Minions summoned at a time +1 . All Synthetic Troop Minions will activate Self-Destruct "
+            "Protocol and Charge at the enemy in the next 1 s, self-destructing upon colliding with an enemy or being defeated to deal "
+            "Physical Attack Damage to enemies within the area",
+            "The number of Max Synthetic Troops In Map is fixed at 1", std::format("{:+g}% Minion Attack Speed", attackSpeed),
+            std::format("Triggers the Main Summon Skill on the closest enemy within 20m every {} s", every),
+            "Skills triggered this way ignore the cooldown of Modularization Skills"}}}};
+        if (seconds) build["config"]["vars"]["self-destruct seconds"] = *seconds;
+        for (const SheetStat& row : calculateMainSkillDps(loadBuild(data, build)).sheet)
+            if (row.name == "Self-Destructs a second") return std::stod(row.value);
+        return 0.0;
+    };
+    CHECK(perSecond("Summon Machine Guard", 79.0, "0.2") == Approx(1.0 / 0.6).epsilon(0.01));
+    CHECK(perSecond("Summon Machine Guard", 79.0, "0.2", 0.4) == Approx(1.0 / 0.6).epsilon(0.01));   // the clip's 12 frames
+    CHECK(perSecond("Module: Trog 2nd General", 79.0, "0.2") == Approx(1.0 / 0.4).epsilon(0.01));
+    // Faster, the troops of the two nearer places of three catch the second trigger: 3 explosions every 7 (clip _1157).
+    CHECK(perSecond("Summon Machine Guard", 110.0, "0.2") == Approx(3.0 / 1.4).epsilon(0.01));
+    // So do Goblin Priest of Elements' (clip _1216); Lean Phantom and Ent Great Elder hit sooner, from every place (_1213, _1214).
+    CHECK(perSecond("Module: Goblin Priest of Elements", 110.0, "0.2") == Approx(3.0 / 1.4).epsilon(0.01));
+    CHECK(perSecond("Module: Lean Phantom", 110.0, "0.2") == Approx(1.0 / 0.4).epsilon(0.01));
+    CHECK(perSecond("Module: Ent Great Elder", 110.0, "0.2") == Approx(1.0 / 0.4).epsilon(0.01));
+    // Every 0.18 s is 5 or 6 frames: a troop that holds its place for 5 misses the near ones.
+    CHECK(perSecond("Module: Trog 2nd General", 291.0, "0.18") == Approx(3.33).epsilon(0.01));
+}
+
+TEST_CASE("Knockback Protocol keeps the enemy Paralyzed, for the troops and for you (owner, 2027-01-01)") {
+    const std::vector<std::string> protocol{"Knockback Protocol"};
+    auto troops = [&](const std::vector<std::string>& affixes) {
+        nlohmann::json skill = {{"name", "Module: Lean Phantom"}, {"level", 1}, {"supports", nlohmann::json::array()}, {"module_affixes", affixes}};
+        nlohmann::json build = {{"name", "troops"}, {"skills", {{"main", "Module: Lean Phantom"}, {"active", {skill}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    CHECK(troops(protocol) == Approx(troops({}) * 1.15));
+    GameData data = attackData();
+    data.moduleAffixes["Knockback Protocol"] = gameData().moduleAffixes["Knockback Protocol"];
+    auto yours = [&](const std::vector<std::string>& affixes) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Bolt";
+        build["skills"]["active"] = {{{"name", "Test Bolt"}}, {{"name", "Module: Test Captain"}, {"module_affixes", affixes}}};
+        return calculateMainSkillDps(loadBuild(data, build)).hitDps;
+    };
+    CHECK(yours(protocol) == Approx(yours({}) * 1.15));
+}
+
+TEST_CASE("Huge Ember Automaton explodes with Searing Crush's +50% additional damage (owner, 2027-01-01)") {
+    const GameData& data = gameData();
+    auto dps = [&](const char* name) {
+        nlohmann::json skill = {{"name", name}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        nlohmann::json build = {{"name", "troops"}, {"skills", {{"main", name}, {"active", {skill}}}}};
+        build["items"] = {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {
+            "Allows you to click the Trait Skill to gain Charge Calling for 6 s. Cooldown: 6 s"}}}};
+        return calculateMainSkillDps(loadBuild(data, build)).dps;
+    };
+    REQUIRE(dps("Module: Dwarven Automaton") > 0.0);   // Fire too, without such a buff
+    CHECK(dps("Module: Huge Ember Automaton") == Approx(dps("Module: Dwarven Automaton") * 1.5));
+    // High Court Covenant's and Impaling Thrust's buffs do not reach it (owner's clips, the same day).
+    CHECK(dps("Module: God of Swords") == Approx(dps("Module: Tyrant")));
+    CHECK(dps("Module: Punisher") == Approx(dps("Module: Tyrant")));
+}
+
+TEST_CASE("Tendonslicer's damage taken does not reach Self-Destruct, its Physical Damage does (owner, 2027-01-01)") {
+    const GameData& data = gameData();
+    auto gain = [&](bool calling) {
+        auto dps = [&](bool tendon) {
+            nlohmann::json skill = {{"name", "Summon Machine Guard"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+            if (tendon) skill["supports"].push_back({{"name", "Tendonslicer"}, {"level", 20}});
+            nlohmann::json build = {{"name", "troops"}, {"skills", {{"main", "Summon Machine Guard"}, {"active", {skill}}}}};
+            if (calling)
+                build["items"] = {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {
+                    "Allows you to click the Trait Skill to gain Charge Calling for 6 s. Cooldown: 6 s"}}}};
+            return calculateMainSkillDps(loadBuild(data, build)).dps;
+        };
+        return dps(true) / dps(false);
+    };
+    CHECK(gain(true) > 1.1);
+    CHECK(gain(false) / gain(true) == Approx(1.1));
 }
 
 TEST_CASE("Troop and Magus skills are marked so the hero's skill slots leave them out (owner, 2026-12-04)") {
@@ -2232,6 +2323,7 @@ TEST_CASE("What the Modules count of you and of their Minions (coverage, 2026-12
     const double punisher = run("Module: Punisher", {}).dps;
     CHECK(run("Module: Punisher", {"+50% Minion Skill Area"}).dps == Approx(punisher * 1.2));
     CHECK(run("Module: Punisher", {"+50% Skill Area"}).dps == Approx(punisher));
+    CHECK(run("Module: Punisher", {"+50% additional Minion Skill Area"}).dps == Approx(punisher));   // owner's clip, 2027-01-01
     // Trog 2nd General: +1% for every 5 Strength.
     const auto trog = run("Module: Trog 2nd General", {}), strong = run("Module: Trog 2nd General", {"+100 Strength"});
     CHECK(strong.dps > trog.dps * 1.15);

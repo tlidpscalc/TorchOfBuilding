@@ -220,7 +220,20 @@ void loadTroops(BuildState& b, const GameData& data, const nlohmann::json& card)
                 own.stat = "Damage";
                 m.own.push_back(std::move(own));
             }
+        // Huge Ember Automaton explodes with Searing Crush's "+50% additional damage dealt" on it, the first troop too (clip of
+        // 2027-01-01: hits of 1.5 times those without it). ASSUMED: it has the buff from its summon on. Not High Court
+        // Covenant's (God of Swords: crits stay x1.65) nor Impaling Thrust's (Punisher), clips of the same day.
+        for (const MainSkill::MinionSkill& lost : s.minions.skills)
+            if (lost.name == "Searing Crush")
+                for (Mod buff : lost.buffs) {
+                    buff.castBuffSeconds = 0.0;
+                    m.own.push_back(std::move(buff));
+                }
         s.minions.skills = {std::move(m)};
+        // Tendonslicer's "+10% damage taken by the enemy from the supported skill" never reaches it, only its Physical Damage
+        // (owner, 2027-01-01: plain hits of 1.6M fall to 1.3-1.4M without the support; why is not known).
+        for (Mod& mod : b.mods.mutableMods())
+            if (mod.stat == "DamageTaken" && mod.skillScope == s.name) mod.value = 0.0;
     }
     s.minions.troops = troopCount(b, card, s.level);
     s.minions.troopsAutoSummon = cardText.find("automatically summons") != std::string::npos;

@@ -2909,6 +2909,56 @@ TEST_CASE("Area map: known radii at Skill Area, the others named, never guessed"
     REQUIRE(steep.size() == 1);
     CHECK(steep[0].name == "Steep Strike");
 
+    // Groundshaker, measured (owner's clips, 2027-01-01, 0% Skill Area): the slam 3.5 m; the fissure a Demolisher Charge spreads 7 m,
+    // with its +10% additional Skill Area, and Cripple's +30%.
+    auto slam = [](std::initializer_list<const char*> lines, const char* skill = "Groundshaker") {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = {{{"name", skill}, {"level", 20}}};
+        build["extra_lines"] = lines;
+        return calculateMainSkillDps(loadBuild(gameData(), build)).areas;
+    };
+    const auto fissure = slam({});
+    REQUIRE(fissure.size() == 2);
+    CHECK(fissure[0].name == "Fissure at its widest");
+    CHECK(fissure[0].radius == Approx(7.0 * std::sqrt(1.1)));
+    CHECK(fissure[1].name == "Fissure");
+    CHECK(fissure[1].radius == Approx(3.5));
+    const auto cripple = slam({"+44% Skill Area", "+30% additional Skill Area when the supported skill consumes Demolisher Charge"});
+    CHECK(cripple.at(0).radius == Approx(7.0 * 1.2 * std::sqrt(1.1 * 1.3)));
+    CHECK(cripple.at(1).radius == Approx(3.5 * 1.2));
+
+    // Whirlwind, measured the same way (owner's clips, 2027-01-01): Sweep Slash 3.5 m, Steep Strike 7.5 m.
+    const auto whirl = slam({"+44% Skill Area"}, "Whirlwind");
+    REQUIRE(whirl.size() == 2);
+    CHECK(whirl[0].name == "Steep Strike");
+    CHECK(whirl[0].radius == Approx(7.5 * 1.2));
+    CHECK(whirl[1].name == "Sweep Slash");
+    CHECK(whirl[1].radius == Approx(3.5 * 1.2));
+    CHECK(fissure[1].ahead == Approx(2.0));   // where it lands
+    CHECK(whirl[1].fan == 0.0);
+    // Thunder Slash (owner's clips, 2027-01-01): its Sweep Slash's fan reaches 5.5 m, 90 degrees wide; its Steep Strike a strip of 10.5 m.
+    // Skill Area lengthens both and widens neither.
+    const auto bolt = slam({"+44% Skill Area"}, "Thunder Slash");
+    REQUIRE(bolt.size() == 2);
+    CHECK(bolt[0].name == "Steep Strike");
+    CHECK(bolt[0].radius == Approx(10.5 * 1.2));
+    CHECK(bolt[0].width == Approx(5.5));
+    CHECK(bolt[1].name == "Sweep Slash");
+    CHECK(bolt[1].radius == Approx(5.5 * 1.2));
+    CHECK(bolt[1].fan == Approx(90.0));
+    // Moon Strike (owner's clips, same day): a 5 m fan 90 degrees wide, and a wave 16 m long and 6 m wide that Skill Area widens, not lengthens.
+    const auto moon = slam({"+44% Skill Area"}, "Moon Strike");
+    REQUIRE(moon.size() == 2);
+    CHECK(moon[0].name == "Steep Strike");
+    CHECK(moon[0].radius == Approx(16.0));
+    CHECK(moon[0].width == Approx(6.0 * 1.2));
+    CHECK(moon[1].radius == Approx(5.0 * 1.2));
+    CHECK(moon[1].fan == Approx(90.0));
+    const auto ice = slam({"+44% Skill Area"}, "Ring of Ice");   // 4 m, one circle
+    REQUIRE(ice.size() == 1);
+    CHECK(ice[0].radius == Approx(4.0 * 1.2));
+
     // Terras: 6 m each (XD's SS13 patch notes for three, the owner for the rest, 2026-12-30). Haunting Abomination's grows by +20% Skill Area a second, to +120%.
     auto terra = [](const char* skill, std::initializer_list<const char*> lines) {
         nlohmann::json build = attackBuild(false, false);
@@ -2968,6 +3018,37 @@ TEST_CASE("Area map: known radii at Skill Area, the others named, never guessed"
     CHECK(map.unknown == std::vector<std::string>{"Test Wave"});
     CHECK(map.noArea == std::vector<std::string>{"Test Spike", "Test Strike"});
     CHECK(areaMap({}).circles.empty());
+    // Thunder Spike has no area of its own (owner, 2027-01-01): its Shadows' reach is drawn, and it is never "radius not known".
+    // Nor Gale Slash, whose area need not be drawn (owner).
+    auto undrawn = [](const char* skill, std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = {{{"name", skill}, {"level", 20}}};
+        build["extra_lines"] = lines;
+        const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), build));
+        return areaMap({{skill, &r}});
+    };
+    const AreaMap shadows = undrawn("Thunder Spike", {"+1 Shadow Quantity"});
+    REQUIRE(shadows.circles.size() == 1);
+    CHECK(shadows.circles[0].circle.name == "Shadow Tracking Area");
+    CHECK(shadows.unknown.empty());
+    const AreaMap fan = undrawn("Thunder Slash", {});
+    CHECK(fan.circles.size() == 2);
+    CHECK(fan.unknown.empty());
+    CHECK(fan.unknownParts.empty());
+    CHECK(fan.enemyMetres == Approx(4.0));
+    for (const char* name : {"Gale Slash", "Spiral Strike", "Spectral Slash"}) {
+        INFO(name);
+        CHECK(undrawn(name, {}).circles.empty());
+        CHECK(undrawn(name, {}).unknown.empty());
+    }
+    for (const char* name : {"Frost Spike", "Wilt Spike", "Double Thrusts"}) {
+        INFO(name);
+        const AreaMap reach = undrawn(name, {"+1 Shadow Quantity"});
+        REQUIRE(reach.circles.size() == 1);
+        CHECK(reach.circles[0].circle.name == "Shadow Tracking Area");
+        CHECK(reach.unknown.empty());
+    }
 }
 
 TEST_CASE("Ice Lances: Rebound, Bounce, Permafrost and Ice Corrosion") {

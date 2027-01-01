@@ -17,12 +17,29 @@ namespace tob::calc {
 // Lightning Storm: Surging Thunder ...), those lines must be read here: they are inert in the parser.
 void CalcContext::skillAreas() {
     const bool minionArea = std::ranges::any_of(s.minions.skills, [](const auto& m) { return (m.tags & bit(SkillTag::Area)) != 0; });
-    r.areaSkill = (s.tags & bit(SkillTag::Area)) != 0 || minionArea;
+    r.areaSkill = ((s.tags & bit(SkillTag::Area)) != 0 && !s.noAreaOfItsOwn) || minionArea;
     const double scale = std::max(0.0, (1.0 + db.sum(ModType::Increased, {"SkillArea"}, ctx) / 100.0) * db.more({"SkillArea"}, ctx));
-    if (s.steepAreaRadius > 0.0) {   // Berserking Blade: a form that never comes is not drawn
+    r.enemyMetres = cfg.varOr("metres from the dummy", 4.0);
+    if (s.fanAngle > 0.0) {   // Thunder Slash, Moon Strike: a fan in front of you, and the Steep Strike's strip
+        // Skill Area lengthens Thunder Slash's, the fan no wider an angle and the strip no wider (owner and clip, 2027-01-01: the fan x1.47).
+        // The strip's length by the square root too: at +108% the edge was x1.39 to 1.43 as far, not x2.08 (clip, same day).
+        // Moon Strike's strip gets wider and no longer (owner, same day; its wave is drawn x1.47 as wide at +108%).
+        const double length = s.steepAreaWidens ? 1.0 : scale, across = s.steepAreaWidens ? scale : 1.0;
+        r.areas.push_back({.name = "Steep Strike", .base = s.steepAreaRadius, .radius = radiusForArea(s.steepAreaRadius, length), .width = radiusForArea(s.steepAreaWidth, across)});
+        r.areas.push_back({.name = "Sweep Slash", .base = s.areaRadius, .radius = radiusForArea(s.areaRadius, scale), .fan = s.fanAngle});
+    } else if (s.steepAreaRadius > 0.0) {   // Berserking Blade, Whirlwind: a form that never comes is not drawn
         const bool never = base("NoSteepStrikeChance") > 0.0 || base("NoSteepStrike") > 0.0;
         if (!never) r.areas.push_back({"Steep Strike", s.steepAreaRadius, radiusForArea(s.steepAreaRadius, scale)});
         if (never || base("SteepStrikeChance") < 100.0) r.areas.push_back({"Sweep Slash", s.areaRadius, radiusForArea(s.areaRadius, scale)});
+    } else if (s.fissureRadius > 0.0) {   // Groundshaker: a Demolisher Charge spreads the fissure, with its own Skill Area lines
+        Config charged = cfg;
+        charged.flags["consuming demolisher charge"] = true;
+        EvalContext c = ctx;
+        c.config = &charged;
+        const double spread = std::max(0.0, (1.0 + db.sum(ModType::Increased, {"SkillArea"}, c) / 100.0) * db.more({"SkillArea"}, c));
+        constexpr double kSlamAhead = 2.0;   // where it lands, measured in the same clips
+        r.areas.push_back({.name = "Fissure at its widest", .base = s.fissureRadius, .radius = radiusForArea(s.fissureRadius, spread), .ahead = kSlamAhead});
+        r.areas.push_back({.name = "Fissure", .base = s.areaRadius, .radius = radiusForArea(s.areaRadius, scale), .ahead = kSlamAhead});
     } else if (s.areaRadius > 0.0) r.areas.push_back({"", s.areaRadius, radiusForArea(s.areaRadius, scale)});
     if (s.terraRadius > 0.0) {
         // Haunting Abomination "expands gradually over its duration, gaining +20% additional Skill Area every 1 second, up to

@@ -54,8 +54,8 @@
         <translation type="unfinished">Радиус неизвестен: %1</translation>
     </message>
     <message>
-        <source>All circles share one centre so you can compare their sizes. In game, each has its own.</source>
-        <translation type="unfinished">Все круги нарисованы из одного центра, чтобы сравнивать размеры. В игре у каждого свой центр.</translation>
+        <source>The gold dot is you and the dummy stands at the Config tab&apos;s distance. All areas are drawn around you so you can compare them. In game, some land on the enemy.</source>
+        <translation type="unfinished">Золотая точка — это вы, а манекен стоит на расстоянии из вкладки «Конфигурация». Все области нарисованы вокруг вас, чтобы их сравнивать. В игре некоторые появляются на враге.</translation>
     </message>
     <message>
         <source>Dashed: how far around you the skill looks for enemies, not the area it hits.</source>
@@ -76,6 +76,26 @@
     <message>
         <source>Terra at its widest</source>
         <translation type="unfinished">Терра (наибольшая)</translation>
+    </message>
+    <message>
+        <source>Fissure</source>
+        <translation type="unfinished">Трещина</translation>
+    </message>
+    <message>
+        <source>Fissure at its widest</source>
+        <translation type="unfinished">Трещина (наибольшая)</translation>
+    </message>
+    <message>
+        <source>%1 reach, %2° wide</source>
+        <translation type="unfinished">Дальность %1, угол %2°</translation>
+    </message>
+    <message>
+        <source>%1 long, %2 wide</source>
+        <translation type="unfinished">Длина %1, ширина %2</translation>
+    </message>
+    <message>
+        <source>%1 radius</source>
+        <translation type="unfinished">Радиус %1</translation>
     </message>
     <message>
         <source>Fire Bomb</source>

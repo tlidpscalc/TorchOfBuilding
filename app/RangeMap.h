@@ -25,4 +25,8 @@ void panel(QPainter& p, const Scale& s, bool focus = false);
 void circles(QPainter& p, const Scale& s);   // the cross and the faint circles; clip to the square first
 void ruler(QPainter& p, const Scale& s);
 
+inline constexpr double kDummyMetres = 0.9;   // the dummy's base
+void dummy(QPainter& p, const QPointF& c, double pixelsPerMetre);
+void player(QPainter& p, const QPointF& at, double angle, const QColor& colour);   // angle: where it looks, in radians, down the screen
+
 } // namespace rangemap

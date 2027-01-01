@@ -174,9 +174,14 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     MainSkill& s = b.main;
     const auto& stats = obj(card, "stats");
     if (stats.contains("Cast Speed")) s.baseCastSpeed = std::stod(stats["Cast Speed"].get<std::string>());
-    if (stats.contains("Radius")) s.areaRadius = std::stod(stats["Radius"].get<std::string>());
+    s.noAreaOfItsOwn = stats.value("Radius", "") == "none";
+    if (stats.contains("Radius") && !s.noAreaOfItsOwn) s.areaRadius = std::stod(stats["Radius"].get<std::string>());
     if (stats.contains("Terra Radius")) s.terraRadius = std::stod(stats["Terra Radius"].get<std::string>());
     if (stats.contains("Fire Bomb Radius")) s.fireBombRadius = std::stod(stats["Fire Bomb Radius"].get<std::string>());
+    if (stats.contains("Fan Angle")) s.fanAngle = std::stod(stats["Fan Angle"].get<std::string>());
+    if (stats.contains("Steep Strike Width")) s.steepAreaWidth = std::stod(stats["Steep Strike Width"].get<std::string>());
+    s.steepAreaWidens = stats.value("Skill Area Widens", "") == "Steep Strike";
+    if (stats.contains("Fissure Radius")) s.fissureRadius = std::stod(stats["Fissure Radius"].get<std::string>());
     if (stats.contains("Steep Strike Radius")) s.steepAreaRadius = std::stod(stats["Steep Strike Radius"].get<std::string>());
     if (stats.contains("Main Stat")) {
         std::string ms = stats["Main Stat"].get<std::string>();

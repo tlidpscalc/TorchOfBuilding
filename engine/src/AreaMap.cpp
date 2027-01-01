@@ -13,6 +13,10 @@ AreaMap areaMap(const std::vector<std::pair<std::string, const SkillDpsResult*>>
     auto add = [&](const std::string& skill, const SkillDpsResult& r) {
         bool known = false;
         for (const AreaCircle& c : r.areas) {
+            if (c.radius <= 0.0) {
+                out.unknownParts.push_back({skill, c});
+                continue;
+            }
             const std::string& owner = c.ownSkill ? c.name : skill;
             known = known || (!c.ownSkill && c.kind == AreaCircle::Kind::Damage);
             // Each part's calculation has Burst's and Vendetta's; the Seething Spirit may cast a skill you use too.
@@ -25,6 +29,7 @@ AreaMap areaMap(const std::vector<std::pair<std::string, const SkillDpsResult*>>
     };
     for (const auto& [skill, r] : skills) {
         add(skill, *r);
+        out.enemyMetres = r->enemyMetres;
         if (r->seethingSpirit && !r->seethingSpiritSkill.empty()) add(r->seethingSpiritSkill, *r->seethingSpirit);
     }
     std::ranges::stable_sort(out.circles, std::ranges::greater{}, [](const AreaMap::Circle& c) { return c.circle.radius; });

@@ -158,8 +158,9 @@ public:
 struct SkillDpsResult : OwnDefences {
     std::vector<ComponentDps> components;
     std::vector<SheetStat> sheet;   // character-sheet totals for the main skill, in display order
-    std::vector<AreaCircle> areas;       // the circles with a known base radius
-    bool areaSkill = false;              // the skill (or a skill of its Minions) has the Area tag
+    std::vector<AreaCircle> areas;       // the circles with a known base radius; radius 0: a part whose radius is not known
+    double enemyMetres = 4.0;            // how far the enemy stands from you, for the Area tab
+    bool areaSkill = false;              // the skill (or a skill of its Minions) has the Area tag, and an area to draw
     std::vector<SheetStat> gearStats;    // a worn legendary's own figures, shown the same way (kSaintsGroup)
     std::vector<SheetStat> elixirRows;   // each Elixir's Skill Effect, for the sheet (Elixirs.cpp)
     std::vector<SheetStat> traitStats;   // the hero trait's own figures, for the results panel; the sheet ends with them too

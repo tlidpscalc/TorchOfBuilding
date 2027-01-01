@@ -54,8 +54,8 @@
         <translation type="unfinished">半径未知：%1</translation>
     </message>
     <message>
-        <source>All circles share one centre so you can compare their sizes. In game, each has its own.</source>
-        <translation type="unfinished">所有圆共用一个圆心，便于比较大小。游戏中各自有自己的中心。</translation>
+        <source>The gold dot is you and the dummy stands at the Config tab&apos;s distance. All areas are drawn around you so you can compare them. In game, some land on the enemy.</source>
+        <translation type="unfinished">金色圆点是你，假人位于配置页设定的距离处。所有范围都以你为中心绘制，便于比较。游戏中有些会落在敌人身上。</translation>
     </message>
     <message>
         <source>Dashed: how far around you the skill looks for enemies, not the area it hits.</source>
@@ -76,6 +76,26 @@
     <message>
         <source>Terra at its widest</source>
         <translation type="unfinished">地面（最大范围）</translation>
+    </message>
+    <message>
+        <source>Fissure</source>
+        <translation type="unfinished">地裂</translation>
+    </message>
+    <message>
+        <source>Fissure at its widest</source>
+        <translation type="unfinished">地裂（最大范围）</translation>
+    </message>
+    <message>
+        <source>%1 reach, %2° wide</source>
+        <translation type="unfinished">距离 %1，角度 %2°</translation>
+    </message>
+    <message>
+        <source>%1 long, %2 wide</source>
+        <translation type="unfinished">长 %1，宽 %2</translation>
+    </message>
+    <message>
+        <source>%1 radius</source>
+        <translation type="unfinished">半径 %1</translation>
     </message>
     <message>
         <source>Fire Bomb</source>

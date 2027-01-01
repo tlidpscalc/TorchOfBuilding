@@ -199,8 +199,13 @@ struct MainSkill {
     double massiveFangRadius = 0.0;   // and its "to enemies within 8m"
     // The card's own "Radius" stat (data/json/skill_stats_owner.json, e.g. "3 m"), in metres; tlidb gives none. 0: not known.
     double areaRadius = 0.0;
+    bool noAreaOfItsOwn = false;   // its "Radius": "none": nothing of its own to draw (Thunder Spike, Gale Slash ...; owner, 2027-01-01)
     double terraRadius = 0.0;   // its "Terra Radius"
     double fireBombRadius = 0.0;   // Flame Jet's "Fire Bomb Radius"
+    double fanAngle = 0.0;   // its "Fan Angle", degrees: the Sweep Slash's area is a fan in front of you, areaRadius its reach
+    bool steepAreaWidens = false;   // its "Skill Area Widens": Skill Area makes that strip wider, not longer (Moon Strike)
+    double steepAreaWidth = 0.0;   // its "Steep Strike Width": a strip in front of you, steepAreaRadius its length
+    double fissureRadius = 0.0;   // Groundshaker's "Fissure Radius", spread by a Demolisher Charge: areaRadius is then the slam's
     double steepAreaRadius = 0.0;   // its "Steep Strike Radius": areaRadius is then the Sweep Slash's
     // Shadow Swamp: its card's "On hit, Shadow Shot moves the existing Swamp Terra ... and causes another explosion",
     // and Shadow Shot's damage at the skill's level row (Splatter's Shadow Shots).

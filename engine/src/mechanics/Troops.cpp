@@ -705,12 +705,13 @@ double CalcContext::selfDestructRate(const MainSkill::MinionSkill& ms, bool repo
     // Grim Phantoms come by themselves every 1 s as their card says: casts and Fuel War with War bring no more (owner and
     // clips, 2027-01-01: every 31 frames of 30 a second, now and then 30, with the places empty for 24 of them). As many
     // come together as a cast brings: three with Charge Calling's +1 and Rally's +1 (clip _1758), one with Machine Lord.
-    // With Flicker, Cooldown Recovery Speed shortens the second. ASSUMED: the frame more stays, whatever the interval.
+    // With Flicker, Cooldown Recovery Speed shortens the second: every 27 frames at +11.5%, 26.9 (clip _1808). So they come
+    // on the first frame past the interval: 31 for a whole second.
     const bool byThemselves = s.minions.troopsAutoSummon;
     double ownInterval = 1.0;
     if (byThemselves) {
         if (flagSet("AutoSummonFromRecovery") && characterRecovery > 0.0) ownInterval /= characterRecovery;
-        ownInterval = (std::ceil(ownInterval * kFramesPerSecond - 1e-9) + 1.0) / kFramesPerSecond;
+        ownInterval = (std::floor(ownInterval * kFramesPerSecond + 1e-9) + 1.0) / kFramesPerSecond;
     }
     const double rate = (byThemselves ? std::min(atATime / ownInterval / troops, 1.0 / std::max(1e-3, seconds)) : settled) *
                         cfg.varOr("self-destruct started", 1.0);

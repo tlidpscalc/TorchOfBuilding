@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="64" viewBox="0 0 280 64" role="img" aria-label="Support on Ko-fi">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3440"/>
+      <stop offset="1" stop-color="#171d25"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="278" height="62" rx="12" fill="url(#g)" stroke="#e8c050" stroke-width="2"/>
+  <path d="M19 21h24v17a7 7 0 0 1-7 7H26a7 7 0 0 1-7-7zM43 25h3a6 6 0 0 1 0 12h-3M26 11v5M36 11v5" fill="none" stroke="#e8c050" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <text x="66" y="31" font-size="20" font-weight="600" fill="#ffffff">Support on Ko-fi</text>
+    <text x="66" y="50" font-size="13" fill="#b9c2cc">Tips are optional, the app is free</text>
+  </g>
+</svg>

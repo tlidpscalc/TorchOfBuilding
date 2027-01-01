@@ -1,5 +1,5 @@
 // The window's part of the feedback features (Feedback.h): menus, the first-start question, the crash report offer and
-// opted-in build uploads, and Help's link to the community Discord. Kept out of MainWindow.cpp so its constructor does not grow.
+// opted-in build uploads, and Help's links to the community Discord and the Ko-fi page. Kept out of MainWindow.cpp so its constructor does not grow.
 #include "MainWindow.h"
 
 #include "CrashLog.h"
@@ -23,6 +23,9 @@
 
 #ifndef TOB_DISCORD_URL
 #define TOB_DISCORD_URL ""
+#endif
+#ifndef TOB_SUPPORT_URL
+#define TOB_SUPPORT_URL ""
 #endif
 
 namespace {
@@ -49,6 +52,12 @@ void MainWindow::addFeedbackMenus(QMenu* help) {
         join->setObjectName("joinDiscord");
         join->setToolTip(tr("Questions, build talk, bug reports and new versions"));
         connect(join, &QAction::triggered, this, [discord] { QDesktopServices::openUrl(QUrl(discord)); });
+    }
+    if (const QString page = QString::fromUtf8(TOB_SUPPORT_URL); !page.isEmpty()) {
+        QAction* support = help->addAction(tr("Support TorchOfBuilding..."));
+        support->setObjectName("supportApp");
+        support->setToolTip(tr("Leave a tip on Ko-fi. Every feature stays free."));
+        connect(support, &QAction::triggered, this, [page] { QDesktopServices::openUrl(QUrl(page)); });
     }
     if (!feedback::enabled()) return;
     help->addSeparator();

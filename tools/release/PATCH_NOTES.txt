@@ -1,6 +1,11 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.15.2-alpha
+------------
+Help menu
+- Help -> Support TorchOfBuilding opens the Ko-fi page, if you would like to leave a tip. Every feature stays free.
+
 0.15.1-alpha
 ------------
 Skills tab

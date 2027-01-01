@@ -66,6 +66,22 @@
         <translation type="unfinished">Рассекающий удар</translation>
     </message>
     <message>
+        <source>%1 hit the dummy</source>
+        <translation type="unfinished">Попадают в манекен: %1</translation>
+    </message>
+    <message>
+        <source>%1 miss</source>
+        <translation type="unfinished">Мимо: %1</translation>
+    </message>
+    <message>
+        <source>Pummel</source>
+        <translation type="unfinished">Сотрясение</translation>
+    </message>
+    <message>
+        <source>Ember explosion</source>
+        <translation type="unfinished">Взрыв углей</translation>
+    </message>
+    <message>
         <source>Steep Strike</source>
         <translation type="unfinished">Прорубающий удар</translation>
     </message>

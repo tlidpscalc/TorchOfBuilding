@@ -658,17 +658,22 @@ void CalcContext::convergeExplosions() {
 // pummel keeps them off the enemy it hits). A charged use's Embers deal nothing themselves; each fired Ember explodes,
 // and the explosions shotgun with the pummel: after the pummel every explosion is a later hit (the falloff), with no
 // pummel the first explodes in full. Config "out of hammer of ash pummel range"; "hammer of ash embers hitting the
-// dummy" sets how many explosions land (all fired by default, Quantity bonuses counted).
+// dummy" sets how many explosions land (all fired by default, Quantity bonuses counted). How far the dummy stands decides both too
+// (owner's clips, 2027-01-01; ashAreas in Areas.cpp): past the pummel's reach it misses, and close up only the first Ember lands.
 TOB_NOINLINE void CalcContext::hammerOfAshHits(double fired, bool shotgun, double falloffPct) {
-    const bool inRange = !cfg.flag("out of hammer of ash pummel range");
+    const AshAreas area = ashAreas();
+    const bool inRange = area.pummelReaches && !cfg.flag("out of hammer of ash pummel range");
     // Blast Quake (owner's clip, 2026-12-23_2000): the Embers fly through and explode 3 times along their way (1 + 2 more), and 2
     // of the sets reach the dummy, from afar and next to it. More Skill Area may bring the third in (open): Config "blast quake
     // explosion sets hitting".
     const double sets = 1.0 + std::max(0.0, base("BlastQuakeExplosions"));
     const double setsHitting = sets > 1.0 ? std::clamp(std::floor(cfg.varOr("blast quake explosion sets hitting", 2.0)), 0.0, sets) : 1.0;
-    const double landing = std::clamp(cfg.varOr("hammer of ash embers hitting the dummy", fired), 0.0, fired) * setsHitting;
+    // Blast Quake's Embers go off along their way, next to the dummy too, so its sets stand as counted.
+    const double reaching = area.sideEmbersReach || sets > 1.0 ? fired : std::min(1.0, fired);
+    const double landing = std::clamp(cfg.varOr("hammer of ash embers hitting the dummy", reaching), 0.0, fired) * setsHitting;
     const double later = shotgun ? (1.0 - falloffPct / 100.0) * db.more({"ShotgunSubsequent"}, ctx) : 1.0;
     pummelHits = inRange ? 1.0 : 0.0;
+    explosionsFired = fired * sets;
     explosionsLanding = landing;
     partProjectileHits = inRange ? 0.0 : std::min(1.0, fired);
     explosionHits = inRange ? landing * later : landing < 1.0 ? landing : 1.0 + (landing - 1.0) * later;

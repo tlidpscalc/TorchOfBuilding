@@ -518,6 +518,7 @@ struct CalcContext {
     double pummelHits = 1.0, explosionHits = 1.0;   // Hammer of Ash
     double steepFlameHits = 1.0;   // Flame Slash: a Steep Strike's fire torrents on the dummy, later ones at the falloff
     void fireTorrents();
+    double explosionsFired = 0.0;                   // Hammer of Ash: on the dummy or not
     double explosionsLanding = 0.0;                 // Hammer of Ash: whole explosions on the dummy a charged use
     double chargedUseEvery = 0.0;                   // seconds between the uses that consume one (0: none)
     double chargedUseShare = 0.0;                   // the share of uses that consume a Demolisher Charge (Attacks.cpp)
@@ -563,6 +564,20 @@ struct CalcContext {
 
     // --- Areas.cpp ------------------------------------------------------------------------------------------
     void skillAreas();
+    struct Flames {
+        double count = 0.0, steps = 0.0, onDummy = 0.0;   // steps: full 115% Area bonuses; onDummy: Config's count where it has one
+        double width = 0.0;                  // metres across one
+        std::vector<double> angles;          // degrees off the dummy, the nearest first
+    };
+    Flames steepStrikeFlames() const;
+    AreaCircle flamesArea() const;
+    struct AshAreas {
+        double pummel = 0.0, explosion = 0.0;   // metres, with Skill Area
+        bool pummelReaches = true, sideEmbersReach = true;   // the dummy, where it stands
+        double behind = 0.0, side = 0.0;   // where the side Embers go off: metres behind the dummy and beside it
+    };
+    AshAreas ashAreas() const;
+    AreaCircle emberArea(const AshAreas& a);
 
     // --- Troops.cpp -----------------------------------------------------------------------------------------
     bool magus{};

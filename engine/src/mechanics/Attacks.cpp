@@ -1251,17 +1251,13 @@ void CalcContext::attackResults() {
     fillSheet();
 }
 
-// Flame Slash's fire torrents (owner, 2026-12-07): a Steep Strike's flames, +N for every X% Area bonus; all of them hit
-// the dummy by default ("the damage from multiple fire torrents can be stacked"), the first in full and the rest at the
-// card's Shotgun Effect falloff. Config "fire torrents hitting the dummy" lowers the count.
-// ASSUMED: the Area bonus is the skill's increased Skill Area, counted in whole steps (a torrent is a whole thing).
+// Flame Slash's fire torrents: a Steep Strike's flames, +N for every X% Area bonus; those that reach the dummy at the Config's distance
+// (steepStrikeFlames, Areas.cpp) stack, the first in full and the rest at the card's Shotgun Effect falloff (owner's clip, 2027-01-01:
+// x3 for 5 flames, x2 for 3). Config "fire torrents hitting the dummy" sets the count.
 void CalcContext::fireTorrents() {
-    double torrents = s.steepFlames;
-    const double area = db.sum(ModType::Increased, {"SkillArea"}, ctx);
-    for (const Mod& m : db.mods())
-        if (m.stat == "FireTorrentsPerArea" && db.applies(m, ctx) && !m.group.empty())
-            torrents += m.value * std::floor(std::max(0.0, area) / std::stod(m.group) + 1e-9);
-    const double hitting = std::clamp(cfg.varOr("fire torrents hitting the dummy", torrents), std::min(1.0, torrents), torrents);
+    const Flames flames = steepStrikeFlames();
+    const double torrents = flames.count, area = db.sum(ModType::Increased, {"SkillArea"}, ctx);
+    const double hitting = flames.onDummy;
     const double later = (1.0 - s.projectiles.shotgunFalloffPct / 100.0) * db.more({"ShotgunSubsequent"}, ctx);
     steepFlameHits = hitting > 0.0 ? 1.0 + (hitting - 1.0) * later : 0.0;
     r.breakdown.add("DPS", std::format("Fire torrents: {:g} a Steep Strike (+{:.0f}% Skill Area), {:g} on the dummy, later ones at "

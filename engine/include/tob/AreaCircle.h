@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 namespace tob {
 
@@ -15,6 +16,16 @@ struct AreaCircle {
     double fan = 0.0;      // degrees in front of you it covers; 0: the whole circle
     double width = 0.0;    // metres: a strip in front of you this wide, radius its length; 0: no strip
     double ahead = 0.0;    // metres in front of you its middle is
+    // A part that lands several times at once (Flame Slash's flames, Hammer of Ash's explosions): each one where it lands, and whether it
+    // hits the dummy where that stands. Empty: not worked out. thrown, hitting: the DPS' own counts (0: not worked out).
+    struct Copy {
+        double angle = 0.0;                // a strip from you, width wide: degrees off the dummy
+        double ahead = 0.0, side = 0.0;    // a circle's middle, metres from you
+        double width = 0.0;                // the strip's; 0: a circle of the radius above
+        bool hits = false;
+    };
+    std::vector<Copy> copies;
+    double thrown = 0.0, hitting = 0.0;
 };
 
 } // namespace tob

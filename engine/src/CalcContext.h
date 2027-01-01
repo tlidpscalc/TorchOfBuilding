@@ -310,7 +310,7 @@ struct CalcContext {
     double desecrationMax = 3.0;
     void desecration();   // Blessings.cpp
     void addDepravity();   // IllOmen.cpp
-    const Mod* fixedMax{};
+    std::optional<double> fixedMax;   // "Max stacks of each Blessing: N": its value, since db.add moves the mods
     double maxFocus{};
     double maxAgility{};
     double maxTenacity{};

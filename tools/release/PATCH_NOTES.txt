@@ -1,6 +1,11 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.14.8-alpha
+------------
+Crashes
+- "Max stacks of each Blessing" (Divine Grace): the app could crash while it worked such a build out, most likely during "Find upgrades".
+
 0.14.7-alpha
 ------------
 Followers

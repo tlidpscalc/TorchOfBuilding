@@ -354,12 +354,12 @@ TOB_NOINLINE void CalcContext::fillSheet() {
         bonusRow(engineOnly, "Frostbite Effect", ModType::Increased, {"FrostbiteEffect"}, typed);
     sheetEngineOnly(w, engineOnly);
     if (tenacity > 0) {
-        SheetStat& row = add(engineOnly, "Max Tenacity Blessing", num(fixedMax ? fixedMax->value : maxTenacity + base("AdditionalTenacityBlessing"), 0));
+        SheetStat& row = add(engineOnly, "Max Tenacity Blessing", num(fixedMax ? *fixedMax : maxTenacity + base("AdditionalTenacityBlessing"), 0));
         row.sources.push_back({"Base", num(kBaseMaxBlessings, 0)});
         sources(row, ModType::Base, {"MaxTenacityBlessing", "AdditionalTenacityBlessing"}, ctx, false);
     }
     if (focus > 0) {
-        SheetStat& row = add(engineOnly, "Max Focus Blessing", num(fixedMax ? fixedMax->value : maxFocus + base("AdditionalFocusBlessing"), 0));
+        SheetStat& row = add(engineOnly, "Max Focus Blessing", num(fixedMax ? *fixedMax : maxFocus + base("AdditionalFocusBlessing"), 0));
         row.sources.push_back({"Base", num(kBaseMaxBlessings, 0)});
         sources(row, ModType::Base, {"MaxFocusBlessing", "AdditionalFocusBlessing"}, ctx, false);
         if (flagSet("TenacityMaxBonusToFocus") && tenacityBonus != 0)
@@ -369,7 +369,7 @@ TOB_NOINLINE void CalcContext::fillSheet() {
                                    num(std::max(agilityBonus, tenacityBonus), 0)});
     }
     if (agility > 0) {
-        SheetStat& row = add(engineOnly, "Max Agility Blessing", num(fixedMax ? fixedMax->value : maxAgility + base("AdditionalAgilityBlessing"), 0));
+        SheetStat& row = add(engineOnly, "Max Agility Blessing", num(fixedMax ? *fixedMax : maxAgility + base("AdditionalAgilityBlessing"), 0));
         row.sources.push_back({"Base", num(kBaseMaxBlessings, 0)});
         sources(row, ModType::Base, {"MaxAgilityBlessing", "AdditionalAgilityBlessing"}, ctx, false);
     }

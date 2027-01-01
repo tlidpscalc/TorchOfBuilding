@@ -189,6 +189,10 @@ add_library(tob_app_main OBJECT
     DefenceGlance.cpp
     DummyPage.h
     DummyPage.cpp
+    HoverChip.h
+    HoverChip.cpp
+    VersionChanges.h
+    VersionChanges.cpp
     SummaryPage.h
     SummaryPage.cpp
     SettingsDialog.h
@@ -202,6 +206,11 @@ add_library(tob_app_main OBJECT
     MainWindowBuilds.cpp
     BuildBrowser.h
     BuildBrowser.cpp
+    VersionsDialog.h
+    VersionsDialog.cpp
+    MainWindowVersions.cpp
+    ReadOnlyGuard.h
+    ReadOnlyGuard.cpp
     MainWindowFeedback.cpp
     MainWindowGameItems.cpp
     BuildLinks.h
@@ -237,6 +246,7 @@ add_library(tob_app_main OBJECT
     window_check_themes.cpp
     window_check_undo.cpp
     window_check_upgrades.cpp
+    window_check_versions.cpp
     window_check_wording.cpp
     window_check_keywords.cpp
 )
@@ -299,7 +309,7 @@ if(Qt6LinguistTools_FOUND)
     add_custom_target(tob_lupdate COMMAND Qt6::lupdate -no-obsolete -locations none -disable-heuristic sametext -disable-heuristic similartext
         Keywords.cpp SettingsDialog.cpp TranslationReport.cpp GearView.cpp Editors.cpp NewItemWizard.cpp CraftDialog.cpp CraftBoard.cpp
         CraftUndo.cpp DpsAsk.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp
-        MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp MainWindowBuilds.cpp BuildBrowser.cpp BuildFiles.cpp
+        MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp MainWindowBuilds.cpp MainWindowVersions.cpp VersionsDialog.cpp VersionChanges.cpp BuildBrowser.cpp BuildFiles.cpp
         DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp
         HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp PrismBoard.cpp PrismCard.cpp SlateEditor.cpp SlateModDps.cpp PactEditor.cpp PactGives.cpp FollowerEditor.cpp ConfigCatalog.cpp ConfigPage.cpp ConfigWords.cpp PositionBox.cpp RangeMap.cpp AreaPage.cpp
         NotesPage.cpp SummaryPage.cpp EngineWordsSheet.cpp EngineWordsCalcs.cpp EngineWordsUpgrades.cpp EngineWordsDummy.cpp

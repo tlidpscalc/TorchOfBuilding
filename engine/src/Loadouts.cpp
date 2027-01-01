@@ -254,6 +254,89 @@ void tidy(json& build) {
 
 std::string counted(int n, const char* one, const char* many) { return std::to_string(n) + " " + (n == 1 ? one : many); }
 
+// An inventory entry by what it is: without its number and, for a slate, where it lies and what the board wrote on it.
+json bare(json entry) {
+    for (const char* key : {"id", "uid", "unsettled", "pending"}) entry.erase(key);
+    return entry;
+}
+json bareSlate(json slate) {
+    if (copiedFromBoard(slate)) slate.erase("lines");
+    for (const char* key : kPlacement) slate.erase(key);
+    return bare(std::move(slate));
+}
+
+// The number in `list` of `entry` of another build: of the same thing there, one of the same number first; else of a copy
+// put in under `next`. Each is taken once: two rings that are alike are two rings.
+template <class Bare>
+long long adopt(json& list, const json& entry, const char* number, long long next, std::set<long long>& taken, const Bare& plain) {
+    const json what = plain(entry);
+    const long long own = entry.value(number, 0LL);
+    long long found = 0;
+    for (const auto& have : list) {
+        const long long id = have.is_object() ? have.value(number, 0LL) : 0;
+        if (id && !taken.contains(id) && (!found || id == own) && plain(have) == what) found = id;
+    }
+    if (!found) {
+        json copy = plain(entry);
+        if (entry.contains("lines")) copy["lines"] = entry["lines"];
+        for (const char* key : {"rotation", "flip"})
+            if (entry.contains(key)) copy[key] = entry[key];
+        copy[number] = found = next;
+        list.push_back(std::move(copy));
+    }
+    taken.insert(found);
+    return found;
+}
+
+// Worn gear or memories ({slot: id}) of `other`, by the numbers they have in `build`.
+void adoptWorn(json& build, const json& other, json& worn, const char* inventory) {
+    if (!worn.is_object() || !other.contains(inventory)) return;
+    if (!build[inventory].is_array()) build[inventory] = json::array();
+    std::set<long long> taken;
+    for (auto& [slot, id] : worn.items())
+        for (const auto& item : arrayOr(other, inventory))
+            if (id.is_number_integer() && item.value("id", 0LL) == id.get<long long>()) {
+                id = adopt(build[inventory], item, "id", nextItemId(build, inventory), taken, bare);
+                break;
+            }
+}
+
+long long nextPrismUid(const json& build) {
+    long long last = 0;
+    const auto pages = [&last](const json& talents) {
+        if (!talents.is_array()) return;
+        for (const auto& page : talents)
+            for (const auto& [key, inv] : kInstalled)
+                if (page.is_object() && page.contains(key) && page[key].is_object()) last = std::max(last, page[key].value("uid", 0LL));
+    };
+    for (const auto& [key, inv] : kInstalled)
+        for (const auto& p : arrayOr(build, inv))
+            if (p.is_object()) last = std::max(last, p.value("uid", 0LL));
+    pages(arrayOr(build, "talents"));
+    for (const auto& l : storedLoadouts(build)) pages(partOf(l, "talents"));
+    return last + 1;
+}
+
+// The prisms on `pages`, by the uids they have in `build`: in its inventories or on the pages open now, which go back there
+// on the switch.
+void adoptInstalled(json& build, json& pages) {
+    if (!pages.is_array()) return;
+    for (const auto& [key, inv] : kInstalled) {
+        std::set<long long> taken;
+        json held = arrayOr(build, inv);
+        for (const auto& page : arrayOr(build, "talents"))
+            if (page.is_object() && page.contains(key) && page[key].is_object()) held.push_back(page[key]);
+        for (auto& page : pages) {
+            if (!page.is_object() || !page.contains(key) || !page[key].is_object()) continue;
+            const std::size_t before = held.size();
+            page[key]["uid"] = adopt(held, page[key], "uid", nextPrismUid(build), taken, bare);
+            if (held.size() == before) continue;
+            if (!build[inv].is_array()) build[inv] = json::array();
+            build[inv].push_back(held.back());
+        }
+    }
+}
+
 } // namespace
 
 std::vector<std::string> loadoutNames(const json& build) {
@@ -296,6 +379,27 @@ json addLoadout(const json& build, const std::string& name, bool copyActive) {
     ensureUids(b);
     json& list = listOf(b);
     list.push_back({{"name", uniqueName(list, name)}, {"parts", copyActive ? partsOf(b) : freshParts(b)}});
+    return switchLoadout(b, static_cast<int>(list.size()) - 1);
+}
+
+json addLoadoutFrom(const json& build, const json& other, const std::string& name) {
+    json b = build, from = other;
+    ensureUids(b);
+    ensureUids(from);
+    json parts = partsOf(from);
+    if (parts.contains("equipped")) adoptWorn(b, from, parts["equipped"], "inventory");
+    if (parts.contains("memory_equipped")) adoptWorn(b, from, parts["memory_equipped"], "memory_inventory");
+    if (parts.contains("talents")) adoptInstalled(b, parts["talents"]);
+    std::set<long long> taken;
+    for (auto& at : parts["slate_board"])
+        for (const auto& slate : arrayOr(from, "slates"))
+            if (slate.value("uid", 0LL) == at.value("uid", -1LL)) {
+                if (!b["slates"].is_array()) b["slates"] = json::array();
+                at["uid"] = adopt(b["slates"], slate, "uid", nextItemId(b, "slates"), taken, bareSlate);
+                break;
+            }
+    json& list = listOf(b);
+    list.push_back({{"name", uniqueName(list, name)}, {"parts", std::move(parts)}});
     return switchLoadout(b, static_cast<int>(list.size()) - 1);
 }
 

@@ -456,6 +456,10 @@
         <translation type="unfinished">Ссылка удалена: она больше нигде не откроется.</translation>
     </message>
     <message>
+        <source>With its snapshots (%1)</source>
+        <translation type="unfinished">Со снимками (%1)</translation>
+    </message>
+    <message>
         <source>Publish it publicly in TLI Companion&apos;s build section</source>
         <translation type="unfinished">Опубликовать для всех в разделе сборок TLI Companion</translation>
     </message>
@@ -9656,6 +9660,18 @@ Ingredients</source>
         <source>Click to pick a support or an Activation Medium.</source>
         <translation type="unfinished">Щёлкните, чтобы выбрать навык поддержки или эфир.</translation>
     </message>
+    <message>
+        <source>Base stat</source>
+        <translation type="unfinished">Основной параметр</translation>
+    </message>
+    <message>
+        <source>Fixed affixes</source>
+        <translation type="unfinished">Постоянные аффиксы</translation>
+    </message>
+    <message>
+        <source>Random affixes</source>
+        <translation type="unfinished">Случайные аффиксы</translation>
+    </message>
 </context>
 <context>
     <name>HexButton</name>
@@ -9863,6 +9879,42 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     <message>
         <source>Default</source>
         <translation type="unfinished">Основной</translation>
+    </message>
+    <message>
+        <source>Build Loadouts / Snapshots</source>
+        <translation type="unfinished">Варианты сборки / Снимки</translation>
+    </message>
+    <message>
+        <source>Snapshots of this build are listed first. Picking one shows it, read-only, while your build waits; pick a loadout to go back.</source>
+        <translation type="unfinished">Сначала идут снимки этой сборки. Выбранный снимок открывается только для просмотра, а ваша сборка ждёт; чтобы вернуться, выберите вариант сборки.</translation>
+    </message>
+    <message>
+        <source>Copy to new build loadout</source>
+        <translation type="unfinished">Копировать в новый вариант</translation>
+    </message>
+    <message>
+        <source>Adds this snapshot to your build as a loadout of its own, to change as you like (one Undo step)</source>
+        <translation type="unfinished">Добавить этот снимок в вашу сборку отдельным вариантом, который можно менять (один шаг отмены)</translation>
+    </message>
+    <message>
+        <source>Create new build file with this snapshot</source>
+        <translation type="unfinished">Создать файл сборки из этого снимка</translation>
+    </message>
+    <message>
+        <source>Saves this snapshot as a build file of its own; your build stays as it is</source>
+        <translation type="unfinished">Сохранить этот снимок отдельным файлом сборки; ваша сборка не изменится</translation>
+    </message>
+    <message>
+        <source>Snapshots (read-only)</source>
+        <translation type="unfinished">Снимки (только просмотр)</translation>
+    </message>
+    <message>
+        <source>Compare build snapshots</source>
+        <translation type="unfinished">Сравнить снимки сборки</translation>
+    </message>
+    <message>
+        <source>Opens the list of snapshots on what this one changed</source>
+        <translation type="unfinished">Открыть список снимков на изменениях этого снимка</translation>
     </message>
 </context>
 <context>
@@ -11359,6 +11411,116 @@ Recover them?</source>
     <message>
         <source>Area</source>
         <translation type="unfinished">Область</translation>
+    </message>
+    <message>
+        <source>Continue from it</source>
+        <translation type="unfinished">Продолжить с него</translation>
+    </message>
+    <message>
+        <source>Back to the current build</source>
+        <translation type="unfinished">Вернуться к текущей сборке</translation>
+    </message>
+    <message>
+        <source>Your build as you left it</source>
+        <translation type="unfinished">Ваша сборка в том виде, в каком вы её оставили</translation>
+    </message>
+    <message>
+        <source>The build is as &quot;%1&quot; was; Undo brings yours back</source>
+        <translation type="unfinished">Сборка теперь такая, какой была «%1»; отмена вернёт вашу</translation>
+    </message>
+    <message>
+        <source>Build Snapshot</source>
+        <translation type="unfinished">Снимок сборки</translation>
+    </message>
+    <message>
+        <source>Keep the build as it is now under a name; your file and share codes carry every snapshot</source>
+        <translation type="unfinished">Сохранить сборку в нынешнем виде под своим названием; файл и коды сборки содержат все снимки</translation>
+    </message>
+    <message>
+        <source>Every snapshot, what each one changed, and a look at any of them</source>
+        <translation type="unfinished">Все снимки, что изменилось в каждом, и просмотр любого из них</translation>
+    </message>
+    <message>
+        <source>Snapshot</source>
+        <translation type="unfinished">Снимок</translation>
+    </message>
+    <message>
+        <source>Make this snapshot the current build, to play on from there (one Undo step)</source>
+        <translation type="unfinished">Сделать этот снимок текущей сборкой и продолжить с него (один шаг отмены)</translation>
+    </message>
+    <message>
+        <source>The whole build is kept as it is now, with its loadouts, inventories and notes. Share codes carry every snapshot.</source>
+        <translation type="unfinished">Сборка сохраняется целиком в нынешнем виде, с вариантами, инвентарями и заметками. Коды сборки содержат все снимки.</translation>
+    </message>
+    <message>
+        <source>Snapshot %1</source>
+        <translation type="unfinished">Снимок %1</translation>
+    </message>
+    <message>
+        <source>Copied to the new loadout &quot;%1&quot;; what your inventories did not have was added to them</source>
+        <translation type="unfinished">Скопировано в новый вариант «%1»; недостающее добавлено в ваши инвентари</translation>
+    </message>
+    <message>
+        <source>That is the file of the build this snapshot belongs to. Pick another name.</source>
+        <translation type="unfinished">Это файл сборки, к которой относится этот снимок. Выберите другое имя.</translation>
+    </message>
+    <message>
+        <source>Could not write %1:
+%2</source>
+        <translation type="unfinished">Не удалось записать %1:
+%2</translation>
+    </message>
+    <message>
+        <source>Saved as %1. File &gt; Recent opens it.</source>
+        <translation type="unfinished">Сохранено как %1. Открыть: Файл &gt; Недавние.</translation>
+    </message>
+    <message>
+        <source>Snapshot &quot;%1&quot;</source>
+        <translation type="unfinished">Снимок «%1»</translation>
+    </message>
+    <message>
+        <source>The code would be too long with every snapshot: copied the build alone (%1 characters). Delete a snapshot to share the rest.</source>
+        <translation type="unfinished">Со всеми снимками код был бы слишком длинным: скопирована только сама сборка (символов: %1). Удалите один из снимков, чтобы поделиться остальными.</translation>
+    </message>
+    <message>
+        <source>Share code copied with %1 snapshots (%2 characters)</source>
+        <translation type="unfinished">Код сборки скопирован, снимков: %1 (символов: %2)</translation>
+    </message>
+    <message>
+        <source>Copy share code without snapshots</source>
+        <translation type="unfinished">Скопировать код сборки без снимков</translation>
+    </message>
+    <message>
+        <source>The build as it is now, without its snapshots</source>
+        <translation type="unfinished">Сборка в нынешнем виде, без снимков</translation>
+    </message>
+    <message>
+        <source>Create build snapshot...</source>
+        <translation type="unfinished">Создать снимок сборки...</translation>
+    </message>
+    <message>
+        <source>Compare build snapshots...</source>
+        <translation type="unfinished">Сравнить снимки сборки...</translation>
+    </message>
+    <message>
+        <source>Nothing has changed since &quot;%1&quot; was created.</source>
+        <translation type="unfinished">После снимка «%1» ничего не изменилось.</translation>
+    </message>
+    <message>
+        <source>Create build snapshot</source>
+        <translation type="unfinished">Создать снимок сборки</translation>
+    </message>
+    <message>
+        <source>Snapshot &quot;%1&quot; created. Save keeps it in the build&apos;s file; Copy share code sends it with the others.</source>
+        <translation type="unfinished">Снимок «%1» создан. Сохранение запишет его в файл сборки, а код сборки передаст его вместе с остальными.</translation>
+    </message>
+    <message>
+        <source>Viewing build snapshot - Read Only</source>
+        <translation type="unfinished">Просмотр снимка сборки - только чтение</translation>
+    </message>
+    <message>
+        <source>This snapshot cannot be changed. Press &quot;Continue from it&quot; to build on it.</source>
+        <translation type="unfinished">Этот снимок нельзя изменить. Чтобы изменять его, нажмите «Продолжить с него».</translation>
     </message>
 </context>
 <context>
@@ -16182,6 +16344,307 @@ The set without it: %2</source>
     <message>
         <source>Base Trait slot</source>
         <translation type="unfinished">Слот базовой черты</translation>
+    </message>
+</context>
+<context>
+    <name>VersionChanges</name>
+    <message>
+        <source>Lv. %1</source>
+        <translation type="unfinished">Ур. %1</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation type="unfinished">Вкл</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished">Выкл</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation type="unfinished">По умолчанию</translation>
+    </message>
+    <message>
+        <source>Before</source>
+        <translation type="unfinished">Было</translation>
+    </message>
+    <message>
+        <source>After</source>
+        <translation type="unfinished">Стало</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation type="unfinished">Снаряжение</translation>
+    </message>
+    <message>
+        <source>Hero</source>
+        <translation type="unfinished">Герой</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation type="unfinished">Уровень %1</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation type="unfinished">Пусто</translation>
+    </message>
+    <message>
+        <source>Tempered</source>
+        <translation type="unfinished">Тренировка</translation>
+    </message>
+    <message>
+        <source>Follower</source>
+        <translation type="unfinished">Последователь</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation type="unfinished">Навыки</translation>
+    </message>
+    <message>
+        <source>No follower</source>
+        <translation type="unfinished">Нет последователя</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation type="unfinished">Нет</translation>
+    </message>
+    <message>
+        <source>Main skill: %1</source>
+        <translation type="unfinished">Основной навык: %1</translation>
+    </message>
+    <message>
+        <source>other settings</source>
+        <translation type="unfinished">другие настройки</translation>
+    </message>
+    <message>
+        <source>Slates</source>
+        <translation type="unfinished">Скрижали</translation>
+    </message>
+    <message>
+        <source>No page</source>
+        <translation type="unfinished">Нет страницы</translation>
+    </message>
+    <message>
+        <source>points: %1</source>
+        <translation type="unfinished">очков: %1</translation>
+    </message>
+    <message>
+        <source>Talents</source>
+        <translation type="unfinished">Таланты</translation>
+    </message>
+    <message>
+        <source>Green: more points, red: fewer points</source>
+        <translation type="unfinished">Зелёный: больше очков, красный: меньше очков</translation>
+    </message>
+    <message>
+        <source>Page %1</source>
+        <translation type="unfinished">Страница %1</translation>
+    </message>
+    <message>
+        <source>Pactspirits</source>
+        <translation type="unfinished">Духи контракта</translation>
+    </message>
+    <message>
+        <source>Config</source>
+        <translation type="unfinished">Конфигурация</translation>
+    </message>
+    <message>
+        <source>Custom modifiers</source>
+        <translation type="unfinished">Свои аффиксы</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <translation type="unfinished">Сборка</translation>
+    </message>
+    <message>
+        <source>The notes changed</source>
+        <translation type="unfinished">Заметки изменены</translation>
+    </message>
+    <message>
+        <source>Loadouts</source>
+        <translation type="unfinished">Варианты сборки</translation>
+    </message>
+    <message>
+        <source>Nothing: they are the same.</source>
+        <translation type="unfinished">Ничего: они одинаковы.</translation>
+    </message>
+    <message>
+        <source>Removed</source>
+        <translation type="unfinished">Убрано</translation>
+    </message>
+    <message>
+        <source>Added</source>
+        <translation type="unfinished">Добавлено</translation>
+    </message>
+    <message>
+        <source>%1: removed</source>
+        <translation type="unfinished">%1: убрано</translation>
+    </message>
+    <message>
+        <source>%1: added</source>
+        <translation type="unfinished">%1: добавлено</translation>
+    </message>
+    <message>
+        <source>Moved</source>
+        <translation type="unfinished">Перемещено</translation>
+    </message>
+    <message>
+        <source>Removed: %1</source>
+        <translation type="unfinished">Убрано: %1</translation>
+    </message>
+    <message>
+        <source>Added: %1</source>
+        <translation type="unfinished">Добавлено: %1</translation>
+    </message>
+    <message>
+        <source>Changed: %1</source>
+        <translation type="unfinished">Изменено: %1</translation>
+    </message>
+    <message>
+        <source>Moved: %1</source>
+        <translation type="unfinished">Перемещено: %1</translation>
+    </message>
+    <message>
+        <source>No Fate</source>
+        <translation type="unfinished">Нет кармы</translation>
+    </message>
+    <message>
+        <source>other rolls</source>
+        <translation type="unfinished">другие значения</translation>
+    </message>
+</context>
+<context>
+    <name>VersionDialog</name>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">Название</translation>
+    </message>
+    <message>
+        <source>Optional: what changed, what to farm next...</source>
+        <translation type="unfinished">Необязательно: что изменилось, что добывать дальше...</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation type="unfinished">Заметки</translation>
+    </message>
+</context>
+<context>
+    <name>VersionHistory</name>
+    <message>
+        <source>Level</source>
+        <translation type="unfinished">Уровень</translation>
+    </message>
+    <message>
+        <source>Full DPS</source>
+        <translation type="unfinished">Общий DPS</translation>
+    </message>
+    <message>
+        <source>What changed since</source>
+        <translation type="unfinished">Что изменилось после</translation>
+    </message>
+    <message>
+        <source>Both worked out now, by this version of the app, so the two can be compared</source>
+        <translation type="unfinished">Оба рассчитаны сейчас, этой версией приложения, поэтому их можно сравнивать</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation type="unfinished">Просмотр</translation>
+    </message>
+    <message>
+        <source>Continue from it</source>
+        <translation type="unfinished">Продолжить с него</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation type="unfinished">Изменить...</translation>
+    </message>
+    <message>
+        <source>Change its name or notes</source>
+        <translation type="unfinished">Изменить название или заметки</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">Удалить</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">Закрыть</translation>
+    </message>
+    <message>
+        <source>The build as it is now</source>
+        <translation type="unfinished">Текущая сборка</translation>
+    </message>
+    <message>
+        <source>The newest</source>
+        <translation type="unfinished">Новейшая</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; cannot be read.</source>
+        <translation type="unfinished">Не удаётся прочитать «%1».</translation>
+    </message>
+    <message>
+        <source>Full DPS: %1</source>
+        <translation type="unfinished">Общий DPS: %1</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished">Сохранить</translation>
+    </message>
+    <message>
+        <source>Snapshot</source>
+        <translation type="unfinished">Снимок</translation>
+    </message>
+    <message>
+        <source>Look at this snapshot in the whole app; your build waits and comes back as you left it</source>
+        <translation type="unfinished">Просмотреть этот снимок во всём приложении; ваша сборка подождёт и вернётся в прежнем виде</translation>
+    </message>
+    <message>
+        <source>Make this snapshot the current build, to play on from there (one Undo step)</source>
+        <translation type="unfinished">Сделать этот снимок текущей сборкой и продолжить с него (один шаг отмены)</translation>
+    </message>
+    <message>
+        <source>Keep the build as it is now as a new snapshot</source>
+        <translation type="unfinished">Сохранить сборку в нынешнем виде как новый снимок</translation>
+    </message>
+    <message>
+        <source>The first snapshot: pick another to compare it with.</source>
+        <translation type="unfinished">Это первый снимок: выберите другой для сравнения.</translation>
+    </message>
+    <message>
+        <source>Edit snapshot</source>
+        <translation type="unfinished">Изменение снимка</translation>
+    </message>
+    <message>
+        <source>Delete snapshot</source>
+        <translation type="unfinished">Удаление снимка</translation>
+    </message>
+    <message>
+        <source>Compare build snapshots</source>
+        <translation type="unfinished">Сравнить снимки сборки</translation>
+    </message>
+    <message>
+        <source>Created</source>
+        <translation type="unfinished">Создан</translation>
+    </message>
+    <message>
+        <source>As the app showed it when the snapshot was created</source>
+        <translation type="unfinished">Каким его показывало приложение, когда был создан снимок</translation>
+    </message>
+    <message>
+        <source>Take this snapshot out of the list; the others stay as they are</source>
+        <translation type="unfinished">Убрать этот снимок из списка; остальные не изменятся</translation>
+    </message>
+    <message>
+        <source>Create build snapshot...</source>
+        <translation type="unfinished">Создать снимок сборки...</translation>
+    </message>
+    <message>
+        <source>No snapshot yet. Create build snapshot keeps the build as it is now under a name; play on and create another, and your share codes carry them all.</source>
+        <translation type="unfinished">Снимков пока нет. «Создать снимок сборки» сохраняет сборку в нынешнем виде под своим названием; играйте дальше, создавайте новые, и коды сборки будут содержать их все.</translation>
+    </message>
+    <message>
+        <source>Delete the snapshot &quot;%1&quot;? Undo does not bring it back.</source>
+        <translation type="unfinished">Удалить снимок «%1»? Отмена его не вернёт.</translation>
     </message>
 </context>
 <context>

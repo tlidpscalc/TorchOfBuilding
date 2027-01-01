@@ -60,6 +60,7 @@ void MainWindow::buildMoved(const QString& from, const QString& to) {
     QStringList recent = QSettings().value("recentBuilds").toStringList();
     std::transform(recent.begin(), recent.end(), recent.begin(), now);
     QSettings().setValue("recentBuilds", recent);
+    parkedMoved(now);
     if (const QString path = now(buildPath_); path != buildPath_) {
         buildPath_ = path;
         setDirty(dirty_);   // the title
@@ -69,6 +70,7 @@ void MainWindow::buildMoved(const QString& from, const QString& to) {
 
 // The open build's file is gone: what is on screen is all there is of it, so closing asks to save it.
 void MainWindow::buildDeleted(const QString& path) {
+    parkedDeleted(path);
     if (!buildPath_.isEmpty() && buildfiles::isIn(buildPath_, path)) setDirty(true);
 }
 

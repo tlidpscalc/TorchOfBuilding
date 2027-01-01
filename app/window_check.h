@@ -53,6 +53,7 @@ void reload2(Run& run);
 void summary(Run& run);
 void dummy(Run& run);
 void loadouts(Run& run);
+void versions(Run& run);
 void notes(Run& run);
 void gameImport(Run& run);   // "import" (a keyword in C++20)
 void netherrealm(Run& run);

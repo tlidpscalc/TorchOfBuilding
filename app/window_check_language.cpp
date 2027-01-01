@@ -18,6 +18,7 @@
 #include "Lang.h"
 #include "LoadoutBar.h"
 #include "MainWindow.h"
+#include "VersionsDialog.h"
 #include "NewItemWizard.h"
 #include "PactEditor.h"
 #include "PositionBox.h"
@@ -352,6 +353,14 @@ void checkMain(MainWindow& w, const Check& check, const QString& shots) {
         checkPage(*loadouts, "Edit Loadouts", check);
         save(*loadouts, "loadouts");
         loadouts->hide();
+    }
+    if (auto* open = w.findChild<QAction*>("versionHistoryOpen")) open->trigger();
+    auto* history = w.findChild<VersionHistory*>();
+    check(history != nullptr, "the version history opens");
+    if (history) {
+        checkPage(*history, "Version history", check);
+        save(*history, "versions");
+        history->hide();
     }
 
     // The windows the menus open wait for an answer: looked at and closed from inside.

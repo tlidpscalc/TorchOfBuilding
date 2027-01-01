@@ -148,7 +148,8 @@ void stylePrimaryButton(QPushButton* button) {
                                       "padding: 8px 26px; }"
                                       "QPushButton:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f8d474, "
                                       "stop:1 #d8a02c); }"
-                                      "QPushButton:pressed { background: #b88018; }")
+                                      "QPushButton:pressed { background: #b88018; }"
+                                      "QPushButton:disabled { background: #4a4232; color: #8f8878; border-color: #5c533e; }")
                                   .arg(theme::radiusSmall()));
     });
 }
@@ -709,6 +710,18 @@ QString headingInLanguage(const QString& english) {
 
 } // namespace
 
+QLabel* cardBanner(const CardBanner& banner) {
+    auto* l = new QLabel(banner.text);
+    l->setObjectName("cardBanner");
+    l->setTextFormat(Qt::PlainText);
+    l->setAlignment(Qt::AlignCenter);
+    QColor fill = banner.colour;
+    fill.setAlpha(60);
+    l->setStyleSheet(QString("color: %1; background: %2; border: 1px solid %3; border-radius: %4px; padding: 3px 8px; font-weight: bold;")
+                         .arg(banner.colour.lighter(150).name(), theme::css(fill), banner.colour.name()).arg(theme::radiusSmall()));
+    return l;
+}
+
 ItemCard inLanguage(ItemCard card) {
     if (lang::english()) return card;
     card.translated = true;
@@ -752,6 +765,7 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
                       .arg(theme::radius()));
     if (card.priceless) setStyleSheet("ItemCardPopup { border: 1px solid transparent; background: transparent; }");   // paintEvent draws it
 
+    if (!card.banner.text.isEmpty()) v->addWidget(cardBanner(card.banner));
     auto* head = new QHBoxLayout;
     auto* titles = new QVBoxLayout;
     titles->setSpacing(2);
@@ -780,7 +794,7 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
         art_ = art;
     }
     v->addLayout(head);
-    v->addWidget(rule());
+    if (!card.rows.empty() || card.corroded || !card.notes.isEmpty() || card.banner.text.isEmpty()) v->addWidget(rule());
     if (card.corroded) {
         QLabel* corroded = label(word(QT_TR_NOOP("Corroded")), QColor("#a678f0"));
         QFont f = corroded->font();

@@ -3,6 +3,15 @@ TorchOfBuilding - patch notes
 
 0.15.0-alpha
 ------------
+Build Snapshots
+- New menu, Build Snapshot: "Create build snapshot" keeps the build as it is now under a name. Create one at each step as you
+  play: the build's file and its share code carry them all, so one code shows the whole progression.
+- The drop-down above the results lists the snapshots over your loadouts. One click shows a snapshot, read-only, while your
+  build waits as you left it. From there you can copy it to a new loadout, save it as a build file of its own or compare it.
+- "Compare build snapshots" shows only what changed between two of them, in pictures: gear, memories, skills, talents, slates,
+  Pactspirits and Config. Point at a change for both cards, with the affixes they share greyed out.
+- Older versions of the app open such a code as the build alone.
+
 Crashes
 - "Max stacks of each Blessing" (Divine Grace): the app could crash while it worked such a build out, most likely during "Find upgrades".
 

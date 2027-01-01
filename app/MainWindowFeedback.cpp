@@ -5,6 +5,7 @@
 #include "CrashLog.h"
 #include "Feedback.h"
 #include "GameLog.h"
+#include "tob/Versions.h"
 
 #include <QAction>
 #include <QClipboard>
@@ -64,7 +65,8 @@ void MainWindow::startFeedback(const nlohmann::json& autosave) {
     const QString record = crashlog::take();
     const bool crashed = feedback::lastRunCrashed() || !record.isEmpty();   // or on its way out, the marker cleared
     feedback::markRunning(true);
-    const nlohmann::json before = autosave.is_object() ? autosave.value("build", nlohmann::json()) : nlohmann::json();
+    nlohmann::json before = autosave.is_object() ? autosave.value("build", nlohmann::json()) : nlohmann::json();
+    tob::takeVersions(before);   // the build alone: its history would only make the report bigger
     QTimer::singleShot(0, this, [this, crashed, record, before] {
         if (crashed) {
             const auto answer = QMessageBox::question(this, tr("TorchOfBuilding closed unexpectedly"),

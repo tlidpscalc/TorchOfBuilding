@@ -19,6 +19,7 @@ class IdIndex;
 namespace sharecode {
 
 QString encode(const nlohmann::json& build);
+bool fits(const QString& code);   // no longer than decode reads
 // The build in a code (whitespace and line breaks around or inside it are ignored); nullopt when it is not one,
 // including a valid code whose JSON object has none of a build's fields, a code over 256K characters, and one whose
 // declared length is over 16 MB or not the inflated JSON's.

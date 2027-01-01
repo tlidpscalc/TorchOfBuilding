@@ -53,6 +53,7 @@ add_executable(tob_tests
     test_upgrades.cpp
     test_upgrade_sets.cpp
     test_loadouts.cpp
+    test_versions.cpp
     test_empty_entries.cpp
     test_coverage_json.cpp
     test_coverage_serve.cpp

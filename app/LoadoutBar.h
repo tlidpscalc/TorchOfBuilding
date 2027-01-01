@@ -23,6 +23,10 @@ class QTimer;
 // their Full DPS and ends with "Edit Loadouts...", which opens the LoadoutDialog. The build file side (what a loadout
 // keeps, switching without deleting anything) is tob/Loadouts.h.
 //
+// The versions released of the build (tob/Versions.h) are listed over the loadouts, oldest first, so that the list runs
+// down to the build as it is now (owner, 2027-01-01: switching between them was hard to find). Picking one looks at it,
+// read-only; the loadouts stay those of the player's own build, and picking one of them goes back to it.
+//
 // The bar never changes the build itself: a switch or an edit of the loadouts is handed to the window as the new
 // build (changeRequested), which applies it as one Undo step and sets it back here (setBuild).
 class LoadoutBar : public QWidget {
@@ -39,6 +43,15 @@ public:
     const nlohmann::json& build() const { return build_; }
     // The build was edited and its DPS is not to be worked out (Auto-update DPS off): the names alone, until setBuild.
     void setStale();
+
+    struct Version {
+        QString name;
+        std::optional<double> dps;   // as it was released
+    };
+    // `viewing`: the version on screen, -1 for none; `own`: the player's build, which waits meanwhile (null for none).
+    // Before setBuild is given the version.
+    void setVersions(std::vector<Version> versions, int viewing = -1, const nlohmann::json& own = {});
+    void goTo(int index);   // loadout `index` of the player's build, also from a version
 
     QComboBox* picker() const { return picker_; }
     int count() const;
@@ -64,6 +77,11 @@ signals:
     // setBuild, so nothing typed is lost.
     void wantsBuild();
     void changeRequested(const nlohmann::json& build);
+    void versionPicked(int index);
+    void copyVersionAsked();      // the buttons under the drop-down while a version is on screen (owner, 2027-01-01)
+    void saveVersionAsked();
+    void compareVersionAsked();
+    void ownPicked(int loadout);   // back from a version to that loadout of the player's build
     void refreshed();   // names or DPS changed (the Edit Loadouts window follows)
 
 private:
@@ -81,6 +99,11 @@ private:
     std::vector<std::size_t> keys_;         // each loadout's key for build_ (empty until worked out)
     std::map<std::string, double> lastByName_;   // shown until the new figures are in
     std::size_t buildKey_ = 0, jobKey_ = 0;
+    std::vector<Version> versions_;
+    int viewing_ = -1;
+    QWidget* versionButtons_ = nullptr;
+    nlohmann::json own_;                        // while a version is on screen (build_)
+    std::map<std::string, double> ownByName_;   // own_'s DPS, as last shown
     std::future<void> job_;
     bool running_ = false;
 };

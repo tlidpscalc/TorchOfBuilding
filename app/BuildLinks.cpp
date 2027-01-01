@@ -3,6 +3,7 @@
 #include "Wording.h"
 
 #include "ShareCode.h"
+#include "tob/Versions.h"
 
 #include <QCheckBox>
 #include <QCoreApplication>
@@ -217,9 +218,9 @@ std::optional<nlohmann::json> importDialog(QWidget* parent) {
     return dialog.exec() == QDialog::Accepted ? result : std::nullopt;
 }
 
-void shareDialog(QWidget* parent, const nlohmann::json& build, const QString& path) {
-    // The code is made now: the player may keep editing while the link is made.
-    const QString code = sharecode::encode(build);
+void shareDialog(QWidget* parent, const nlohmann::json& build, const nlohmann::json& versions, const QString& path) {
+    // The codes are made now: the player may keep editing while the link is made.
+    const QString alone = sharecode::encode(build), whole = versions.empty() ? alone : sharecode::encode(tob::withVersions(build, versions));
     QDialog dialog(parent);
     dialog.setObjectName("shareLinkDialog");
     dialog.setWindowTitle(QCoreApplication::translate("BuildLinks", "Share as link"));
@@ -245,6 +246,12 @@ void shareDialog(QWidget* parent, const nlohmann::json& build, const QString& pa
     form->addRow(QCoreApplication::translate("BuildLinks", "Title"), title);
     form->addRow(QCoreApplication::translate("BuildLinks", "Your name"), author);
     layout->addLayout(form);
+    auto* history = new QCheckBox(QCoreApplication::translate("BuildLinks", "With its snapshots (%1)").arg(versions.size()));
+    history->setObjectName("shareLinkVersions");
+    history->setVisible(!versions.empty());
+    history->setEnabled(sharecode::fits(whole));   // else too long for the app to read back
+    history->setChecked(history->isEnabled() && !versions.empty());
+    layout->addWidget(history);
     // Off each time the window opens: a public build is the player's choice for this one build, never remembered.
     auto* publish = new QCheckBox(QCoreApplication::translate("BuildLinks", "Publish it publicly in TLI Companion's build section"));
     publish->setObjectName("shareLinkPublish");
@@ -284,7 +291,7 @@ void shareDialog(QWidget* parent, const nlohmann::json& build, const QString& pa
     QObject::connect(make, &QPushButton::clicked, &dialog, [=, &dialog] {
         make->setEnabled(false);
         status->setText(QCoreApplication::translate("BuildLinks", "Uploading..."));
-        createLink(&dialog, code, title->text(), author->text(), [=](bool ok, const Created& made, const QString& error) {
+        createLink(&dialog, history->isChecked() ? whole : alone, title->text(), author->text(), [=](bool ok, const Created& made, const QString& error) {
             if (!ok) {
                 status->setText("<span style='color:" + theme::css(theme::current().error) + "'>" + QCoreApplication::translate("BuildLinks", "No link made: %1").arg(error.toHtmlEscaped()) + "</span>");
                 make->setEnabled(true);
@@ -297,6 +304,7 @@ void shareDialog(QWidget* parent, const nlohmann::json& build, const QString& pa
             status->setText(made.created ? QCoreApplication::translate("BuildLinks", "Link made and copied.") : QCoreApplication::translate("BuildLinks", "This build was shared before: here is its link, copied."));
             make->hide();
             title->setEnabled(false);
+            history->setEnabled(false);
             author->setEnabled(false);
             copy->show();
             open->show();

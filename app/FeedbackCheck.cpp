@@ -205,7 +205,7 @@ void checkBuildLinks(QWidget& w, const std::function<void(bool, const QString&)>
         if (!removed) lines << "     " + status->text();
         static_cast<QDialog*>(dialog)->accept();
     });
-    buildlinks::shareDialog(&w, build, "");
+    buildlinks::shareDialog(&w, build, nlohmann::json::array(), "");
 
     // With the box ticked: TLI Companion's page to confirm on opens, with the link's key after the #. A link made
     // elsewhere (no key in the reply, none kept) opens nothing and says why.
@@ -234,7 +234,7 @@ void checkBuildLinks(QWidget& w, const std::function<void(bool, const QString&)>
                       "a link made elsewhere is not published, and says so");
             static_cast<QDialog*>(dialog)->accept();
         });
-        buildlinks::shareDialog(&w, build, "");
+        buildlinks::shareDialog(&w, build, nlohmann::json::array(), "");
     }
     QDesktopServices::unsetUrlHandler("http");
 

@@ -189,6 +189,11 @@ public:
     // A trait tree's name as the page shows it, after the shorthand players use for it when it has one
     // (hero_shorthand_owner.json): "Y3 · The Ultimate One".
     QString treeTitle(const std::string& slug) const;
+    // A trait's text at a level, any tree's (the version history).
+    // A memory of any build as an item card's rows, under headings that say what each is: base stat, fixed affixes, random
+    // affixes, revival (the version history).
+    void memoryRows(const nlohmann::json& build, const nlohmann::json& entry, int slot, ItemCard& card) const;
+    QStringList traitLines(const std::string& tree, const std::string& name, int level) const;
     QString treeShorthand(const std::string& slug) const;   // "Y3", or empty; shown under Change Hero's portraits
     void showTraitCard(QString name);   // by value: clearing the card clears cardTrait_, which may be what is passed
     void showMemoryCard(int slot);

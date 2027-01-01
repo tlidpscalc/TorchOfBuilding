@@ -40,6 +40,9 @@ nlohmann::json loadoutBuild(const nlohmann::json& build, int index);
 // New loadouts go at the end and become active. A copy takes the active loadout's parts; an empty one keeps only its
 // hero and traits (nothing worn or picked, Config as a new build's). The name is made unique (" (2)").
 nlohmann::json addLoadout(const nlohmann::json& build, const std::string& name, bool copyActive);
+// The active loadout of another build (a released version) as a new one of this build, which becomes active. What it wears that
+// this build's inventories do not hold as it is there is added to them; nothing of this build is changed or removed.
+nlohmann::json addLoadoutFrom(const nlohmann::json& build, const nlohmann::json& other, const std::string& name);
 nlohmann::json duplicateLoadout(const nlohmann::json& build, int index);   // the copy is put after it, not activated
 nlohmann::json renameLoadout(const nlohmann::json& build, int index, const std::string& name);
 // Removes a loadout (the last one is kept): its gear, memories, slates and prisms stay in the inventories. Removing

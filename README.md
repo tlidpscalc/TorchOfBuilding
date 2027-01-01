@@ -51,6 +51,7 @@ Join the TorchOfBuilding Discord at https://discord.gg/t8htdDwbqK to discuss abo
   * Stat weights for common affixes, and what each part of the build adds
 * Keep and share builds:
   * Build Loadouts: variations of one build, switched in one click
+  * Build Snapshots: the build as it was at each step, all in one share code, to look at, compare or copy
   * Share codes: a whole build as one line of text to paste in a chat
   * Short build links, made and stored by [TLI Companion](https://tlicompanion.com)
   * Notes for each part of the build, saved and shared with it

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GearView.h"
+
 #include <nlohmann/json.hpp>
 
 #include <QColor>
@@ -59,7 +61,8 @@ public:
     // level applies, `note` rich text under the lines (a dropdown's DPS change), `roll` a slotted support's roll in
     // place of the card's level text, `translated` in the app's language (Lang.h). Shown beside `anchor` (global), kept on its screen.
     static void showFor(const nlohmann::json* card, const QString& name, int level, const QString& note,
-                        const QRect& anchor, const Roll* roll = nullptr, QScreen* screen = nullptr, bool translated = false);
+                        const QRect& anchor, const Roll* roll = nullptr, QScreen* screen = nullptr, bool translated = false,
+                        const CardBanner& banner = {});
     // Hides after a moment, unless another hover shows a card first (moving between rows and hexagons does not blink).
     static void hideCard();
     static void hideNow();
@@ -70,7 +73,7 @@ public:
 
 private:
     SkillCard();
-    void fill(const nlohmann::json* card, const QString& name, int level, const QString& note, const Roll* roll, bool translated);
+    void fill(const nlohmann::json* card, const QString& name, int level, const QString& note, const Roll* roll, bool translated, const CardBanner& banner);
     QVBoxLayout* layout_ = nullptr;
     // Where a card of `size` goes: beside the anchor on the side with room, wholly on the anchor's screen.
     QPoint placeFor(const QSize& size) const;

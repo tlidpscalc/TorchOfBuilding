@@ -106,6 +106,7 @@ request is still served.
 | `config` | object | yes | §12 |
 | `extra_lines` | string[] | yes | free modifier lines on the character, the Config tab's "Extra modifiers" |
 | `loadouts` | object | no | other variants of the build, §13 |
+| `versions` | array | no | earlier releases of this build, oldest first, §17 |
 | `dummy_tests` | array | no | the player's recorded dummy runs |
 | `notes` | object | no | the Notes tab: one note per editing tab, keyed `hero`, `talents`, `slates`, `pactspirits`, `follower`, `skills`, `gear`, `config`; each a small HTML subset (`<p>`, `<ul><li>`, `<b>`, `<i>`, `<u>`, `<br>`, `<span style="color:#rrggbb">` in the tab's own colours). The app reads it through Qt's rich text and writes back only that subset, so anything else (pictures, links, other styles) is dropped on opening. Empty notes are left out |
 | `reported` | object | no | only in share codes the app makes: its DPS for each loadout then ([share-code-format.md](share-code-format.md)); dropped on opening |
@@ -489,3 +490,27 @@ and inside objects. That holds through open, edit, save, autosave and new share 
 - Fields are only added.
 - A change to what an existing field means raises `schema`, and the app will read older numbers as before.
 - A change to the code's layout gets a new tag, and the app keeps reading `TOB1:`.
+
+## 17. Build versions
+
+From 0.15.0 (the app calls them Build Snapshots). A creator releases the build under a name, plays on and releases it again; the build file and its
+share code carry every release:
+
+```json
+"versions": [
+ {"name": "Day 1", "note": "Starter gear", "date": "2027-01-01", "level": 62, "dps": 1200000000, "build": { … }},
+ {"name": "Day 3", "date": "2027-01-03", "level": 90, "dps": 45000000000, "patch": [ … ]}
+]
+```
+
+- **The build on top is the build as it is now.** A reader that ignores `versions` shows that, as before.
+- **Order:** oldest first. `name` is always there; `note`, `date`, `level` and `dps` may be missing. `dps` is the Full DPS the app
+  showed when the version was released.
+- **The first version** holds its whole build in `build` (any later one may too). **Each later one** holds `patch`, an RFC 6902
+  JSON Patch from the build of the version before it, with only `add`, `remove` and `replace`. So to read version *n*, take the
+  nearest `build` at or before it and apply each `patch` up to it. The app refuses other operations.
+- **A version's build** is a build file of its own, with its `loadouts` and `name_ids`, but no `versions` and no `reported`.
+- **Names and notes are plain text.** Never show them as HTML.
+- **Length:** the app reads codes up to 256K characters. When the versions would make one longer, it copies the build alone.
+- **Older apps** open the build as it is now and keep `versions` untouched (§14); after a loadout switch in one they may be in a
+  loadout's `parts`, where the app also looks.

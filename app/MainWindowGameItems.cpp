@@ -172,6 +172,7 @@ int MainWindow::addGameItems(const std::vector<int>& indexes) {
         entry.added = entry.kind != gamelog::CheckKind::Tartarus || items[entry.kind].size() == 1;
     }
     if (items.empty()) return 0;
+    if (parked_) return sayReadOnly(), 0;
     commitEdit();   // an edit still waiting for its pause is its own step
     int added = 0;
     if (items.contains(gamelog::CheckKind::Tartarus)) {   // a follower's skill: equipped in the open slot

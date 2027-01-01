@@ -898,6 +898,7 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
         auto* pick = new HexButton(40, false);
         pick->setCheckable(true);
         pick->setDragId(QString("active:%1").arg(i));
+        pick->setProperty("onlyLooks", true);   // ReadOnlyGuard: a click chooses the skill the board shows
         pick->canDrop = [i](const QString& source) { return source.startsWith("active:") && source != QString("active:%1").arg(i); };
         pick->onDrop = [this, i](const QString& source) { moveSkill("active", source.section(':', 1).toInt(), i); };
         activeHex_[i] = pick;
@@ -911,6 +912,7 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
         combo->hide();
         auto* name = new QPushButton;
         name->setObjectName(QString("pickActive_%1").arg(i));
+        name->setProperty("onlyLooks", true);
         name->setStyleSheet("text-align: left; padding: 5px 10px;");
         name->setMinimumWidth(200);
         // Myth, 2026-11-03: the left side only picks the slot; its skill is changed on the board.
@@ -981,6 +983,7 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
         auto* pick = new HexButton(40, false);
         pick->setCheckable(true);
         pick->setDragId(QString("passive:%1").arg(i));
+        pick->setProperty("onlyLooks", true);
         pick->canDrop = [i](const QString& source) { return source.startsWith("passive:") && source != QString("passive:%1").arg(i); };
         pick->onDrop = [this, i](const QString& source) { moveSkill("passive", source.section(':', 1).toInt(), i); };
         passiveHex_[i] = pick;
@@ -994,6 +997,7 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
         combo->hide();
         auto* name = new QPushButton;
         name->setObjectName(QString("pickPassive_%1").arg(i));
+        name->setProperty("onlyLooks", true);
         name->setStyleSheet("text-align: left; padding: 5px 10px;");
         name->setMinimumWidth(200);
         connect(name, &QPushButton::clicked, this, [this, i] { passiveHex_[i]->click(); });
@@ -1051,9 +1055,11 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
         // A click selects the slot (a Magnificent or Noble support's stars and roll in the pane below the board), a
         // double click opens the picker (owner, 2026-11-08).
         hex->setProperty("tobAmmoSlot", k);
+        hex->setProperty("onlyLooks", true);
         connect(hex, &QAbstractButton::clicked, this, [this, k] { selectAmmo(k); });
         auto* name = new QPushButton;
         name->setObjectName(QString("pickAmmo_%1").arg(k));
+        name->setProperty("onlyLooks", true);
         name->setStyleSheet("text-align: left; padding: 5px 10px;");
         name->setMinimumWidth(200);
         name->setProperty("tobAmmoSlot", k);
@@ -1994,6 +2000,14 @@ void SkillsEditor::showSummaryCard(const std::string& kind, int slot, int suppor
     SkillCard::showFor(cardFor(skillData_, name), qs(name), level, {}, anchor, rolled ? &*roll : nullptr, screen, true);
 }
 
+void SkillsEditor::showEntryCard(const nlohmann::json& entry, bool support, const QRect& anchor, QScreen* screen, const CardBanner& banner) const {
+    const std::string name = entry.value("name", "");
+    std::optional<SkillCard::Roll> roll;
+    if (support) roll = supportRoll(entry);
+    const bool rolled = roll && (roll->stars > 0 || !roll->rolled.empty());   // tiers, no level
+    SkillCard::showFor(cardFor(skillData_, name), qs(name), rolled ? 0 : entry.value("level", 20), {}, anchor, rolled ? &*roll : nullptr, screen, true, banner);
+}
+
 std::size_t SkillsEditor::rankKey() const {
     return build_ ? std::hash<std::string>{}(build_->dump() + "|" + selKind_ + std::to_string(selIndex_) + "|" + std::to_string(defaultroll::percent())) : 0;
 }
@@ -2291,6 +2305,7 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
     // The game's Details toggle: the hover cards show tier boxes, section headings with counts and roll ranges. Under
     // the weapon slots, above the help (owner, 2026-10-31).
     details_ = new QCheckBox(tr("Details"));
+    details_->setProperty("onlyLooks", true);
     details_->setToolTip(tr("Item cards show each affix's tier, the sections with their counts, and each roll's range"));
     details_->setChecked(QSettings().value("gearDetails", false).toBool());
     popup_->setDetails(details_->isChecked());
@@ -3148,6 +3163,10 @@ void GearEditor::fillWornTile(ItemTile* tile, const QString& slot) const {
                 tile->setEmpty(tr(place.label));
             tile->setDisabledText(slotOpen(slot) ? QString() : tr("Two-handed weapon"));
         }
+}
+
+void GearEditor::fillItemTile(ItemTile* tile, const nlohmann::json& item) const {
+    tile->setItem(std::max(1LL, item.value("id", 0LL)), rarityOf(item), pictureOf(item), lang::name(qs(item.value("name", ""))), priceless::is(item));
 }
 
 DpsAsk GearEditor::takeOffAsk(const QString& slot) const {

@@ -187,7 +187,9 @@ private:
     void rankSupports(int slot);
     void openSkillPicker(const std::string& kind, int index);
     void putActive(int i, const QString& name);    // active slot i's dropdown handler
-    // Puts `name` in `build`'s slot as a pick does: a new skill with no supports, the same one at another level (0: as is).
+    void putSkill(const std::string& kind, int i, const QString& name);
+    // Puts `name` in `build`'s slot as a pick does: a new skill with the supports there that fit it and the slot's Enabled and
+    // Full DPS ticks, the same one at another level (0: as is).
     static void placeSkill(nlohmann::json& build, const std::string& kind, int index, const std::string& name, int level,
                            const nlohmann::json& skillData, const nlohmann::json& traitData);
     void putPassive(int i, const QString& name);
@@ -260,6 +262,7 @@ private:
     HexButton* activeHex_[5];
     HexButton* passiveHex_[4];
     SkillBoard* board_;
+    QLabel* lostSupports_;   // under the board after a pick: the supports the new skill could not keep
     HexButton* centreHex_;
     QWidget* supportCell_[5];
     HexButton* supportHex_[5];

@@ -279,7 +279,8 @@ void LoadContext::lifeAndManaStates() {
 }
 
 // Energy unlocks support slots (owner's screenshot: 185 spent of 188). Each slot costs its column's Energy.
-// Slots fill in order with no gaps (owner), so a skill pays for every slot up to its last one with a support.
+// A skill's row is unlocked slot by slot, so it pays for every slot up to its last one with a support, the empty ones before it
+// too (supports go in any of them; owner, 2027-01-01: in game an open 5th slot charges everything up to it).
 void LoadContext::supportSlotEnergy() {
     auto slotEnergy = [](const nlohmann::json& skill, const double* cost) {
         if (!skill.is_object() || skill.value("name", "").empty()) return 0.0;

@@ -740,27 +740,7 @@ void SkillPicker::showSlots() {
         stripLayout_->addWidget(slot);
     }
 
-    // Slots fill in order: a change that leaves an empty slot before a used one waits for it.
-    auto gapIn = [](const std::vector<bool>& filled) {
-        bool empty = false;
-        for (bool f : filled) {
-            if (!f) empty = true;
-            else if (empty) return true;
-        }
-        return false;
-    };
-    std::vector<bool> now(5), after(5);
-    int firstEmpty = -1;
-    for (int k = 0; k < 5; ++k) {
-        now[k] = !setup_.current[k].name.isEmpty();
-        after[k] = now[k] || !pending_[k].isEmpty();
-    }
-    const bool gap = gapIn(after) && !gapIn(now);
-    for (int k = 0; k < 5 && gap && firstEmpty < 0; ++k)
-        if (!after[k]) firstEmpty = k;
-
     QString hint = note_;
-    if (hint.isEmpty() && gap) hint = tr("Slot %1 is empty: slots fill in order, so fill it first.").arg(firstEmpty + 1);
     if (hint.isEmpty())
         hint = setup_.target >= 0
                    ? tr("Picks go in slot %1. Click it again to fill the free slots instead.").arg(setup_.target + 1)
@@ -768,7 +748,7 @@ void SkillPicker::showSlots() {
     auto* label = new QLabel(hint);
     label->setWordWrap(true);
     label->setMinimumWidth(160);
-    label->setStyleSheet(note_.isEmpty() && !gap ? "color: " + theme::current().muted.name() + ";" : checkcolour::css() + ";");
+    label->setStyleSheet(note_.isEmpty() ? "color: " + theme::current().muted.name() + ";" : checkcolour::css() + ";");
     stripLayout_->addWidget(label, 1);
 
     for (SkillTile* t : tiles_) t->setQueued(std::find(pending_.begin(), pending_.end(), t->name()) != pending_.end());
@@ -778,7 +758,7 @@ void SkillPicker::showSlots() {
     if (setup_.energyLeft >= 0 && total > setup_.energyLeft)
         text += QString(" <span style='color:%1'>%2</span>").arg(theme::current().error.name(), tr("(not enough)"));
     energyLabel_->setText(text);
-    equip_->setEnabled(!places.empty() && !gap);
+    equip_->setEnabled(!places.empty());
     equip_->setText(places.size() > 1 ? tr("Equip %1").arg(places.size()) : tr("Equip"));
     const int t = setup_.target;
     const bool removable = t >= 0 && !setup_.current[t].name.isEmpty() && setup_.current[t].removable;

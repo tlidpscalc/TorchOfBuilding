@@ -1578,6 +1578,10 @@ TEST_CASE("Energy unlocks support skill slots: 0/10/15/50/100 for actives, 10/10
     // A passive skill's first support slot already costs 10.
     build["skills"]["passive"] = nlohmann::json::array({{{"name", "Test Aura"}, {"supports", withSupportIn(1)}}});
     CHECK(loadBuild(attackData(), build).config.var("energy spent").value_or(0) == Approx(195));
+    // A support in slot 5 alone pays for the four empty slots before it too (owner, 2027-01-01).
+    build["skills"]["active"] = nlohmann::json::array({{{"name", "Test Strike"}, {"supports", withSupportIn(5)}}});
+    build["skills"]["passive"] = nlohmann::json::array({{{"name", "Test Aura"}, {"supports", withSupportIn(5)}}});
+    CHECK(loadBuild(attackData(), build).config.var("energy spent").value_or(0) == Approx(175 + 185));
 }
 
 TEST_CASE("Immolating World's trigger ignores Cast Speed for the supported skill only") {

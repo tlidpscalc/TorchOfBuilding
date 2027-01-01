@@ -19,6 +19,7 @@
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QPlainTextEdit>
+#include <QRegularExpression>
 #include <QToolButton>
 
 #include <algorithm>
@@ -107,6 +108,40 @@ static void checkSelectionKept(QWidget& w, QAction* undo, QAction* redo, const s
     } else {
         check(false, "Undo and Redo keep the Skills tab's selected skill (no Skills tab found)");
     }
+}
+
+// Another skill picked for the main slot: its note stays through the recalculation, and one Undo brings back the old skill
+// with all its supports.
+static void checkSkillSwapUndo(QWidget& w, QAction* undo, const std::function<void(bool, const QString&)>& check) {
+    auto* skills = w.findChild<SkillsEditor*>();
+    auto* note = w.findChild<QLabel*>("lostSupports");
+    if (!skills || !note) return check(false, "a skill swap is one Undo step (no Skills tab found)");
+    // Slot 1's skill comes from an item here (Immolating World), so the first slot that can be changed.
+    const auto cards = [&](int slot) {
+        QStringList out = {skills->cardForTest(QString("active:%1").arg(slot)).first};
+        skills->selectSkillForTest("active", slot);
+        for (int k = 0; k < 5; ++k) out << skills->cardForTest(QString("support:%1").arg(k)).first;
+        return out;
+    };
+    int slot = -1;
+    for (int i = 4; i >= 0; --i)
+        if (!skills->skillLocked("active", i) && cards(i).filter(QRegularExpression(".")).size() > 1) slot = i;
+    if (slot < 0) return check(false, "a skill swap is one Undo step (no skill with supports that can be changed)");
+    const QStringList before = cards(slot);
+    skills->setSkillAt("active", slot, "Thunder Spike", 20);
+    QElapsedTimer clock;
+    clock.start();
+    while (clock.elapsed() < 700) QApplication::processEvents(QEventLoop::AllEvents, 20);
+    const QString said = note->isHidden() ? QString() : note->text();
+    const QStringList after = cards(slot);
+    bool named = true;
+    for (int k = 1; k < 6; ++k)
+        if (after[k] != before[k]) named = named && after[k].isEmpty() && said.contains(before[k]);
+    undo->trigger();
+    QApplication::processEvents();
+    const QStringList back = cards(slot);
+    check(after[0] == "Thunder Spike" && after != before && named && back == before && note->isHidden(),
+          QString("a skill swap is one Undo step: %1 -> %2 (%3) -> %4").arg(before.join(", "), after.join(", "), said, back.join(", ")));
 }
 
 // An edit is one Undo step, marks the build unsaved and is autosaved; Undo and Redo take it back and bring it again.
@@ -217,4 +252,5 @@ void windowcheck::undo(Run& run) {
     run.undo->trigger();
     QApplication::processEvents();
     run.check(run.box->toPlainText() == "+10% Spell Damage", "two separate edits are two undo steps");
+    checkSkillSwapUndo(run.w, run.undo, run.check);
 }

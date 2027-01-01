@@ -13571,10 +13571,6 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">«%1» нельзя сочетать с «%2» (слот %3): смените поддержку в том слоте.</translation>
     </message>
     <message>
-        <source>Slot %1 is empty: slots fill in order, so fill it first.</source>
-        <translation type="unfinished">Слот %1 пуст: слоты заполняются по порядку, сначала заполните его.</translation>
-    </message>
-    <message>
         <source>Picks go in slot %1. Click it again to fill the free slots instead.</source>
         <translation type="unfinished">Выбранное попадет в слот %1. Щелкните по нему еще раз, чтобы заполнять свободные слоты.</translation>
     </message>
@@ -13792,14 +13788,6 @@ gives the shot that consumes it its support.</source>
         <translation type="unfinished">Дает «%1»: заменяет основной навык.</translation>
     </message>
     <message>
-        <source>Select skill</source>
-        <translation type="unfinished">Выбрать навык</translation>
-    </message>
-    <message>
-        <source>Click to choose this slot&apos;s skill</source>
-        <translation type="unfinished">Щелкните, чтобы выбрать навык для этого слота</translation>
-    </message>
-    <message>
         <source>Auto</source>
         <translation type="unfinished">Авто</translation>
     </message>
@@ -13858,6 +13846,18 @@ gives the shot that consumes it its support.</source>
     <message>
         <source>Cannot support the main skill</source>
         <translation type="unfinished">Не может поддерживать основной навык</translation>
+    </message>
+    <message>
+        <source>Supports not kept on %1: %2</source>
+        <translation type="unfinished">Поддержка, не сохранённая на «%1»: %2</translation>
+    </message>
+    <message>
+        <source>(empty)</source>
+        <translation type="unfinished">(пусто)</translation>
+    </message>
+    <message>
+        <source>Click to select this slot; its skill is changed on the board</source>
+        <translation type="unfinished">Щелкните, чтобы выбрать этот слот; навык меняется на доске справа</translation>
     </message>
 </context>
 <context>

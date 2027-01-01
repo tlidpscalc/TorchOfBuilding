@@ -21,6 +21,7 @@
 #include <QElapsedTimer>
 #include <QGroupBox>
 #include <QHelpEvent>
+#include <QLabel>
 #include <QPainter>
 #include <QPushButton>
 #include <QScreen>
@@ -581,10 +582,10 @@ void checkSkillHoverCards(const Selftest& self) {
                 if (noble.isEmpty() && n.contains("(Noble)")) noble = n;
             check(std::none_of(atFive.begin(), atFive.end(), [](const QString& n) { return n.startsWith("Activation Medium"); }),
                   "with slot 5 clicked, no Activation Medium is listed");
-            if (!noble.isEmpty()) {   // with slot 4 empty, a Noble support in slot 5 waits
+            if (!noble.isEmpty()) {   // any slot, with slot 4 empty (owner, 2027-01-01)
                 supports->clickForTest(noble);
-                check(supports->stripForTest()[4] == noble && !supports->canEquipForTest(),
-                      "a Noble support goes in slot 5, and with slot 4 empty it cannot be equipped");
+                check(supports->stripForTest()[4] == noble && supports->canEquipForTest(),
+                      "a Noble support goes in slot 5 with slot 4 empty");
                 supports->clickForTest(noble);
             }
             supports->clickSlotForTest(4);
@@ -676,10 +677,11 @@ void checkDragAndDrop(const Selftest& self) {
     // Slot 4 holds Selves of All Realms, placed by Spacetime Overlord: a skill cannot be dragged there, so slot 5.
     moved["skills"]["active"][2]["supports"] = {{{"name", "Multiple Projectiles"}}, nullptr, nullptr, nullptr, nullptr};
     moved["skills"]["active"][2]["supports"][1] = {{"name", "Multistrike"}};
-    check(drag.moveSkill("active", 2, 4) && !drag.canMoveSupport(0, 3) && !drag.canMoveSupport(1, 3) &&
-              !drag.canMoveSupport(0, 2) && drag.moveSupport(0, 1) &&
-              moved["skills"]["active"][4]["supports"][1].value("name", "") == "Multiple Projectiles",
-          "plain supports swap, but cannot leave a gap before a used slot");
+    check(drag.moveSkill("active", 2, 4) && drag.moveSupport(0, 1) &&
+              moved["skills"]["active"][4]["supports"][1].value("name", "") == "Multiple Projectiles" && drag.moveSupport(0, 3) &&
+              !moved["skills"]["active"][4]["supports"][0].is_object() &&
+              moved["skills"]["active"][4]["supports"][3].value("name", "") == "Multistrike",
+          "plain supports swap, and move to an empty slot past other empty ones");
     nlohmann::json& three = moved["skills"]["active"][4]["supports"];
     three = {{{"name", "Multiple Projectiles"}}, {{"name", "Multistrike"}}, {{"name", "Recuperation"}}, nullptr, nullptr};
     check(!drag.canRemoveSupport(3) && drag.removeSupport(0) && !three[0].is_object() &&
@@ -704,8 +706,159 @@ void checkDragAndDrop(const Selftest& self) {
     const auto& packed = loose["skills"]["active"][3]["supports"];
     check(packed.size() == 5 && packed[0].is_object() && packed[1].is_object() && packed[2].is_object() &&
               !packed[3].is_object() && !packed[4].is_object(),
-          "supports fill slots in order with no gaps");
+          "supports listed without slots fill the first ones");
     check(!drag.moveSkill("passive", 0, 0), "dropping a skill on its own slot does nothing");
+}
+
+// A support goes in any slot, whatever the ones before it hold (owner, 2027-01-01): Whirling Blade alone in slot 5 gives
+// Whirlwind the Projectile tag, and Wind Projectiles then goes in another slot.
+void checkAnySupportSlot(const tob::GameData& game) {
+    const QString blade = "Whirlwind: Whirling Blade (Noble)", wind = "Wind Projectiles";
+    nlohmann::json build = {{"skills", {{"main", "Whirlwind"}, {"active", {{{"name", "Whirlwind"}}}}}}};
+    SkillsEditor editor(game.skills, game.traits);
+    editor.setBuild(&build);
+    editor.selectSkillForTest("active", 0);
+    const nlohmann::json& list = build["skills"]["active"][0]["supports"];
+    std::unique_ptr<SkillPicker> picker = editor.supportPicker(4);   // as a click on the empty slot 5
+    const bool offered = picker->shownForTest().contains(blade) && !picker->shownForTest().contains(wind);
+    picker->clickForTest(blade);
+    const auto first = picker->placements();
+    std::printf("    Whirling Blade alone: slot %d, +%.0f Energy\n", first.empty() ? 0 : first[0].slot + 1, first.empty() ? 0.0 : first[0].energy);
+    picker->clickSlotForTest(1);   // in one go: slot 2 next, where the new tag's supports are
+    const bool opened = picker->shownForTest().contains(wind);
+    picker->clickForTest(wind);
+    check(offered && opened && picker->canEquipForTest() && picker->placements().size() == 2,
+          "the picker opened on slot 5 takes a Noble there first, then the supports its tag brings in");
+    check(editor.applySupports(first) == 1 && list[4].value("name", "") == blade.toStdString() && !list[0].is_object() && !list[3].is_object(),
+          "a support goes in slot 5 with the four before it empty");
+    picker = editor.supportPicker(2);
+    picker->clickForTest(wind);
+    check(editor.applySupports(picker->placements()) == 1 && list[2].value("name", "") == wind.toStdString() && !list[0].is_object(),
+          "a support goes in the empty slot clicked, not in the first free one");
+    nlohmann::json again = build;
+    SkillsEditor::normalize(again, game.skills);
+    check(again["skills"] == build["skills"], "opening a build leaves its supports in their slots, empty ones between them");
+    const QStringList places = editor.supportPicker(0)->stripForTest();
+    check(places == QStringList({"-", "-", wind, "-", blade}), "the picker shows the supports in their slots");
+}
+
+// Changing a slot's skill (a player's request, 2027-01-01): the supports the new one can take stay in their slots just as they
+// were, the others go and are named, in one change. What stays and goes is what the support picker offers for the new skill.
+void checkSkillSwap(const tob::GameData& game) {
+    using nlohmann::json;
+    const json restrain = {{"name", "Restrain"}, {"level", 15}}, seal = {{"name", "Seal Conversion"}, {"level", 7}, {"level_guessed", true}};
+    const json medium = {{"name", "Activation Medium: Preparation"}, {"line_tiers", {"2", "1"}}, {"values", {7.0, 19.0}}};
+    const json control = {{"name", "Control Spell"}, {"level", 3}}, multistrike = {{"name", "Multistrike"}, {"level", 12}};
+    const json web = {{"name", "Chain Lightning: Web of Lightning (Magnificent)"}, {"stars", 4}, {"tier", "1"}};
+    const json blade = {{"name", "Whirlwind: Whirling Blade (Noble)"}, {"stars", 2}}, wind = {{"name", "Wind Projectiles"}};
+    const json aura = {{"name", "Aura Amplification"}}, none = nullptr;
+    json build;
+    SkillsEditor editor(game.skills, game.traits);
+    auto* note = editor.findChild<QLabel*>("lostSupports");
+    if (!note) return check(false, "Skills tab: the line naming the supports a new skill could not keep is there");
+    int changes = 0;
+    QObject::connect(&editor, &SkillsEditor::changed, [&changes] { ++changes; });
+    // `skill` with `supports` in the slot, changed to `to`: `want` is left, and the note names the rest.
+    auto swap = [&](const std::string& kind, int index, const char* skill, const json& supports, const char* to, const json& want) {
+        build = {{"skills", {{"main", ""}, {"active", json::array({none, none, none, none, none})}, {"passive", json::array({none, none, none, none})}}}};
+        build["skills"][kind][index] = {{"name", skill}, {"supports", supports}};
+        if (kind == "active" && index == 0) build["skills"]["main"] = skill;
+        editor.setBuild(&build);
+        const json before = build;
+        changes = 0;
+        const bool put = editor.setSkillAt(kind, index, to, 20);
+        const json now = build["skills"][kind][index];
+        bool named = put && now.value("name", "") == to && changes == 1, asPicker = true;
+        QStringList lost;
+        for (int k = 0; k < 5; ++k) {
+            if (!supports[k].is_object()) continue;
+            const QString name = QString::fromStdString(supports[k].value("name", ""));
+            const bool stayed = now["supports"][k].is_object();
+            if (!stayed) lost << name;
+            json kept = build;   // the slot emptied: does the picker offer the support there?
+            build["skills"][kind][index]["supports"][k] = nullptr;
+            editor.selectSkillForTest(kind, index);
+            std::unique_ptr<SkillPicker> picker = editor.supportPicker(k);
+            asPicker = asPicker && picker && picker->shownForTest().contains(name) == stayed;
+            build = std::move(kept);
+        }
+        editor.setBuild(&build);
+        const bool quiet = note->isHidden();   // the note goes with the next load
+        build = before;   // Undo: the build from before the one change
+        editor.setBuild(&build);
+        const bool undone = build == before;
+        editor.setSkillAt(kind, index, to, 20);
+        for (const QString& name : lost) named = named && note->text().contains(name);
+        named = named && note->isHidden() == lost.isEmpty() && quiet && undone;
+        std::cout << "    " << skill << " -> " << to << ": " << now["supports"].dump() << (lost.isEmpty() ? "" : "; " + note->text().toStdString()) << "\n";
+        check(now["supports"] == want, std::string(skill) + " changed to " + to + " keeps the supports that fit, as they were");
+        check(named, std::string(skill) + " to " + to + ": one change, the supports lost are named, and Undo brings them back");
+        check(asPicker, std::string(skill) + " to " + to + ": what stays is what the support picker offers");
+    };
+    swap("passive", 1, "Fearless", {restrain, seal, none, aura, none}, "Cruelty", {restrain, seal, none, aura, none});
+    swap("passive", 0, "Fearless", {restrain, seal, aura, none, none}, "Summon Thunder Magus", {restrain, seal, none, none, none});
+    swap("active", 0, "Chain Lightning", {medium, control, web, none, none}, "Homing Frost Bolt", {medium, control, none, none, none});
+    swap("active", 2, "Thunder Spike", {multistrike, {{"name", "Willpower"}}, none, none, none}, "Chain Lightning", {none, {{"name", "Willpower"}}, none, none, none});
+    swap("active", 1, "Chain Lightning", {medium, control, web, none, none}, "Summon Machine Guard", {medium, control, none, none, none});
+    // Wind Projectiles was there only for the Projectile tag Whirling Blade gives.
+    swap("active", 0, "Whirlwind", {wind, multistrike, none, none, blade}, "Thunder Spike", {none, multistrike, none, none, none});
+    // A file with a support twice: one stays.
+    swap("active", 0, "Chain Lightning", {control, control, none, none, none}, "Homing Frost Bolt", {control, none, none, none, none});
+    editor.setSkillAt("active", 0, "");
+    const bool cleared = build["skills"]["active"][0].is_null() && note->isHidden();
+    editor.setSkillAt("active", 0, "Chain Lightning", 20);
+    check(cleared && build["skills"]["active"][0]["supports"] == json::array({none, none, none, none, none}),
+          "an emptied slot loses its supports: the next skill starts with none");
+}
+
+// The slot's Full DPS and Enabled ticks stay as they were (owner, 2027-01-01), on or off; an emptied slot starts afresh.
+void checkSkillSwapTicks(const tob::GameData& game) {
+    nlohmann::json build = {{"skills", {{"main", "Chain Lightning"},
+                                        {"active", {{{"name", "Chain Lightning"}}, {{"name", "Thunder Spike"}, {"full_dps", true}}, {{"name", "Aim"}}}},
+                                        {"passive", {{{"name", "Fearless"}, {"enabled", false}},
+                                                     {{"name", "Cruelty"}, {"enabled", true}},
+                                                     {{"name", "Summon Thunder Magus"}, {"enabled", true}, {"full_dps", true}}}}}}};
+    SkillsEditor editor(game.skills, game.traits);
+    editor.setBuild(&build);
+    const nlohmann::json& active = build["skills"]["active"];
+    const nlohmann::json& passive = build["skills"]["passive"];
+    editor.setSkillAt("active", 1, "Homing Frost Bolt", 20);
+    editor.setSkillAt("active", 2, "Whirlwind", 20);
+    auto* box = editor.findChild<QCheckBox*>("fullDps_1");
+    check(active[1].value("name", "") == "Homing Frost Bolt" && active[1].value("full_dps", false) && box && box->isChecked() &&
+              active[2].value("name", "") == "Whirlwind" && !active[2].contains("full_dps"),
+          "a skill swap leaves the slot's Full DPS tick as it was");
+    editor.setSkillAt("passive", 0, "Spell Amplification", 20);
+    editor.setSkillAt("passive", 1, "Steadfast", 20);
+    check(passive[0].value("name", "") == "Spell Amplification" && !passive[0].value("enabled", true) &&
+              passive[1].value("name", "") == "Steadfast" && passive[1].value("enabled", false),
+          "an aura swap leaves the slot's Enabled tick as it was");
+    editor.setSkillAt("passive", 2, "Summon Fire Magus", 20);
+    const bool magus = passive[2].value("full_dps", false);
+    editor.setSkillAt("passive", 2, "Swiftness", 20);
+    check(magus && passive[2].value("name", "") == "Swiftness" && !passive[2].contains("full_dps"),
+          "Full DPS stays from one Spirit Magus to another, not on an aura, which has no such box");
+    editor.setSkillAt("passive", 0, "");
+    editor.setSkillAt("passive", 0, "Fearless", 20);
+    check(passive[0].value("enabled", false), "a skill put in an emptied slot is enabled");
+}
+
+// The same with a hero trait's Clockwork Core in slot 2: it is the trait's, so it follows the trait's own rule and is never
+// named as lost; a support of yours it takes the place of is.
+void checkSkillSwapTrait(const Selftest& self) {
+    const tob::GameData& game = self.game;
+    nlohmann::json build = readJson(self.dataDir / "builds" / "youga_ultimate_one.json");
+    SkillsEditor editor(game.skills, game.traits);
+    editor.setBuild(&build);
+    auto* note = editor.findChild<QLabel*>("lostSupports");
+    const nlohmann::json& slot = build["skills"]["active"][0];
+    editor.setSkillAt("active", 0, "Thunder Spike", 20);
+    const bool gone = note && !slot["supports"][1].is_object() && !note->text().contains("Clockwork Core");
+    build["skills"]["active"][0]["supports"] = {nullptr, {{"name", "Willpower"}}, nullptr, nullptr, nullptr};
+    editor.setSkillAt("active", 0, "Chain Lightning", 20);
+    check(gone && slot["supports"][1].value("name", "") == "Clockwork Core" && slot["supports"][1].value("trait", false) &&
+              !note->isHidden() && note->text().contains("Willpower"),
+          "a trait's Clockwork Core comes and goes with the main skill; a support it replaces is named");
 }
 
 // Immolating World puts True Flame Immolation in slot 1 (owner, 2026-10-28), keeping the slot's supports, and only
@@ -1099,6 +1252,10 @@ void selftestSkills(const Selftest& self) {
     checkGemLevels(self);
     checkSkillHoverCards(self);
     checkDragAndDrop(self);
+    checkAnySupportSlot(self.game);
+    checkSkillSwap(self.game);
+    checkSkillSwapTicks(self.game);
+    checkSkillSwapTrait(self);
     checkImmolatingWorld(self);
     checkBarrierBurst(self);
     checkScentBottles(self);

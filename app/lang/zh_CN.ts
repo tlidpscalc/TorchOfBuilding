@@ -13571,10 +13571,6 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">%1 不能与 %2（栏位 %3）同时使用：请更换该栏位。</translation>
     </message>
     <message>
-        <source>Slot %1 is empty: slots fill in order, so fill it first.</source>
-        <translation type="unfinished">栏位 %1 为空：栏位须按顺序填入，请先填入该栏位。</translation>
-    </message>
-    <message>
         <source>Picks go in slot %1. Click it again to fill the free slots instead.</source>
         <translation type="unfinished">所选技能会放入栏位 %1。再次点击可改为填入空栏位。</translation>
     </message>
@@ -13792,14 +13788,6 @@ gives the shot that consumes it its support.</source>
         <translation type="unfinished">由%1赋予：替换主技能。</translation>
     </message>
     <message>
-        <source>Select skill</source>
-        <translation type="unfinished">选择技能</translation>
-    </message>
-    <message>
-        <source>Click to choose this slot&apos;s skill</source>
-        <translation type="unfinished">点击选择此栏位的技能</translation>
-    </message>
-    <message>
         <source>Auto</source>
         <translation type="unfinished">自动</translation>
     </message>
@@ -13858,6 +13846,18 @@ gives the shot that consumes it its support.</source>
     <message>
         <source>Cannot support the main skill</source>
         <translation type="unfinished">无法辅助主技能</translation>
+    </message>
+    <message>
+        <source>Supports not kept on %1: %2</source>
+        <translation type="unfinished">未保留在 %1 上的辅助技能：%2</translation>
+    </message>
+    <message>
+        <source>(empty)</source>
+        <translation type="unfinished">（空）</translation>
+    </message>
+    <message>
+        <source>Click to select this slot; its skill is changed on the board</source>
+        <translation type="unfinished">点击选中此栏位；在右侧面板上更换技能</translation>
     </message>
 </context>
 <context>

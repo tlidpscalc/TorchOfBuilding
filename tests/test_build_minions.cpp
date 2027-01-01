@@ -964,8 +964,20 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
     // Without Fuel War, troops come back only with casts: 0.25 a second, 2 at a time.
     CHECK(calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime}, {{"troop skill casts per second", 0.25}}))).dps ==
           Approx(0.25 * 2.0 * each));
-    // No recasts: the troops explode once and never come back.
-    CHECK(calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime}))).dps == Approx(0.0));
+    // You recast them by hand at your Cast Speed (owner, 2027-01-01): the card's 1.25 a second, 2 at a time.
+    CHECK(calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime}))).dps == Approx(1.25 * 2.0 * each));
+    CHECK(calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime, "+100% Cast Speed"}))).dps == Approx(2.5 * 2.0 * each));
+    // Not with the Hand Cast box off: the troops explode once and never come back. Troops that stay up are not recast.
+    nlohmann::json boxOff = troopBuild({calling, atATime});
+    boxOff["skills"]["active"][0]["hand_cast"] = false;
+    CHECK(calculateMainSkillDps(loadBuild(data, boxOff)).dps == Approx(0.0));
+    CHECK(calculateMainSkillDps(loadBuild(data, troopBuild({"+100% Cast Speed"}))).dps == Approx(calculateMainSkillDps(loadBuild(data, troopBuild({}))).dps));
+    // A Mobility Skill's casts take their share of the time.
+    nlohmann::json blink = troopBuild({calling, atATime});
+    blink["skills"]["active"].push_back({{"name", "Blink"}, {"level", 20}});
+    const double withBlink = calculateMainSkillDps(loadBuild(data, blink)).dps;
+    CHECK(withBlink < 1.25 * 2.0 * each * 0.95);
+    CHECK(withBlink > 1.25 * 2.0 * each * 0.7);
 
     // Mechanical Parts (answers 9-11): 30% of explosions drop one, each counted for 4 s: 0.3 x troops x 4 held, whole
     // stacks. Unstoppable Wave +5% each (up to 10), Guerilla Tactics +3% each on Self-Destruct (up to 20), Artificial
@@ -1011,7 +1023,7 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
 // that fill only the free places.
 TEST_CASE("Self-Destruct takes its time: a stand Minion Attack Speed shortens, a charge, and casts into free places (owner, 2026-12-31)") {
     const GameData& data = gameData();
-    auto rates = [&](int level, double attackSpeed, double casts, std::optional<double> seconds = {}) {
+    auto rates = [&](int level, double attackSpeed, double casts, std::optional<double> seconds = {}, bool rally = false) {
         nlohmann::json skill = {{"name", "Summon Machine Guard"}, {"level", level}, {"supports", nlohmann::json::array()}};
         nlohmann::json build = {{"name", "troops"}, {"skills", {{"main", "Summon Machine Guard"}, {"active", {skill}}}}};
         nlohmann::json lines = {"Allows you to click the Trait Skill to gain Charge Calling for 6 s. Cooldown: 6 s",
@@ -1019,6 +1031,7 @@ TEST_CASE("Self-Destruct takes its time: a stand Minion Attack Speed shortens, a
                                 "activate Self-Destruct Protocol and Charge at the enemy in the next 1 s, self-destructing upon colliding "
                                 "with an enemy or being defeated to deal Physical Attack Damage to enemies within the area"};
         if (attackSpeed != 0.0) lines.push_back(std::format("{:+g}% Minion Attack Speed", attackSpeed));
+        if (rally) lines.push_back("Synthetic Troop Minions summoned at a time +1");
         build["items"] = {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}};
         build["config"]["vars"]["troop skill casts per second"] = casts;
         if (seconds) build["config"]["vars"]["self-destruct seconds"] = *seconds;
@@ -1030,8 +1043,8 @@ TEST_CASE("Self-Destruct takes its time: a stand Minion Attack Speed shortens, a
 
         return std::tuple{toExplode, r.dps, state.main.minions.troops};
     };
-    CHECK(std::get<0>(rates(10, -4.0, 1.25)) == Approx(0.44 / 0.96 + 0.13));
-    CHECK(std::get<0>(rates(10, 23.0, 1.25)) == Approx(0.44 / 1.23 + 0.13));
+    CHECK(std::get<0>(rates(10, -4.0, 1.25)) == Approx(0.44 / 0.96 + 0.18));
+    CHECK(std::get<0>(rates(10, 23.0, 1.25)) == Approx(0.44 / 1.23 + 0.18));
     // 3 places and a cast every 0.533 s: with 0.65 s to explode 3 explosions every two casts (2, 1, 2, 1), 2.81 a second;
     // exploding before the next cast, 2 each cast.
     const auto [slow, slowDps, places] = rates(10, 0.0, 1.875, 0.65);
@@ -1040,6 +1053,13 @@ TEST_CASE("Self-Destruct takes its time: a stand Minion Attack Speed shortens, a
     CHECK(slowDps / quickDps == Approx(3.0 / 4.0));
     // At a cast every 0.8 s both fill each cast.
     CHECK(std::get<1>(rates(10, 0.0, 1.25, 0.65)) == Approx(std::get<1>(rates(10, 0.0, 1.25, 0.5))));
+    // The owner's two clips of 2027-01-01: 4 places, 3 at a time, a cast every 0.452 s. Close (0.40 s) each cast brings 3; from
+    // further off (0.50 s) 3, 1, 3, 1, so 4 every two casts.
+    const auto [close, closeDps, four] = rates(20, 0.0, 2.21, 0.40, true);
+    REQUIRE(four == 4);
+    // At +52% (sheet) the app's own time is just past the gap: 276 explosions in 134 casts, not 3 a cast.
+    CHECK(std::get<1>(rates(20, 52.0, 2.21, {}, true)) / closeDps == Approx(4.0 / 6.0));
+    CHECK(std::get<1>(rates(20, 0.0, 2.21, 0.50, true)) / closeDps == Approx(4.0 / 6.0));
 }
 
 TEST_CASE("Troop and Magus skills are marked so the hero's skill slots leave them out (owner, 2026-12-04)") {

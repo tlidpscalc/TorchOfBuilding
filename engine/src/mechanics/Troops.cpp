@@ -3,6 +3,7 @@
 
 #include "CalcContext.h"
 #include "SheetRows.h"
+#include "SkillUse.h"
 #include "DpsOnly.h"
 #include "tob/MinionDefence.h"
 
@@ -30,7 +31,8 @@ static double shareUp(const ModDB& own, std::string_view flag, const EvalContext
 // deal Double Damage and inflict Ignite, Wilt and Trauma as you do, from their own lines (owner, 2026-11-03).
 // Recasts (owner, 2026-11-03): Summon Grim Phantom is cast on its cooldown; another troop skill is cast by its
 // Activation Medium every few seconds (Rhythm), at your Cast Speed with Config "recast troop skills at cast speed", or
-// never once its troops are up (Config "troop skill casts per second" sets the rate). Each cast resummons troops in
+// never once its troops are up (Config "troop skill casts per second" sets the rate). Charge Calling's troops explode, so
+// without Fuel War with War or a trigger you recast them by hand at your Cast Speed (owner, 2027-01-01). Each cast resummons troops in
 // order, one at a time (+N with Rally), so each troop is replaced once every troops / N casts, and its cooldowns start
 // over: a cooldown skill is used ceil(time between resummons / cooldown) times per resummon. Pyromania's Persistent
 // Fire Damage is that much a second, as damage over time (no crit, Double Damage or armor). ASSUMED: the troop skill's
@@ -280,9 +282,13 @@ void CalcContext::commandSteps() {
 
 void CalcContext::troopUses() {
     const bool withSummon = std::ranges::any_of(s.minions.skills, [](const MainSkill::MinionSkill& ms) { return ms.withSummon; });
+    // Charge Calling's troops explode: recast by hand in the time your other casts leave, unless the Hand Cast box is off.
+    const bool byHand = std::ranges::any_of(s.minions.skills, [](const MainSkill::MinionSkill& ms) { return ms.selfDestruct; }) &&
+                        base("FuelWarEvery") <= 0.0 && skillUsed(s);
     if (const double every = base("TriggerEvery"); every > 0.0) recasts = 1.0 / every;
-    else if (withSummon || cfg.flag("recast troop skills at cast speed")) {
-        recasts = std::min(kMaxActionsPerSecond, s.baseCastSpeed * (1.0 + db.sum(ModType::Increased, {"CastSpeed", "Speed"}, ctx) / 100.0) *
+    else if (byHand || withSummon || cfg.flag("recast troop skills at cast speed")) {
+        recasts = (byHand ? loopShare : 1.0) *
+                  std::min(kMaxActionsPerSecond, s.baseCastSpeed * (1.0 + db.sum(ModType::Increased, {"CastSpeed", "Speed"}, ctx) / 100.0) *
                                                      db.more({"CastSpeed", "Speed"}, ctx));
     }
     // A Module's 4 s cooldown is 0.1 s with Moto's Order Calling (owner, 2026-11-04).
@@ -610,11 +616,11 @@ void CalcContext::risingEdge() {
 }
 
 // Seconds from a troop's summon to its explosion (owner's three clips of 2026-12-31, Machine Guards): it stands 27.6 clip
-// frames (1/60 s) at -4% Minion Attack Speed and 20.9 at +23%, so 0.44 s / (1 + bonus), then charges: 0.13 s summoned
-// touching the dummy, about 0.3 s from further off. ASSUMED: summoned touching the dummy, a Module's troop as a Machine
-// Guard, additional Attack Speed as the plain. At most 1 s (Self-Destruct Protocol). Config "self-destruct seconds" sets it.
+// frames (1/60 s) at -4% Minion Attack Speed and 20.9 at +23%, so 0.44 s / (1 + bonus) (also at +52% and +112%, clips of
+// 2027-01-01), then charges: 0.13 s from touching the dummy, about 0.3 s from further off, 0.17 and 0.20 s over all the
+// troops of two runs standing at it, so 0.18 s. ASSUMED: you stand at the dummy, a Module's troop as a Machine Guard, additional Attack Speed as the plain. At most 1 s (Self-Destruct Protocol). Config "self-destruct seconds" sets it.
 double CalcContext::selfDestructSeconds(const MainSkill::MinionSkill& ms) {
-    constexpr double kStandSeconds = 0.44, kChargeSeconds = 0.13;
+    constexpr double kStandSeconds = 0.44, kChargeSeconds = 0.18;
     const EvalContext mc = skillCtx(ms);
     const double speed = (1.0 + troopDb.sum(ModType::Increased, {"AttackSpeed", "Speed"}, mc) / 100.0) * troopDb.more({"AttackSpeed", "Speed"}, mc);
     return std::clamp(cfg.varOr("self-destruct seconds", kStandSeconds / std::max(0.01, speed) + kChargeSeconds), 0.0, 1.0);

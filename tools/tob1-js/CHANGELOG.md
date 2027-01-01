@@ -2,6 +2,10 @@
 
 ## 0.2.5
 
+- Types: `Build.versions` (`BuildVersion`, `PatchOperation`): the build's earlier releases, oldest first (Build
+  Snapshots in the app), which codes made by TorchOfBuilding 0.15.0 on can carry (docs/build-format.md §17). Every
+  version after the first is a JSON Patch from the one before. A reader that ignores them shows the build as it is
+  now. Decoding is unchanged.
 - Types: `ReportedIds.items[].sections`: where each of a worn item's lines comes from (`base` for a weapon's base
   stats, `base_affix`, `prefix`, `suffix`, a legendary's `implicit`, `legendary`, `choice`, ...) and its place in the
   craft block, which codes made by the TorchOfBuilding release after 0.12.5 carry (docs/share-code-format.md).

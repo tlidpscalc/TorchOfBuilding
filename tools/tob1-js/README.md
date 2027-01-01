@@ -172,7 +172,7 @@ planner's game logic.
 ### Types
 
 `Build` and its parts (`Skills`, `Skill`, `Support`, `Item`, `Craft`, `TalentPage`, `Prism`, `Pactspirit`,
-`Slate`, `HeroMemory`, `Follower`, `Config`, `Loadouts`...) follow `build-format.md`. Every field is optional and
+`Slate`, `HeroMemory`, `Follower`, `Config`, `Loadouts`, `BuildVersion`...) follow `build-format.md`. Every field is optional and
 every object accepts unknown keys, because readers should ignore fields they do not know and writers should keep
 them.
 

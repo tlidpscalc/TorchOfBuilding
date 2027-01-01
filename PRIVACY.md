@@ -51,7 +51,10 @@ by another developer, not by TorchOfBuilding. The app uses it only when you ask:
 
 - **Import / Share → Share as link**, and only when you press **Create link**: it uploads the build's share code
   (the whole build file, including your Config, notes and dummy runs if the build has any) and the title and name in
-  the window (the title starts as the build's file name, without its folder; change it there if you like). **Anyone with the link can see the build.** No install id or API key is sent. The app keeps the link's
+  the window (the title starts as the build's file name, without its folder; change it there if you like). If the build
+  has Build Snapshots and **With its snapshots** is ticked, every snapshot goes with it: its name, note and date, and
+  the whole build as it was then, so notes or dummy runs you have deleted since may still be in an older one. Untick it
+  to share only the build as it is now. **Anyone with the link can see the build.** No install id or API key is sent. The app keeps the link's
   delete key on your PC, so **Remove link** can take it down again; TLI Companion's own terms and privacy apply to
   what it stores.
 - **Publish it publicly in TLI Companion's build section**, in the same window and off each time you open it: once the link

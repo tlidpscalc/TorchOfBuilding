@@ -296,9 +296,12 @@ void CalcContext::troopUses() {
     if (s.name.starts_with("Module: "))
         for (const Mod& m : db.mods())
             if (m.stat == "ModuleCooldownSet" && db.applies(m, ctx)) troopCooldown = std::min(troopCooldown, m.value);
-    // Moto's Fuel War with War: the troop skill triggered every 0.1 s, past a Modularization Skill's cooldown.
+    // Moto's Fuel War with War: the troop skill triggered every 0.1 s, past a Modularization Skill's cooldown. Every 0.18 s is
+    // a trigger every 5 of the game's 1/30 s frames (the shared Moto 2's player's clip, 2027-01-01: one explosion every 10
+    // frames). ASSUMED: the nearest whole frame, not the one below (0.18 s is 5.4, so both give 5).
     if (flagSet("IgnoreModuleCooldown") && s.name.starts_with("Module: ")) troopCooldown = 0.0;
-    if (const double every = base("FuelWarEvery"); every > 0.0) recasts = std::max(recasts, 1.0 / every);
+    if (const double every = base("FuelWarEvery"); every > 0.0)
+        recasts = std::max(recasts, kFramesPerSecond / std::max(1.0, std::round(every * kFramesPerSecond)));
     if (troopCooldown > 0.0 && characterRecovery > 0.0) recasts = std::min(recasts, characterRecovery / troopCooldown);
     recasts = std::max(0.0, cfg.varOr("troop skill casts per second", recasts));
     const double atATime = std::min<double>(std::max(1, s.minions.troops), std::max(1.0, 1.0 + base("TroopsSummonedAtATime")));
@@ -1186,7 +1189,8 @@ void CalcContext::troopHits() {
         }
         sheetHit[i] = hit;
         sheetCritChance[i] = chance;
-        sheetCritMultiplier[i] = critMultiplier;
+        // As the game's sheet shows it: what hits that crit deal more is a row of its own (owner, 2027-01-01).
+        sheetCritMultiplier[i] = critMultiplier / troopDb.more({"CritHitDamage", "CritDamageTaken"}, mc);
         // Blitz Strike's bonus on the next Burst Hammer: the share of Burst Hammers that follow one.
         double next = 1.0;
         for (std::size_t j = 0; j < n; ++j)
@@ -1481,8 +1485,8 @@ void CalcContext::troopSheet() {
                     w.sources(row, troopDb, ModType::Base, {"CritDamage"}, mc, true);
                     if (critShare > 0.0)
                         row.sources.push_back({std::format("{:g}% of yours", critShare * 100.0), std::format("{:+.4g}%", critShare * yourCritDamage)});
-                    w.sources(row, troopDb, ModType::Additional, {"CritHitDamage"}, mc, true);
                 }
+                w.additional(group, "Additional damage on Critical Strike", troopDb, {"CritHitDamage"}, mc);
             }
             for (DamageType t : kAllDamageTypeList)
                 if (t != DamageType::Physical)
@@ -1500,6 +1504,7 @@ void CalcContext::troopSheet() {
             EvalContext c = skillCtx(s.minions.skills.front());
             c.damageTypes = bit(s.minions.skills.front().damageType);
             w.additional(engineOnly, "Enemy damage taken", troopDb, {"DamageTaken", "HitDamageTaken"}, c);
+            w.additional(engineOnly, "Enemy Critical Strike Damage taken", troopDb, {"CritDamageTaken"}, c);
         }
         // Overload's "+60% additional damage" takes Overload Effect and Empower Effect bonuses (troopOverload); a Magus'
         // Empower Skill buff takes the Magi's Empower Skill Effect (troopRotation).

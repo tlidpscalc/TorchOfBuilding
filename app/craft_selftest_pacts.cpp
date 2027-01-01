@@ -65,6 +65,25 @@ void checkFollowerLines(const nlohmann::json& followers, const nlohmann::json& s
                     "Follower reaps 0.1s of Damage Over Time when dealing Damage Over Time. The effect has a 1s Recovery Time "
                     "against the same target") != wl.end(),
           "a follower's Reaping Agony is written as the follower's own reap");
+    nlohmann::json fork = {{"follower", {{"letter", witch["follower"]["letter"]}, {"innate", {{"name", "Tartarus: Forking Thunder III"}}}}}};
+    FollowerEditor::writeLines(fork, followers, skills);
+    check(fork["follower"]["player_lines"] == nlohmann::json::array({"This skill inflicts Mark on Critical Strike"}), "a follower's Mark reaches the player");
+    // So do its debuffs that name no enemy (owner, 2027-01-01), each from its own pool.
+    const auto debuff = [&](const char* skill, const char* mod, bool tempered, const char* starts) {
+        nlohmann::json entry = {{"name", skill}};
+        if (tempered) entry["tempered"] = mod;
+        else entry["supports"] = {mod};
+        nlohmann::json b = {{"follower", {{"letter", witch["follower"]["letter"]}, {"innate", entry}}}};
+        FollowerEditor::writeLines(b, followers, skills);
+        const auto& written = b["follower"]["player_lines"];
+        const bool up = std::ranges::any_of(written, [&](const nlohmann::json& l) { return l.is_string() && l.get<std::string>().starts_with(starts); });
+        check(up, std::string("a follower's debuff reaches the enemy: ") + skill + " / " + mod + (up ? "" : " " + written.dump()));
+    };
+    debuff("Tartarus: Leap Attack III", "Chance Paralysis", true, "This skill inflicts Paralysis on hit");
+    debuff("Tartarus: Thunder Spike III", "Weakened Elements", true, "-5% Elemental Resistance for the target");
+    debuff("Origin Tartarus: Shackles of Malice III", "Amplification", false, "Deep Corrosion : -12% Erosion Resistance");
+    debuff("Origin Tartarus: Safeguard Ring III", "Breakthrough", true, "Brand of Agony : Can inflict 1 additional Curse(s)");
+    debuff("Origin Tartarus: Safeguard Ring III", "Breakthrough", true, "Followers can inflict 4 additional Curse(s)");
     // Debuffs on "the target" and what your buffs gain reach the player; an ailment asked for is not one inflicted.
     nlohmann::json mammoth = {{"follower", {{"letter", {{"title", "Witch Rat Follower"}, {"rarity", "Legendary"}, {"slots", 2}}},
                                             {"innate", {{"name", "Tartarus: Nether Grasp III"}}},

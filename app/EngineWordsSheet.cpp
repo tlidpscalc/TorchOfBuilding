@@ -95,6 +95,7 @@ const char* const kTheSheetRows[] = {   // the sheet's rows
     QT_TRANSLATE_NOOP("EngineWords", "Additional Tangle Attach Quantity"),
     QT_TRANSLATE_NOOP("EngineWords", "Trigger interval"),
     QT_TRANSLATE_NOOP("EngineWords", "Next breakpoint"),
+    QT_TRANSLATE_NOOP("EngineWords", "Additional damage on Critical Strike"),
     QT_TRANSLATE_NOOP("EngineWords", "Enemy Critical Strike Damage taken"),
     QT_TRANSLATE_NOOP("EngineWords", "Enemy Damage over Time taken"),
     QT_TRANSLATE_NOOP("EngineWords", "Frostbite Effect"),

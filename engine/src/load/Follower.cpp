@@ -35,6 +35,22 @@ static bool grantsAmplification(const GameData& data, const nlohmann::json& f) {
     return (innate != f.end() && grants(*innate)) || std::ranges::any_of(arr(f, "skills"), grants);
 }
 
+// Whether one of its skills keeps the enemy Marked (Tartarus: Forking Thunder: "guaranteed to land Critical Strikes", "This skill
+// inflicts Mark on Critical Strike"; a player's clip, 2027-01-01: crits x5.45 of a plain hit, x4.91 without Mark, x5.40 with it). Read
+// from the cards: builds saved before the Follower tab kept the line have it only there. Unticked on that tab, it does not count.
+static bool marksEnemy(const GameData& data, const nlohmann::json& f) {
+    static constexpr const char* kLine = "This skill inflicts Mark on Critical Strike";
+    const auto choices = f.find("line_choices");
+    auto marks = [&](const nlohmann::json& s) {
+        const std::string name = s.is_object() ? s.value("name", "") : "";
+        const nlohmann::json* card = name.empty() ? nullptr : data.skill(name);
+        if (!card || card->dump().find(kLine) == std::string::npos) return false;
+        return choices == f.end() || !choices->is_object() || choices->value(name + "|" + kLine, true);
+    };
+    const auto innate = f.find("innate");
+    return (innate != f.end() && marks(*innate)) || std::ranges::any_of(arr(f, "skills"), marks);
+}
+
 // Minions are allies too (owner, 2026-12-31): a buff for "allies" is theirs as well as yours. For the mods one line added, from
 // `first` on: a copy for the Minions, a state as their own (CalcContext::minionStates). Debuffs on the enemy reach them already.
 // Fervor and Blessings are theirs too (owner, 2026-12-31); how much they hold is in allyBlessings and minionFervor (Troops.cpp).
@@ -113,6 +129,7 @@ void LoadContext::followerLines() {
             b.config.vars.try_emplace("follower mystic spread chance", circle->value("chance", 0.5));
             b.config.vars.try_emplace("follower spell burst", circle->value("bursts", true) ? 1.0 : 0.0);
         }
+        if (marksEnemy(data, f)) b.externalDebuffs.insert("InflictMark");
         for (const auto& a : arr(f, "ailments")) b.externalAilments.push_back(a.get<std::string>());
     }
 }

@@ -1410,7 +1410,8 @@ TOB_NOINLINE void addChargeCallingRules(std::vector<Rule>& r) {
     moto(R"(^skills triggered this way ignore the cooldown of modularization skills$)",
          [](const std::smatch&, std::vector<Mod>& out) { out.push_back(make("IgnoreModuleCooldown", ModType::Flag, 1.0)); });
     // Mechanical Parts (owner, 2026-11-10): a chance on each Self-Destruct, picked up at once; each pick-up counts on its
-    // own for 4 s ("recently"), so the stacks are the parts of the last 4 s (Troops.cpp selfDestructRate).
+    // own for 4 s ("recently"), so the stacks are the parts of the last 4 s (Troops.cpp selfDestructRate). That is an average,
+    // so its fraction counts (owner, 2027-01-01).
     moto(R"(^\+?([\d.]+)% chance for a synthetic troop minion to drop 1 mechanical part when it initiates self-destruct protocol\b.*$)",
          [](const std::smatch& m, std::vector<Mod>& out) { out.push_back(make("MechanicalPartChance", ModType::Base, std::stod(m[1].str()))); });
     // Unstoppable Wave: for every troop attack, Self-Destruct included.
@@ -1418,13 +1419,13 @@ TOB_NOINLINE void addChargeCallingRules(std::vector<Rule>& r) {
          [](const std::smatch& m, std::vector<Mod>& out) {
              Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
              mod.requiredTags = bit(SkillTag::Minion);
-             mod.per = PerStat{.var = "mechanical parts picked up recently", .per = 1.0, .maxSteps = std::stod(m[2].str())};
+             mod.per = PerStat{.var = "mechanical parts picked up recently", .per = 1.0, .maxSteps = std::stod(m[2].str()), .exact = true};
              out.push_back(std::move(mod));
          });
     // Guerilla Tactics: on Self-Destruct alone. Its Charge Speed is read but not counted yet (seconds to explode open).
     moto(R"(^\+?([\d.]+)% additional self-destruct protocol charge speed and \+?([\d.]+)% additional self-destruct protocol damage for each mechanical part collected recently\. stacks up to (\d+) time.*$)",
          [](const std::smatch& m, std::vector<Mod>& out) {
-             const PerStat per{.var = "mechanical parts picked up recently", .per = 1.0, .maxSteps = std::stod(m[3].str())};
+             const PerStat per{.var = "mechanical parts picked up recently", .per = 1.0, .maxSteps = std::stod(m[3].str()), .exact = true};
              Mod speed = make("SelfDestructChargeSpeed", ModType::Additional, std::stod(m[1].str()));
              speed.per = per;
              out.push_back(std::move(speed));

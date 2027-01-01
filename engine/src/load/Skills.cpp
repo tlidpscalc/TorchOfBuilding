@@ -1209,10 +1209,12 @@ void LoadContext::triggeredSkills() {
     std::vector<std::tuple<std::string, int, std::string>> triggered;
     std::map<std::string, double> triggerInterval;
     std::vector<std::pair<std::string, std::pair<const nlohmann::json*, int>>> curseTriggers;   // in the order first met
+    std::set<std::string> followers;   // the curses your follower inflicts
     std::map<std::string, double> curseCooldown;   // each triggered curse's line cooldown (s)
     for (const Mod& m : b.mods.mods()) {
         if (m.stat == "TriggeredSkill")
             triggered.emplace_back(m.group, static_cast<int>(m.value), m.conditions.empty() ? "" : m.conditions.front().flag);
+        if (m.stat == "FollowerCurse") followers.insert(normalizeText(m.group));
         if (m.stat == "TriggeredSkillInterval") triggerInterval[m.group] = std::max(triggerInterval[m.group], m.value);
     }
     for (const auto& [skill, level, condition] : triggered) {
@@ -1260,6 +1262,7 @@ void LoadContext::triggeredSkills() {
         if (known == curseTriggers.end()) curseTriggers.push_back({name, {card, level}});
         else known->second.second = std::max(known->second.second, level);
         if (condition == "has minions" && std::ranges::find(b.minionCurses, name) == b.minionCurses.end()) b.minionCurses.push_back(name);
+        if (followers.contains(normalizeText(skill)) && std::ranges::find(b.followerCurses, name) == b.followerCurses.end()) b.followerCurses.push_back(name);
         // The shortest cooldown among its lines renews it most often (a line with none: as often as hits come).
         if (!curseCooldown.contains(name) || interval < curseCooldown[name]) curseCooldown[name] = interval;
     }

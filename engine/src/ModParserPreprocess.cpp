@@ -99,6 +99,10 @@ std::vector<std::pair<Re, std::string>> followerGearAndSentryRewrites() {
         {re(R"(^-([\d.]+)% elemental resistance for enemies within [\d.]+ ?m$)"), "penetrates $1% of elemental resistance"},
         // Corroded Heart (The Coward's Counterfire), the same cut with Erosion.
         {re(R"(^-([\d.]+)% elemental and erosion resistance for enemies within [\d.]+ ?m$)"), "penetrates $1% of elemental and erosion resistance"},
+        // The follower's Weakened Elements. Its second half is the damage the target deals (tlidb's Chinese and Russian pages; the
+        // English one says "dealt to the target"), so it protects you.
+        {re(R"(^-([\d.]+)% elemental resistance for the target and -([\d.]+)% additional elemental damage dealt to the target for [\d.]+ ?s when this skill hits an enemy$)"),
+         "penetrates $1% of elemental resistance and -$2% additional elemental damage taken"},
         // The follower's Deep Corrosion: "-12% Erosion Resistance for the target for 4s when this skill hits an enemy", up all
         // fight as its other debuffs.
         {re(R"(^(?:[a-z][a-z' -]* : )?-([\d.]+)% (fire|cold|lightning|erosion|elemental) resistance for the target for [\d.]+ ?s when this skill hits an enemy$)"),

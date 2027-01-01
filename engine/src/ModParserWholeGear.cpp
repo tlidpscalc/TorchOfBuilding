@@ -649,21 +649,24 @@ TOB_NOINLINE void addSet3GearRules(std::vector<Rule>& r) {
                          return true;
                      }});
     // Followers' curses (owner, 2026-12-04): on the monster, so they count for you, and they take slots in its one curse
-    // limit, shared with yours. "Followers can inflict 4 additional Curse(s)" raises that shared limit (ASSUMED: else the
-    // line would do nothing). Origin Tartarus: Safeguard Ring's Brand of Agony: "Can inflict 1 additional Curse(s), and
-    // units within the Safeguard Ring summoned by this skill are cursed by Lv. 20 Entangled Pain": a slot more and the
-    // curse on the dummy, as a triggered curse (the curse limit keeps the best ones).
+    // limit, shared with yours. "Followers can inflict 4 additional Curse(s)" gives places only the follower's fill (owner,
+    // 2027-01-01). Origin Tartarus: Safeguard Ring's Brand of Agony: "Can inflict 1 additional Curse(s), and
+    // units within the Safeguard Ring summoned by this skill are cursed by Lv. 20 Entangled Pain": a place more, the
+    // follower's too, and the curse on the dummy, as a triggered curse (the curse limit keeps the best ones).
     r.push_back(Rule{re(R"(^followers can inflict (\d+) additional curses?$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         out.push_back(make("MaxCurses", ModType::Base, std::stod(m[1].str())));
+                         out.push_back(make("FollowerMaxCurses", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
     r.push_back(Rule{re(R"(^(?:brand of agony ?: ?)?can inflict (\d+) additional curses?, and units within the safeguard ring summoned by this skill are cursed by lv\. (\d+) (.+?)\.?$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         out.push_back(make("MaxCurses", ModType::Base, std::stod(m[1].str())));
+                         out.push_back(make("FollowerMaxCurses", ModType::Base, std::stod(m[1].str())));
                          Mod curse = make("TriggeredSkill", ModType::Base, std::stod(m[2].str()));
                          curse.group = m[3].str();
+                         Mod whose = make("FollowerCurse", ModType::Flag, 1.0);
+                         whose.group = curse.group;
                          out.push_back(std::move(curse));
+                         out.push_back(std::move(whose));
                          return true;
                      }});
     // Main-hand weapon for Spells (CalcContext::mainHandForSpells).

@@ -775,6 +775,20 @@ TEST_CASE("Synthetic Troop and Spirit Magus sheets: each minion skill's rows and
     REQUIRE(critDamage != guard.sheet.end());
     CHECK(critDamage->value == "200%");
     CHECK(fromRing(&*critDamage));
+    CHECK_FALSE(row(guard, "Overpower", "Additional damage on Critical Strike"));
+    // "+20% additional damage on Critical Strike" is a row of its own, not in Critical Strike Damage, as in game (owner,
+    // 2027-01-01: 409% on the sheet with the line on the weapon).
+    nlohmann::json armed = build("Summon Machine Guard", {"+50% Minion Critical Strike Damage", "Minions gain the Main-Hand Weapon's bonuses."});
+    armed["items"].push_back({{"slot", "Main Hand"}, {"name", "Test Wand"}, {"type", "Wand"},
+                              {"lines", {"100 - 200 Physical Damage", "500 Critical Strike Rating", "1.5 Attack Speed",
+                                         "+20% additional damage on Critical Strike"}}});
+    const SkillDpsResult onCrit = calculateMainSkillDps(loadBuild(data, armed));
+    const SheetStat* multiplier = row(onCrit, "Overpower", "Additional damage on Critical Strike");
+    REQUIRE(multiplier);
+    CHECK(multiplier->value == "20%");
+    CHECK(onCrit.critMultiplier == Approx(2.4));   // what a crit deals has both
+    REQUIRE(row(onCrit, "Overpower", critDamage->name.c_str()));
+    CHECK(row(onCrit, "Overpower", critDamage->name.c_str())->value == "200%");
     // Rows the build has nothing for are left out.
     CHECK_FALSE(row(guard, "Overpower", "Fire Penetration"));
 
@@ -979,8 +993,8 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
     CHECK(withBlink < 1.25 * 2.0 * each * 0.95);
     CHECK(withBlink > 1.25 * 2.0 * each * 0.7);
 
-    // Mechanical Parts (answers 9-11): 30% of explosions drop one, each counted for 4 s: 0.3 x troops x 4 held, whole
-    // stacks. Unstoppable Wave +5% each (up to 10), Guerilla Tactics +3% each on Self-Destruct (up to 20), Artificial
+    // Mechanical Parts (answers 9-11): 30% of explosions drop one, each counted for 4 s: 0.3 x troops x 4 held on
+    // average, its fraction too (owner, 2027-01-01). Unstoppable Wave +5% each (up to 10), Guerilla Tactics +3% each on Self-Destruct (up to 20), Artificial
     // Moon +12% for the share of time one came in the last 4 s.
     const char* drop = "+30% chance for a Synthetic Troop Minion to drop 1 Mechanical Part When it initiates Self-Destruct Protocol. "
                        "Mechanical Parts last 1 s";
@@ -988,7 +1002,7 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
     const char* guerilla = "+2% additional Self-Destruct Protocol Charge Speed and +3% additional Self-Destruct Protocol Damage for each "
                            "Mechanical Part collected recently. Stacks up to 20 time(s)";
     const char* moon = "+12% additional Minion Damage if any Mechanical Part is picked up recently. +40% Skill Area for Self-Destruct Protocol";
-    const double held = std::floor(0.3 * 20.0 * 4.0);
+    const double held = 0.3 * 20.0 * 4.0;
     const double base = calculateMainSkillDps(guards).dps;
     auto with = [&](std::initializer_list<const char*> extra, const nlohmann::json& vars = nlohmann::json::object()) {
         std::vector<const char*> lines{calling, atATime, fuel};
@@ -1002,6 +1016,8 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
     CHECK(with({drop, guerilla}) == Approx(base * (1.0 + 0.03 * std::min(20.0, held))));
     CHECK(with({drop, moon}) == Approx(base * (1.0 + 0.12 * (1.0 - std::pow(0.7, 20.0 * 4.0)))));
     CHECK(with({drop, wave}, {{"mechanical parts picked up recently", 30.0}}) == Approx(base * 1.5));   // capped at 10
+    CHECK(with({drop, wave}, {{"mechanical parts picked up recently", 3.6}}) == Approx(base * 1.18));
+    CHECK(with({drop, guerilla}, {{"mechanical parts picked up recently", 3.6}}) == Approx(base * 1.108));
 
     // Heroic Sacrifice (answer 12): +1% additional Self-Destruct Damage for every whole 40 Max Life and Energy Shield.
     const char* heroic = "For every 40 Max Life and Max Energy Shield a Synthetic Troop Minion has, +1% additional damage for the "
@@ -1096,8 +1112,10 @@ TEST_CASE("Fuel War with War: a Machine Guard every third 0.2 s trigger, a Modul
     CHECK(perSecond("Module: Goblin Priest of Elements", 110.0, "0.2") == Approx(3.0 / 1.4).epsilon(0.01));
     CHECK(perSecond("Module: Lean Phantom", 110.0, "0.2") == Approx(1.0 / 0.4).epsilon(0.01));
     CHECK(perSecond("Module: Ent Great Elder", 110.0, "0.2") == Approx(1.0 / 0.4).epsilon(0.01));
-    // Every 0.18 s is 5 or 6 frames: a troop that holds its place for 5 misses the near ones.
-    CHECK(perSecond("Module: Trog 2nd General", 291.0, "0.18") == Approx(3.33).epsilon(0.01));
+    // Every 0.18 s is a trigger every 5 frames: a troop that holds its place for 5 takes every second one (a player's clip of
+    // 2027-01-01, 217 explosions 10 frames apart).
+    CHECK(perSecond("Module: Trog 2nd General", 291.0, "0.18") == Approx(3.0).epsilon(0.001));
+    CHECK(perSecond("Module: Trog 2nd General", 291.0, "0.1") == Approx(5.0).epsilon(0.001));   // 3 frames, whole already
 }
 
 TEST_CASE("Knockback Protocol keeps the enemy Paralyzed, for the troops and for you (owner, 2027-01-01)") {
@@ -2479,6 +2497,28 @@ TEST_CASE("Minions: your Aura, Curse and Infiltration Effect scale what reaches 
     const nlohmann::json none = nlohmann::json::array(), cold = {"Inflicts Cold Infiltration when this skill deals damage to enemies with 1 or more Frostbite Rating"};
     CHECK(frost(cold, none) / frost(none, none) == Approx(1.13));
     CHECK(frost(cold, {"+100% Cold Infiltration Effect"}) / frost(none, none) == Approx(1.26));
+}
+
+// A player's clip (2027-01-01): crits 5.45 times a plain hit, 4.91 in the app until the follower's Mark counted, 5.40 with it.
+TEST_CASE("A follower's Forking Thunder Marks the enemy for your Minions and you, in builds saved without the line too") {
+    auto run = [](const char* skill, const nlohmann::json& follower) {
+        return calculateMainSkillDps(loadBuild(gameData(), {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}},
+                                                            {"follower", follower}}));
+    };
+    const char* fork = "Tartarus: Forking Thunder III";
+    const nlohmann::json none = {{"name", "Test"}, {"player_lines", nlohmann::json::array()}};
+    nlohmann::json innate = none, second = none, unticked = none;
+    innate["innate"] = {{"name", fork}};
+    second["skills"] = {{{"name", "Tartarus: Black Hole III"}}, {{"name", fork}}};
+    unticked["innate"] = {{"name", fork}};
+    unticked["line_choices"] = {{std::string(fork) + "|This skill inflicts Mark on Critical Strike", false}};
+    const SkillDpsResult plain = run("Summon Machine Guard", none);
+    // 5% crits for x1.5, x1.65 with Mark.
+    const double gain = (0.95 + 0.05 * 1.65) / (0.95 + 0.05 * 1.5);
+    CHECK(run("Summon Machine Guard", innate).dps == Approx(plain.dps * gain));
+    CHECK(run("Summon Machine Guard", second).dps == Approx(plain.dps * gain));
+    CHECK(run("Summon Machine Guard", unticked).dps == Approx(plain.dps));
+    CHECK(run("Forking Thunder", innate).dps == Approx(run("Forking Thunder", none).dps * gain));
 }
 
 // The wide check of 2026-12-31: lines that name your Minions beside you and were counted for you alone.

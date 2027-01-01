@@ -103,6 +103,12 @@ bool reachesPlayer(const QString& line) {
     // applied by the Follower").
     if (l.startsWith("gains a type of elemental resonance")) return false;   // the follower's own (resonatesFully)
     if (l.contains("infiltration") && l.contains("inflict")) return true;
+    // Debuffs that name no enemy (owner, 2027-01-01): Forking Thunder's Mark, Leap Attack's Paralysis, resistance cuts "for the
+    // target" (Weakened Elements, Deep Corrosion), Brand of Agony's curse on "units within the Safeguard Ring"; and how many
+    // curses the follower can have on the enemy.
+    if (l.contains("inflicts mark") || l.contains("inflicts paralysis") || l.contains("resistance for the target") || l.contains("are cursed by lv.") ||
+        l.startsWith("followers can inflict"))
+        return true;
     if (l.contains("applied by the follower")) return true;
     // The follower's own reaps (Reaping Agony) deal damage to the dummy (owner, 2026-12-05, issue #11).
     if (l.startsWith("reaps ") && l.contains("damage over time")) return true;

@@ -931,6 +931,19 @@ TEST_CASE("Rampaging Rat's follower lines: Ill Will, Profane and its Effect, Dee
           Approx(hit({toErosion, "Damage penetrates 12% Erosion Resistance"})));
 }
 
+TEST_CASE("A follower's Weakened Elements: 5% less Elemental Resistance on the enemy, which deals you 5% less (owner, 2027-01-01)") {
+    // tlidb's Chinese page: the second half is the Elemental Damage the target deals.
+    const char* weakened = "-5% Elemental Resistance for the target and -5% additional Elemental Damage dealt to the target for 4s when this "
+                           "skill hits an enemy";
+    const ParseResult line = parseModLine(weakened);
+    REQUIRE(line.mods.size() == 2);
+    CHECK(line.mods[0].stat == "Penetration");
+    CHECK(line.mods[1].stat == "IncomingDamage");
+    CHECK(line.mods[1].value == Approx(-5.0));
+    CHECK(skillWith("Test Bolt", {weakened}).hitDps == Approx(skillWith("Test Bolt", {"Damage penetrates 5% Elemental Resistance"}).hitDps));
+    CHECK(skillWith("Test Bolt", {weakened}).hitDps > skillWith("Test Bolt", {}).hitDps);
+}
+
 TEST_CASE("Cohesion boosts one use per second; Caged Fury follows its Config switch") {
     // Test Bolt casts 2 times a second, so half its casts get +40% additional Crit Rating (owner, 2026-10-28).
     const char* cohesion = "[Cohesion] +40% additional Critical Strike Rating for the next Main Skill used every 1 s";
@@ -2646,14 +2659,32 @@ TEST_CASE("Coverage Set 3 (owner, 2026-12-04): Blessing Effect, additional Curse
     const char* defile = "When the supported skill hits a target, +50% additional Curse Effect for the target for 4s";
     CHECK(run({defile}) == Approx(bolt * 1.30));
     CHECK(run({defile, "+50% Curse Effect"}) == Approx(bolt * 1.45));
-    // Followers' curses take slots in the one shared curse limit: Brand of Agony's curse (here Timid, +39%) and its
-    // extra slot keep both; "Followers can inflict N additional Curse(s)" raises the shared limit (ASSUMED).
+    // Brand of Agony's curse (here Timid, +39%) sits in the extra place it gives, beside yours. The follower's extra places
+    // are only for its own curses (owner, 2027-01-01): two of yours still share one.
     const char* brand = "Brand of Agony : Can inflict 1 additional Curse(s), and units within the Safeguard Ring summoned by "
                         "this skill are cursed by Lv. 20 Timid";
     CHECK(run({brand}) == Approx(bolt * 1.39 * 1.20));
     const char* timid = "Triggers Lv. 20 Timid Curse upon dealing damage to enemies. Cooldown: 0.2 s";
     CHECK(run({timid}) == Approx(bolt * 1.39));
-    CHECK(run({timid, "Followers can inflict 4 additional Curse(s)"}) == Approx(bolt * 1.39 * 1.20));
+    const char* four = "Followers can inflict 4 additional Curse(s)";
+    CHECK(run({timid, four}) == Approx(bolt * 1.39));
+    CHECK(run({brand, four}) == Approx(bolt * 1.39 * 1.20));
+    // Two of yours and one of the follower's: its curse and the better of yours, or all three with a place more of yours.
+    GameData jinxed = attackData();
+    jinxed.skills["Test Jinx"] = jinxed.skills["Test Hex"];
+    jinxed.skills["Test Jinx"]["name"] = "Test Jinx";
+    for (auto& level : jinxed.skills["Test Jinx"]["levels"]) level["text"] = {"+10% additional Hit Damage taken by Cursed enemies"};
+    const auto three = [&](std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Bolt";
+        build["skills"]["active"] = {{{"name", "Test Bolt"}}, {{"name", "Test Hex"}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", std::vector<std::string>(lines.begin(), lines.end())}});
+        return calculateMainSkillDps(loadBuild(jinxed, build)).hitDps;
+    };
+    const char* jinx = "Brand of Agony : Can inflict 1 additional Curse(s), and units within the Safeguard Ring summoned by "
+                       "this skill are cursed by Lv. 20 Test Jinx";
+    CHECK(three({timid, jinx, four}) == Approx(bolt * 1.39 * 1.10));
+    CHECK(three({timid, jinx, four, "You can cast 1 additional Curses"}) == Approx(bolt * 1.39 * 1.20 * 1.10));
 }
 
 TEST_CASE("Coverage Set 3 (owner, 2026-12-04): Ronin, Hare's Agility, Demolisher Paralysis, Bitter Thunder, Warcry lines") {

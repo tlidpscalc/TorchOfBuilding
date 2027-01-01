@@ -270,7 +270,6 @@ TOB_NOINLINE void CalcContext::fillSheet() {
         SheetStat& row = add("Damage", kind + " Critical Strike Damage", num(r.critMultiplier * 100.0, 0) + "%");
         row.sources.push_back({"Base", num(100.0 + kBaseCritDamagePct, 0) + "%"});
         sources(row, ModType::Base, {"CritDamage"}, ctx, true);
-        sources(row, ModType::Additional, {"CritHitDamage"}, ctx, true);
     }
     for (DamageType t : kAllDamageTypeList)
         if (t != DamageType::Physical)
@@ -345,6 +344,8 @@ TOB_NOINLINE void CalcContext::fillSheet() {
     // Used by the engine, not on the in-game sheet.
     const std::string engineOnly = "Not on the in-game sheet";
     additionalRow(engineOnly, "Enemy damage taken", {"DamageTaken", "HitDamageTaken"}, typed);
+    // Not part of Critical Strike Damage: hits that crit deal this much more (owner, 2027-01-01).
+    additionalRow(engineOnly, "Additional damage on Critical Strike", {"CritHitDamage"}, typed);
     if (!db.contributions(ModType::Additional, {"CritDamageTaken"}, ctx).empty())
         additionalRow(engineOnly, "Enemy Critical Strike Damage taken", {"CritDamageTaken"}, typed);
     if (!db.contributions(ModType::Additional, {"DotDamageTaken"}, ctx).empty())

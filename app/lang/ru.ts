@@ -3838,6 +3838,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Следующий порог скорости</translation>
     </message>
     <message>
+        <source>Additional damage on Critical Strike</source>
+        <translation type="unfinished">Доп. урон при критическом ударе</translation>
+    </message>
+    <message>
         <source>Enemy Critical Strike Damage taken</source>
         <translation type="unfinished">Урон от крита, получаемый врагом</translation>
     </message>

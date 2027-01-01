@@ -3838,6 +3838,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">下一个速度档位</translation>
     </message>
     <message>
+        <source>Additional damage on Critical Strike</source>
+        <translation type="unfinished">暴击时额外伤害</translation>
+    </message>
+    <message>
         <source>Enemy Critical Strike Damage taken</source>
         <translation type="unfinished">敌人受到的暴击伤害</translation>
     </message>

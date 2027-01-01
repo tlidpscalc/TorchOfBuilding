@@ -114,6 +114,7 @@ void LoadContext::strongestOf(std::vector<SkillCopy>& group) {
         if (winner.slotted && timing != b.curseTimings.end() && own != slottedCurses.end()) {
             *timing = *own;
             std::erase(b.minionCurses, winner.name);
+            std::erase(b.followerCurses, winner.name);
         } else if (!winner.slotted) {
             std::erase(b.installedCurses, winner.name);
         }

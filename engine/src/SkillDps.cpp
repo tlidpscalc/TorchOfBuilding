@@ -160,7 +160,7 @@ bool isModelledStat(std::string_view stat) {
         "BlurSourceReaping", "WeakenOnBlurEnd", "ScorchIgnite", "BaseProjectilesFixed", "CannotInflictWilt",
         "CannotInflictTrauma", "CannotInflictNumbed", "NoCritDamage", "NoPhysicalConversion", "NoEmpowerSkills", "SelfIgnited",
         "WiltDurationBelow", "WeaponFixedAttackSpeed", "WeaponFixedCritRating",
-        "FocusSpeed", "FocusEffect", "FocusPtsRequired", "FocusPtsOnDefeat", "MovementSpeedOnEvent", "MovementSpeedPerOrigin", "OwnTrauma", "OwnWilt", "OwnVoidOrbs", "BlessingDuration", "BlessingGainMaxChance", "AttackAggressionOnDefeat", "RestorationCooldownRecovery", "EmpowerDefensiveDuration", "MinionMaxCurses", "NoManaCost", "MovementSpeedMobilityRecoveryShare", "TranscendencePer", "TranscendenceRetrigger", "MeltingStrike", "FocusOnHit", "GrantFocusBuff", "GrantOrigin", "SupportPassiveSlots", "SupportTaggedSkills", "TripleDamageChance", "QuadrupleFromOverflow", "BlessingConsumePerCast", "WaveSpellBurst",
+        "FocusSpeed", "FocusEffect", "FocusPtsRequired", "FocusPtsOnDefeat", "MovementSpeedOnEvent", "MovementSpeedPerOrigin", "OwnTrauma", "OwnWilt", "OwnVoidOrbs", "BlessingDuration", "BlessingGainMaxChance", "AttackAggressionOnDefeat", "RestorationCooldownRecovery", "EmpowerDefensiveDuration", "MinionMaxCurses", "FollowerMaxCurses", "FollowerCurse", "NoManaCost", "MovementSpeedMobilityRecoveryShare", "TranscendencePer", "TranscendenceRetrigger", "MeltingStrike", "FocusOnHit", "GrantFocusBuff", "GrantOrigin", "SupportPassiveSlots", "SupportTaggedSkills", "TripleDamageChance", "QuadrupleFromOverflow", "BlessingConsumePerCast", "WaveSpellBurst",
         // Escapist: Whimsy and Ingenuity (owner, 2026-11-07).
         "WhimsySignalSource", "WhimsySignalBase", "WhimsySignalEffect", "WhimsyEffect", "IngenuityOverload", "WhimsyEssenceRegen", "WhimsyEssenceRecovery",
         "WhimsyOnBurst", "WhimsyPerBurstCharges", "FlashWhimsyChance", "IngenuityKeepChance", "IngenuityRestoration", "HyperResonance", "ContingencyMachines",
@@ -950,11 +950,19 @@ SkillDpsResult calc::calculateMainOnly(const BuildState& build) {
     // "You can only cast 1 Curses" (Hekate's Vision, owner, 2026-11-06).
     if (const double cap = build.mods.sum(ModType::Base, {"CurseCap"}, character); cap > 0.0) limit = std::min(limit, static_cast<std::size_t>(cap));
     // Vorax: "Minions can cast 1 additional Curse(s)". ASSUMED: on top of yours, and only a Curse your Minions trigger fills it.
-    const auto byMinions = [&](const std::string& c) { return std::ranges::find(build.minionCurses, c) != build.minionCurses.end(); };
-    const std::size_t minions = static_cast<std::size_t>(std::ranges::count_if(build.curses, byMinions));
-    const std::size_t yours = limit, others = build.curses.size() - minions;
-    const auto extra = static_cast<std::size_t>(std::max(0.0, build.mods.sum(ModType::Base, {"MinionMaxCurses"}, character)));
-    limit = std::min(yours + extra, std::min(yours, others) + minions);
+    // "Followers can inflict 4 additional Curse(s)", the same for the follower's (owner, 2027-01-01: "Only the follower's").
+    const std::size_t yours = limit;
+    const auto extraPlaces = [&](std::string_view stat) { return static_cast<std::size_t>(std::max(0.0, build.mods.sum(ModType::Base, {stat}, character))); };
+    const std::size_t forMinions = extraPlaces("MinionMaxCurses"), forFollower = extraPlaces("FollowerMaxCurses");
+    // How many of these curses sit in the extra places; the rest need yours.
+    const auto inExtra = [&](const std::vector<std::string>& curses) {
+        const auto of = [&](const std::vector<std::string>& whose) {
+            return static_cast<std::size_t>(std::ranges::count_if(curses, [&](const std::string& c) { return std::ranges::find(whose, c) != whose.end(); }));
+        };
+        return std::min(curses.size(), std::min(of(build.minionCurses), forMinions) + std::min(of(build.followerCurses), forFollower));
+    };
+    const std::size_t extra = inExtra(build.curses);
+    limit = std::min(yours, build.curses.size() - extra) + extra;
     if (build.curses.size() > limit && build.curses.size() < 16) {
         std::optional<SkillDpsResult> best;
         std::vector<std::string> bestKept;
@@ -963,7 +971,7 @@ SkillDpsResult calc::calculateMainOnly(const BuildState& build) {
             if (static_cast<std::size_t>(std::popcount(mask)) != limit) continue;
             std::vector<std::string> kept, dropped;
             for (std::size_t i = 0; i < n; ++i) (mask & (1u << i) ? kept : dropped).push_back(build.curses[i]);
-            if (kept.size() - static_cast<std::size_t>(std::ranges::count_if(kept, byMinions)) > yours) continue;
+            if (kept.size() - inExtra(kept) > yours) continue;
             const BuildState trial = withoutCurses(build, dropped);
             SkillDpsResult r = calculateMainOnly(trial);
             if (!best || r.dps > best->dps) {

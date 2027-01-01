@@ -285,6 +285,34 @@ export interface Loadouts extends Open {
   list: Loadout[];
 }
 
+// ---------- Build Snapshots (§17) ----------
+
+/** One step of an RFC 6902 JSON Patch. TorchOfBuilding writes only these three and refuses a version with any other. */
+export type PatchOperation =
+  | { op: "add" | "replace"; path: string; value: unknown }
+  | { op: "remove"; path: string };
+
+/**
+ * The build as it was when its creator released it under a name (a "Build Snapshot" in the app). The first version
+ * holds `build`; each later one holds `patch` instead, from the build of the version before it (any may hold `build`).
+ * To read one, take the nearest `build` at or before it and apply each `patch` after that, up to its own.
+ */
+export interface BuildVersion extends Open {
+  /** Plain text: never show it as HTML. */
+  name: string;
+  /** Plain text: never show it as HTML. */
+  note?: string;
+  /** "YYYY-MM-DD" */
+  date?: string;
+  /** The character's level then. */
+  level?: number;
+  /** The Full DPS the app showed then. */
+  dps?: number;
+  /** The whole build then, with its loadouts but no `versions` and no `reported`. */
+  build?: Build;
+  patch?: PatchOperation[];
+}
+
 // ---------- The build (§3) ----------
 
 /** A TorchOfBuilding build file, as carried by a TOB1 code. Unknown fields are allowed and should be kept. */
@@ -320,6 +348,8 @@ export interface Build extends Open {
   /** Free modifier lines on the character. */
   extra_lines?: string[];
   loadouts?: Loadouts;
+  /** Earlier releases of this build, oldest first (TorchOfBuilding 0.15.0 on). The fields beside it are the build now. */
+  versions?: BuildVersion[];
   dummy_tests?: unknown[];
   /** The Notes tab (TorchOfBuilding 0.12.0 on), shared by all loadouts. */
   notes?: Notes;

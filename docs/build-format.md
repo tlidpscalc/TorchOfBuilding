@@ -7,7 +7,8 @@ This is the one document another planner needs to read and write TorchOfBuilding
 - what a writer must fill in
 - what survives a round trip
 
-It describes TorchOfBuilding 0.10.x as of 2026-12-03. The code is the authority: where this page and the app
+It was written for TorchOfBuilding 0.10.x (2026-12-03) and has gained each field added since, up to 0.15.0; a newer
+field says which release it came with. The code is the authority: where this page and the app
 disagree, the app is right and this page is the bug.
 
 Related pages:
@@ -493,8 +494,8 @@ and inside objects. That holds through open, edit, save, autosave and new share 
 
 ## 17. Build versions
 
-From 0.15.0 (the app calls them Build Snapshots). A creator releases the build under a name, plays on and releases it again; the build file and its
-share code carry every release:
+From 0.15.0 (the app calls them Build Snapshots). A creator releases the build under a name, plays on and releases it
+again; the build file and its share code carry every release:
 
 ```json
 "versions": [

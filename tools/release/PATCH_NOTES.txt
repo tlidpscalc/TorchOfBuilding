@@ -1,6 +1,31 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.14.6-alpha
+------------
+Broken Sun Ring
+- "+1 to All Skills' Levels" raises Solar Ring from +40% to +60% additional damage taken, as measured in game. Builds with both
+  read higher: the Hammer of Ash example build goes from 178T to 204T. Corona already gave +60%.
+- In game the ring takes the bonus when you put the necklace on, change area or log in again. The app always counts it.
+
+Moto: Charge Calling
+- Builds without Fuel War with War or an Activation Medium that triggers the troop skill read 0 DPS. The skill is now cast again
+  by hand at your Cast Speed, in the time your other casts leave. Turn off its Hand Cast box to stop that.
+- Self-Destruct follows new in-game measurements: a Machine Guard takes slightly longer to reach the enemy, most Modules' troops
+  much less, and a Fuel War with War trigger is lost while every troop is still alive. A Machine Guard build reads 5.29M against
+  a dummy run of 5.19M, and seven Modules are within 10% of theirs.
+- Huge Ember Automaton explodes with its own +50% additional damage.
+- Mechanical Throne's Attack Speed and Tendonslicer's damage taken do not reach troops that explode, as in game.
+- Triggered summons do not count as using a Summon Skill, so Interlocking Soul takes no Life for them.
+
+Minions
+- Knockback Protocol keeps the enemy Paralyzed.
+- Punisher's bonus no longer counts additional Skill Area. Builds with Mechanical Modification can read lower.
+
+Import from the game log
+- Hero Memory affixes with two lines (Attack and Cast Speed, Combo Starter and Finisher, Immune to Ignite Damage) are imported.
+  They were left empty before. Import the character again to get them back.
+
 0.14.5-alpha
 ------------
 Sheet

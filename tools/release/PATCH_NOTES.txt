@@ -4,42 +4,52 @@ TorchOfBuilding - patch notes
 0.15.3-alpha
 ------------
 Skills
-- Knowledgeable (Steel Vanguard): Focus Skills can now be put in Active Skill slots, as in game, whether the talent comes from the
-  talent page or a slate. They count there as in a Passive slot: buff, strikes, supports and Sealed Mana. In
-  the first slot one is your main skill, so "+Main Skill Level" reaches it; the skill that feeds it needs its Full DPS box ticked.
-- Ignite, Wilt and Trauma need a hit that deals damage. Skills whose hits deal none (damage over time only, curses, attacks with
-  no weapon or flat damage) no longer get DPS from them.
-- Escapist Bing (Blast Nova): only your main skill throws bombs. Other skills in Full DPS now attack at their own rate, without the
-  bomb speed, quantity and damage.
-- Rosa: Mercury Baptism puts an Infiltration on the enemy only while one of your non-Channeled Attacks deals Elemental hit damage.
+- Knowledgeable (Steel Vanguard): Focus Skills can now be put in Active Skill slots, as in game, whether the talent
+  comes from the talent page or a slate. They count there as in a Passive slot: buff, strikes, supports and Sealed
+  Mana. In the first slot one is your main skill, so "+Main Skill Level" reaches it; the skill that feeds it needs its
+  Full DPS box ticked.
+- Ignite, Wilt and Trauma need a hit that deals damage. Skills whose hits deal none (damage over time only, curses,
+  attacks with no weapon or flat damage) no longer get DPS from them.
+- Escapist Bing (Blast Nova): only your main skill throws bombs. Other skills in Full DPS now attack at their own
+  rate, without the bomb speed, quantity and damage.
+- Rosa: Mercury Baptism puts an Infiltration on the enemy only while one of your non-Channeled Attacks deals Elemental
+  hit damage.
 
 Gear
-- New item: pick Crafted Item, Vorax Crafting or Legendary first, then everything is pictures. Every slot's bases are on one page,
-  highest level first, with Armor / Evasion / Energy Shield filters; weapons by type; all legendaries together with a search and
-  slot filters. One click opens the crafting window, and its new Back button returns to where you were. The list of legendaries
-  in the crafting window is gone.
-- Legendary belts: the Blending Ritual is now picked from the same board as on crafted belts, with each ritual's effect and DPS, instead
-  of a drop-down. Both have a search and the core talents' icons.
+- New item: pick Crafted Item, Vorax Crafting or Legendary first, then everything is pictures. Every slot's bases are
+  on one page, highest level first, with Armor / Evasion / Energy Shield filters; weapons by type; all legendaries
+  together with a search and slot filters. One click opens the crafting window, and its new Back button returns to
+  where you were. The list of legendaries in the crafting window is gone.
+- Legendary belts: the Blending Ritual is now picked from the same board as on crafted belts, with each ritual's
+  effect and DPS, instead of a drop-down. Both have a search and the core talents' icons.
 - Legendary random affixes are picked from the same rows as other affixes, with a search on the long lists.
 - Chaotic Ending can have the same random affix more than once.
-- Change base: crafted items and Vorax limbs have a "Change base..." button under their name in the crafting window, so a new base no
-  longer means making the item again. On the same gear type everything stays. On another one (STR to INT Helmet, one-handed
-  to two-handed) the affixes that type also has move over with their tier and roll, and the window names the ones it left out.
+- Change base: crafted items and Vorax limbs have a "Change base..." button under their name in the crafting window,
+  so a new base no longer means making the item again. On the same gear type everything stays. On another one (STR to
+  INT Helmet, one-handed to two-handed) the affixes that type also has move over with their tier and roll, and the
+  window names the ones it left out.
 
 Import from Game
-- Fixed low Hero Memories coming in as Ultimate or Epic (red or yellow) when the price check did not have Enhancement Level
-  ticked. The app now picks the lowest rarity that fits the base stat and affixes. Tick Enhancement Level to get it exact.
+- Importing a character keeps the slates and Hero Memories it replaces in their inventories. Other loadouts that use
+  them no longer change, and importing the same character again adds no copies.
+- Fixed low Hero Memories coming in as Ultimate or Epic (red or yellow) when the price check did not have Enhancement
+  Level ticked. The app now picks the lowest rarity that fits the base stat and affixes. Tick Enhancement Level to get
+  it exact.
 - A Hero Memory that may be missing affixes now says so: the app only reads the lines ticked in the price check.
 
 Follower
-- The "Affixes that reach you" button and window are gone: lines that mention allies or debuff enemies reach you by themselves.
+- The "Affixes that reach you" button and window are gone: lines that mention allies or debuff enemies reach you by
+  themselves.
 - Change Follower: "No follower (custom affixes)" is now "Remove follower", and clears the follower with its skills.
 
 Builds
-- Saved builds and share codes now say which season they were last saved in, so other sites can open older builds with that season's
-  data.
+- Saved builds and share codes now say which season they were last saved in, so other sites can open older builds with
+  that season's data.
 
 Interface
+- New versions: the app now looks for one every hour while it is open, and shows an "Update" button at the right of
+  the menu bar. Click it to see what is new and update. The window that opens by itself still comes at most once a
+  day, on start. Settings > General > Check for updates turns both off.
 - Fixed a red "1 affix is not supported yet" warning on builds with no hero picked.
 
 0.15.2-alpha

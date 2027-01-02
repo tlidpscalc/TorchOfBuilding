@@ -6,6 +6,8 @@
 #include "Effects.h"
 #include "FollowerEditor.h"
 #include "GameImages.h"
+#include "CraftUndo.h"
+#include "HeroEditor.h"
 #include "NewItemWizard.h"
 #include "PactEditor.h"
 #include "PricelessLook.h"
@@ -1329,7 +1331,75 @@ void checkPricelessLook(const CraftData& data) {
 
 } // namespace
 
+// Change base (owner, 2027-01-02): an item moves onto another base with its affixes, of its type or another of its slot.
+// Dev: TOB_BASE_SHOT=<folder> saves the crafting window and the list of bases.
+void checkChangeBase(const CraftData& data) {
+    const auto family = [&](const char* type, const char* side, const QString& words) {
+        for (const auto& r : data.gearTypes[type][side])
+            if (r.value("tier", "") == "1" && familyKey(QString::fromStdString(r.value("text", ""))) == words) return r.value("family", 0LL);
+        return 0LL;
+    };
+    const auto affix = [&](const char* type, const char* side, const QString& words, double value) {
+        return nlohmann::json{{"family", family(type, side, words)}, {"tier", "1"}, {"upgrade", 0}, {"values", {value}}};
+    };
+    GearEditor gear(data);
+    // +# Gear Armor is the STR Helmet's own; Max Life and Strength are on every helmet. The second prefix slot stays empty.
+    const nlohmann::json item = {{"slot", "Helmet"}, {"id", 7}, {"energy", 40},
+                                 {"craft", {{"kind", "crafted"}, {"type", "STR Helmet"}, {"base", "Old King's Crown"}, {"ilvl", 100}, {"corrosion", "none"},
+                                            {"base_affixes", {{{"text", "+(54–74) Max Life"}, {"values", {60}}}}},
+                                            {"prefixes", {affix("STR Helmet", "prefixes", "+# Max Life", 200), affix("STR Helmet", "prefixes", "+# Gear Armor", 2200)}},
+                                            {"suffixes", nlohmann::json::array()}}}};
+    CraftDialog dialog(data, "Helmet", item);
+    dialog.setCardMaker([&](const nlohmann::json& i) { return gear.cardForItem(i); });
+    const nlohmann::json before = dialog.item();
+    const QStringList none = dialog.changeBase("STR Helmet", "Ranger's Broken Mask");
+    nlohmann::json same = dialog.item();
+    const bool renamed = same["name"] == "Ranger's Broken Mask" && same["craft"]["base"] == "Ranger's Broken Mask";
+    same["craft"]["base"] = before["craft"]["base"];
+    check(none.isEmpty() && renamed && same["craft"] == before["craft"] && same["energy"] == 40 && before["craft"]["prefixes"].size() == 2,
+          "Change base: another base of the same type keeps everything else, Energy too");
+    const std::string intBase = data.gearTypes["INT Helmet"]["bases"].back().value("name", "");
+    const QStringList lost = dialog.changeBase("INT Helmet", QString::fromStdString(intBase));
+    const nlohmann::json moved = dialog.item(), craft = moved["craft"];
+    std::cout << "    change base: " << craft.dump() << "; left out " << lost.join(" / ").toStdString() << "\n";
+    check(moved["name"] == intBase && craft["type"] == "INT Helmet" && craft["prefixes"].size() == 1 && craft["prefixes"][0]["tier"] == "1" &&
+              craft["prefixes"][0]["family"] == family("INT Helmet", "prefixes", "+# Max Life") && craft["prefixes"][0]["values"][0] == 200.0 &&
+              lost.contains("+2200 Gear Armor"),
+          "Change base: on another gear type an affix moves to that type's own with its tier and roll, and what it lacks is named");
+    dialog.undoHistory()->flush();
+    dialog.undoHistory()->undo();
+    check(dialog.item()["craft"]["type"] == "STR Helmet" && dialog.item()["craft"]["prefixes"] == before["craft"]["prefixes"],
+          "Change base: Undo puts the gear type and its affixes back");
+    // A one-handed weapon at its full Energy has a two-handed one's after the change.
+    const auto weaponBase = [&](const char* type) { return QString::fromStdString(data.gearTypes[type]["bases"].back().value("name", "")); };
+    CraftDialog sword(data, "Main Hand", gear.withFullEnergy({{"slot", "Main Hand"}, {"craft", {{"kind", "crafted"}, {"type", "One-Handed Sword"},
+                                                                                      {"base", weaponBase("One-Handed Sword").toStdString()}, {"ilvl", 100}}}}));
+    const int small = sword.item().value("energy", 0);
+    sword.changeBase("Two-Handed Sword", weaponBase("Two-Handed Sword"));
+    check(small == 61 && sword.item().value("energy", 0) == 122, "Change base: a full one-handed weapon made two-handed has all its Energy");
+    // The list: this item's slot only, the rare bases of its type, its own one chosen; a limb's two limbs; no legendary.
+    NewItemWizard list(data, [&](const nlohmann::json& i) { return gear.cardForItem(i); });
+    list.showBases(dialog.baseTypes(), "STR Helmet", "Old King's Crown");
+    CraftDialog limb(data, "Ring", {{"slot", "Ring"}, {"craft", {{"kind", "vorax"}, {"type", "Vorax Limb: Digits"}}}});
+    NewItemWizard limbs(data, [&](const nlohmann::json& i) { return gear.cardForItem(i); });
+    limbs.showBases(limb.baseTypes(), "Vorax Limb: Digits", "Vorax Limb: Digits");
+    check(list.typeNames() == QStringList{"STR Helmet", "DEX Helmet", "INT Helmet"} && list.itemNames().contains("Ranger's Broken Mask") &&
+              list.item().value("name", "") == "Old King's Crown" && limbs.itemNames() == QStringList{"Vorax Limb: Digits", "Vorax Aberrant Limb: Digits"} &&
+              limbs.item().value("name", "") == "Vorax Limb: Digits",
+          "Change base: the list has the slot's rare bases, or a Vorax limb's two limbs, with the item's own chosen");
+    if (const char* shot = env("TOB_BASE_SHOT")) {
+        dialog.changeBase("INT Helmet", QString::fromStdString(intBase));
+        for (auto [window, name] : {std::pair<QDialog*, const char*>{&dialog, "craft"}, {&list, "list"}}) {
+            window->show();
+            QApplication::processEvents();
+            window->grab().save(QString("%1/%2.png").arg(shot, name));
+            window->hide();
+        }
+    }
+}
+
 void selftestGear(const Selftest& self) {
+    checkChangeBase(self.data);
     checkYougaParts(self);
     checkMythAndMiaParts(self);
     checkCraftedItems(self);

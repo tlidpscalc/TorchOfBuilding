@@ -14,6 +14,7 @@ class QLabel;
 class QLineEdit;
 class QListWidget;
 class QPushButton;
+class QScrollArea;
 class QStackedWidget;
 
 // The Gear tab's "New item..." wizard (owner, 2026-10-31): pick a slot from the game's uncrafted pictures, then the
@@ -29,6 +30,10 @@ public:
     // The chosen item, ready for the Crafter: {"slot", "name", "craft": {kind, type, base | legendary}}.
     nlohmann::json item() const;
     QString craftSlot() const;   // the Crafter's slot: "Helmet", "Amulet", "Ring", "Off Hand", "Main Hand", ...
+
+    // Change base (CraftBase.cpp): only the second page, with the rare bases of `types` (or those limbs), on `type` with
+    // `base` chosen.
+    void showBases(const QStringList& types, const QString& type, const QString& base);
 
     // The same steps as clicking (self-test and screenshots).
     QStringList slotNames() const;
@@ -61,12 +66,15 @@ private:
     void fillItems();
     void select(int index);
     bool typeFits(const std::string& type) const;
+    bool offered(const std::string& type) const;   // fits the slot, or is one of showBases' types
+    void showRarity();   // the rarity list, where there is a choice
     bool twoHanded(const std::string& type) const;
 
     const CraftData& data_;
     CardFor cardFor_;
     std::vector<Slot> slots_;
     int slot_ = -1;
+    QStringList baseTypes_;   // showBases': only these, rare
     std::vector<Choice> choices_;
     int selected_ = -1;
 
@@ -80,6 +88,7 @@ private:
     QLabel* itemsTitle_;
     QLineEdit* itemSearch_;
     TileGrid* items_;
+    QScrollArea* itemsScroll_;
     ItemCardPopup* popup_;
     QPushButton* back_;
     QPushButton* next_;

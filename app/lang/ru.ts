@@ -3257,6 +3257,18 @@
         <source>Energy</source>
         <translation type="unfinished">Энергия</translation>
     </message>
+    <message>
+        <source>Change base...</source>
+        <translation type="unfinished">Сменить базу...</translation>
+    </message>
+    <message>
+        <source>Put this item&apos;s affixes on another base</source>
+        <translation type="unfinished">Перенести аффиксы этого предмета на другую базу</translation>
+    </message>
+    <message>
+        <source>Left out, not on this gear type: %1</source>
+        <translation type="unfinished">Не перенесено, нет у этого типа предметов: %1</translation>
+    </message>
 </context>
 <context>
     <name>CraftUndo</name>
@@ -12359,6 +12371,18 @@ Follow my game fills it in as you enter one.</source>
     <message>
         <source>Pick a base type</source>
         <translation type="unfinished">Выберите базовый тип</translation>
+    </message>
+    <message>
+        <source>Change base</source>
+        <translation type="unfinished">Сменить базу</translation>
+    </message>
+    <message>
+        <source>Use this base</source>
+        <translation type="unfinished">Выбрать эту базу</translation>
+    </message>
+    <message>
+        <source>%1 (%2) — hover for the card, double-click to use one</source>
+        <translation type="unfinished">%1 (%2): наведите курсор, чтобы увидеть карточку; дважды щелкните, чтобы выбрать</translation>
     </message>
 </context>
 <context>

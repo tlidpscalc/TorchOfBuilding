@@ -3509,6 +3509,8 @@ void GearEditor::editItem() {
     const nlohmann::json id = (*item)["id"];
     *item = dialog.item();
     (*item)["id"] = id;
+    // Another base may not go where the item was worn (a two-handed weapon in the off hand): it comes off.
+    if (const QString worn = wornSlot(id.get<long long>()); !worn.isEmpty() && !fits(worn, *item)) (*build_)["equipped"].erase(worn.toStdString());
     syncEquipped();
     refresh();
     emit changed();

@@ -226,6 +226,10 @@ public:
     // Hovering the item's picture shows its card in the Details view, made by this (the Gear tab's cardForItem).
     void setCardMaker(std::function<ItemCard(const nlohmann::json&)> maker) { cardMaker_ = std::move(maker); }
     void showPreview();   // as hovering the picture
+    // Moves the item onto another base of its slot, of its gear type or another (CraftBase.cpp); what that type has no
+    // affix for is left out, and returned. pickBase asks with the New item wizard's list.
+    QStringList changeBase(const QString& type, const QString& base);
+    QStringList baseTypes() const;   // the gear types (or limbs) it can change to
     ItemCardPopup* preview() const { return previewPopup_; }
 
 protected:
@@ -373,6 +377,12 @@ private:
     QLabel* itemPicture_ = nullptr;
     QLabel* itemName_ = nullptr;
     QLabel* itemInfo_ = nullptr;
+    QPushButton* changeBase_ = nullptr;
+    QLabel* baseNote_ = nullptr;
+    void addNameRows(QVBoxLayout* column);
+    void refreshChangeBase();
+    void pickBase();
+    void showLost(const QStringList& lost);
     int boardSlot_ = 0;
     int boardMode_ = -1;    // the picker's tabs: 0 affixes (4 with Organ Grafts), 1 Sequences, 2 blends, 3 base affixes
     // Organ grafts on the board.

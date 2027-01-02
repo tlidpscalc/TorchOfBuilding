@@ -28,6 +28,7 @@ add_library(tob_app_ui STATIC
     CraftDialog.cpp
     CraftUndo.h
     CraftUndo.cpp
+    CraftBase.cpp
     DpsStrip.h
     DpsStrip.cpp
     CheckColour.h
@@ -314,7 +315,7 @@ if(Qt6LinguistTools_FOUND)
     # Only the translated files: a tr() elsewhere is not in the .ts until its tab's turn comes.
     add_custom_target(tob_lupdate COMMAND Qt6::lupdate -no-obsolete -locations none -disable-heuristic sametext -disable-heuristic similartext
         Keywords.cpp SettingsDialog.cpp TranslationReport.cpp GearView.cpp Editors.cpp NewItemWizard.cpp CraftDialog.cpp CraftBoard.cpp
-        CraftUndo.cpp DpsAsk.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp
+        CraftUndo.cpp CraftBase.cpp DpsAsk.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp
         MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp MainWindowBuilds.cpp MainWindowVersions.cpp MainWindowSeason.cpp VersionsDialog.cpp VersionChanges.cpp BuildBrowser.cpp BuildFiles.cpp
         DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp
         HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp PrismBoard.cpp PrismCard.cpp SlateEditor.cpp SlateModDps.cpp PactEditor.cpp PactGives.cpp FollowerEditor.cpp ConfigCatalog.cpp ConfigPage.cpp ConfigWords.cpp PositionBox.cpp RangeMap.cpp AreaPage.cpp

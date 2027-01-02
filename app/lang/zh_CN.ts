@@ -3257,6 +3257,18 @@
         <source>Energy</source>
         <translation type="unfinished">能量</translation>
     </message>
+    <message>
+        <source>Change base...</source>
+        <translation type="unfinished">更换基底…</translation>
+    </message>
+    <message>
+        <source>Put this item&apos;s affixes on another base</source>
+        <translation type="unfinished">将此装备的词缀移到另一个基底上</translation>
+    </message>
+    <message>
+        <source>Left out, not on this gear type: %1</source>
+        <translation type="unfinished">未保留（此装备类型没有）：%1</translation>
+    </message>
 </context>
 <context>
     <name>CraftUndo</name>
@@ -12359,6 +12371,18 @@ Follow my game fills it in as you enter one.</source>
     <message>
         <source>Pick a base type</source>
         <translation type="unfinished">选择基底类型</translation>
+    </message>
+    <message>
+        <source>Change base</source>
+        <translation type="unfinished">更换基底</translation>
+    </message>
+    <message>
+        <source>Use this base</source>
+        <translation type="unfinished">使用此基底</translation>
+    </message>
+    <message>
+        <source>%1 (%2) — hover for the card, double-click to use one</source>
+        <translation type="unfinished">%1（%2 件）— 悬停查看卡片，双击即可使用</translation>
     </message>
 </context>
 <context>

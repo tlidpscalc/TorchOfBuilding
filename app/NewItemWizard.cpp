@@ -157,7 +157,7 @@ NewItemWizard::NewItemWizard(const CraftData& data, CardFor cardFor, QWidget* pa
     itemSearch_->setClearButtonEnabled(true);
     right->addWidget(itemSearch_);
     items_ = new TileGrid;
-    auto* scroll = new QScrollArea;
+    auto* scroll = itemsScroll_ = new QScrollArea;
     scroll->setWidget(items_);
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
@@ -189,10 +189,7 @@ NewItemWizard::NewItemWizard(const CraftData& data, CardFor cardFor, QWidget* pa
     connect(hands_, &QListWidget::currentRowChanged, this, [this] { fillTypes(); });
     connect(search_, &QLineEdit::textChanged, this, [this] { fillTypes(); });
     connect(types_, &QListWidget::currentRowChanged, this, [this] {
-        const bool vorax = chosen(types_) == kVorax;
-        // A Vorax limb has no rarity choice: its limbs show straight away.
-        rarityLabel_->setVisible(types_->currentItem() && !vorax);
-        rarities_->setVisible(types_->currentItem() && !vorax);
+        showRarity();
         fillItems();
     });
     connect(rarities_, &QListWidget::currentRowChanged, this, [this] { fillItems(); });
@@ -227,6 +224,33 @@ bool NewItemWizard::typeFits(const std::string& type) const {
     return false;
 }
 
+bool NewItemWizard::offered(const std::string& type) const {
+    return baseTypes_.isEmpty() ? typeFits(type) : baseTypes_.contains(qs(type));
+}
+
+// A Vorax limb has no rarity choice (its limbs show straight away), nor has a change of base.
+void NewItemWizard::showRarity() {
+    const bool choice = types_->currentItem() && chosen(types_) != kVorax && baseTypes_.isEmpty();
+    rarityLabel_->setVisible(choice);
+    rarities_->setVisible(choice);
+}
+
+void NewItemWizard::showBases(const QStringList& types, const QString& type, const QString& base) {
+    const bool vorax = data_.vorax.contains(ss(type));
+    for (slot_ = 0; slot_ + 1 < static_cast<int>(slots_.size()); ++slot_)
+        if (vorax ? !slots_[slot_].vorax.isEmpty() && type.endsWith(": " + slots_[slot_].vorax) : typeFits(ss(type))) break;
+    const int slot = slot_;
+    baseTypes_ = types;
+    setWindowTitle(tr("Change base"));
+    next_->setText(tr("Use this base"));
+    back_->hide();
+    choose(rarities_, "Rare");
+    showSlot(slot);
+    hands_->setVisible(std::any_of(types.begin(), types.end(), [&](const QString& t) { return !vorax && twoHanded(ss(t)); }));
+    chooseType(vorax ? kVorax : type);
+    if (chooseItem(base)) itemsScroll_->ensureWidgetVisible(items_->tiles()[selected_]);
+}
+
 void NewItemWizard::showSlot(int index) {
     slot_ = index;
     popup_->hide();
@@ -256,18 +280,17 @@ void NewItemWizard::fillTypes() {
     // STR, DEX, INT as the game lists them; other types (weapons) by name.
     std::vector<std::string> types;
     for (auto it = data_.gearTypes.begin(); it != data_.gearTypes.end(); ++it) {
-        if (it.key().starts_with("_") || !typeFits(it.key())) continue;
+        if (it.key().starts_with("_") || !offered(it.key())) continue;
         if (!hand.isEmpty() && twoHanded(it.key()) != (hand == "Two-Handed")) continue;
         types.push_back(it.key());
     }
     auto rank = [](const std::string& t) { return t.starts_with("STR ") ? 0 : t.starts_with("DEX ") ? 1 : t.starts_with("INT ") ? 2 : 3; };
     std::stable_sort(types.begin(), types.end(), [&](const std::string& a, const std::string& b) { return rank(a) < rank(b); });
     for (const std::string& t : types) add(typeLabel(t), qs(t));
-    if (!slots_[slot_].vorax.isEmpty()) add(tr("Vorax Limb  ·  Vorax crafting"), kVorax);
+    const bool limbs = baseTypes_.isEmpty() ? !slots_[slot_].vorax.isEmpty() : data_.vorax.contains(ss(baseTypes_.front()));
+    if (limbs) add(tr("Vorax Limb  ·  Vorax crafting"), kVorax);
     choose(types_, before);
-    const bool vorax = before == kVorax && types_->currentItem();
-    rarityLabel_->setVisible(types_->currentItem() && !vorax);
-    rarities_->setVisible(types_->currentItem() && !vorax);
+    showRarity();
     fillItems();
 }
 
@@ -282,8 +305,9 @@ void NewItemWizard::fillItems() {
     if (type == kVorax) {
         // Every limb for this body part: "Vorax Limb: Legs" and "Vorax Aberrant Limb: Legs".
         for (auto it = data_.vorax.begin(); it != data_.vorax.end(); ++it)
-            if (qs(it.key()).endsWith(": " + s.vorax) &&
-                (s.aberrant == 0 || qs(it.key()).contains("Aberrant") == (s.aberrant == 2)))
+            if (!baseTypes_.isEmpty() ? offered(it.key())
+                                      : qs(it.key()).endsWith(": " + s.vorax) &&
+                                            (s.aberrant == 0 || qs(it.key()).contains("Aberrant") == (s.aberrant == 2)))
                 choices_.push_back({qs(it.key()), {{"slot", ss(s.craftSlot)}, {"name", it.key()},
                                                    {"craft", {{"kind", "vorax"}, {"type", it.key()}}}}});
         std::stable_sort(choices_.begin(), choices_.end(), [](const Choice& a, const Choice& b) {
@@ -321,7 +345,10 @@ void NewItemWizard::fillItems() {
     });
     itemSearch_->setVisible(!title.isEmpty());
     if (!title.isEmpty())
-        title = tr("%1 (%2) — hover for the card, double-click or Next to craft").arg(title).arg(choices_.size());
+        title = (baseTypes_.isEmpty() ? tr("%1 (%2) — hover for the card, double-click or Next to craft")
+                                      : tr("%1 (%2) — hover for the card, double-click to use one"))
+                    .arg(title)
+                    .arg(choices_.size());
     else if (!type.isEmpty())
         title = tr("Pick a rarity");
     else

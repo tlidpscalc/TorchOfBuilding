@@ -527,8 +527,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     itemName_->setFont(nameFont);
     itemName_->setWordWrap(true);
     nameColumn->addWidget(itemName_);
-    itemInfo_ = new QLabel;
-    nameColumn->addWidget(itemInfo_);
+    addNameRows(nameColumn);
     nameColumn->addStretch();
     header->addLayout(nameColumn, 1);
     top->addWidget(headerBox);
@@ -956,6 +955,7 @@ void CraftDialog::addButtons(QVBoxLayout* outer) {
         const int slot = boardSlot_;
         loadCraft(was["craft"]);
         setEnergy(was["energy"].get<int>());
+        showLost({});
         selectSlot(slot);
     });
     auto* row = new QHBoxLayout;
@@ -1270,6 +1270,7 @@ void CraftDialog::refreshHeader() {
     if (kind == 2) itemInfo_->setText(tr("Legendary  |  %1").arg(lang::name(gearTypeName())));
     else itemInfo_->setText(tr("Item Level: %1  |  Slot: %2").arg(ilvl_->currentData().toInt()).arg(kind == 1 ? tr("Vorax limb") : lang::name(typeKey())));
     itemName_->setText(lang::name(itemKey()));
+    refreshChangeBase();
     const QPixmap picture = gearImage(ss(itemKey()));
     itemPicture_->setPixmap(picture.isNull() ? QPixmap() : picture.scaled(72, 72, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     int affixes = 0;

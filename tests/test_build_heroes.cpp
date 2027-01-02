@@ -21,6 +21,19 @@ std::string traitValue(const SkillDpsResult& r, const std::string& name) {
 } // namespace
 
 // A tester's request, 2026-12-23: the figures a hero trait works by, on the results panel and in the Sheet.
+TEST_CASE("No hero picked is not a line left out; a trait tree the data lacks is (owner, 2027-01-02)") {
+    auto missing = [](const nlohmann::json& traits) {
+        nlohmann::json build = attackBuild(false, false);
+        build["hero"] = "";
+        build["traits"] = traits;
+        return std::ranges::count_if(loadBuild(attackData(), build).lines, [](const LineReport& l) { return !l.ok && l.source == "Hero trait"; });
+    };
+    CHECK(missing(nlohmann::json::object()) == 0);
+    CHECK(missing({{"tree", ""}, {"nodes", nlohmann::json::array()}}) == 0);
+    CHECK(missing({{"tree", ""}, {"nodes", {{{"name", "Blast Nova"}, {"level", 1}}}}}) == 1);
+    CHECK(missing({{"tree", "No_Such_Tree"}, {"nodes", nlohmann::json::array()}}) == 1);
+}
+
 TEST_CASE("Hero Trait Effects: the trait's figures end the Sheet, once each") {
     nlohmann::json build = attackBuild(false, false);
     build["skills"]["main"] = "Test Arrows";

@@ -39,6 +39,9 @@ Builds
 - Saved builds and share codes now say which season they were last saved in, so other sites can open older builds with that season's
   data.
 
+Interface
+- Fixed a red "1 affix is not supported yet" warning on builds with no hero picked.
+
 0.15.2-alpha
 ------------
 Skills

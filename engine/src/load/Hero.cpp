@@ -51,6 +51,9 @@ namespace {
 void loadTraits(BuildState& b, const GameData& data, const nlohmann::json& traits) {
     const std::string slug = traits.value("tree", "");
     const nlohmann::json* tree = data.traitTree(slug);
+    // No hero picked: the app's empty tree. Nothing is left out, unless a trait is named all the same.
+    if (slug.empty() && std::ranges::none_of(arr(traits, "nodes"), [](const nlohmann::json& n) { return n.is_object() && !n.value("name", "").empty(); }))
+        return;
     if (!tree) {
         b.lines.push_back({"Hero trait", slug, false, false, "unknown trait tree"});
         return;

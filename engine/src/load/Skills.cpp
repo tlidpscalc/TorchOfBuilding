@@ -1558,7 +1558,14 @@ void LoadContext::leavesOnEnemy(const nlohmann::json& card, const std::string& n
             note(m);
             cardMods.push_back(m);
         }
+    // Escapist's Artificial Moon: the main skill's bombs Paralyze and Slow the dummy for every skill (Escapist.cpp).
+    const bool bombs = name == realMain && (tags & bit(SkillTag::Attack)) && (tags & bit(SkillTag::Projectile)) &&
+                       !(tags & (bit(SkillTag::Channeled) | bit(SkillTag::Sentry))) &&
+                       std::ranges::any_of(b.mods.mods(), [](const Mod& m) { return m.stat == "BombsPerThrow"; });
     for (const Mod& m : b.mods.mods()) {
+        if (bombs && m.stat.starts_with("Inflict") &&
+            std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "throws bombs"; }))
+            b.externalDebuffs.insert(m.stat);
         if (m.skillScope == name) note(m);
         else if (!passiveMagus && m.skillScope.empty() && (m.stat == "AilmentBaseMin" || m.stat == "AilmentFromFlatMin") && m.value > 0.0)
             baseDamage.insert(m.group);
@@ -1569,6 +1576,13 @@ void LoadContext::leavesOnEnemy(const nlohmann::json& card, const std::string& n
                                   (!(tags & bit(SkillTag::Summon)) && hitsHave(b, cardMods, name, tags, DamageType::Lightning))))
         b.externalAilments.push_back("Numbed");
     if (!noElemental && frosts) b.externalAilments.push_back("Frostbite");
+    // What Mercury Baptism records of it (Rosa.cpp). ASSUMED: of several elements the first, Cold, Fire, Lightning.
+    if ((tags & bit(SkillTag::Attack)) && !(tags & bit(SkillTag::Channeled)) && !b.otherAttackDeals)
+        for (DamageType t : {DamageType::Cold, DamageType::Fire, DamageType::Lightning})
+            if (hitsHave(b, cardMods, name, tags, t)) {
+                b.otherAttackDeals = t;
+                break;
+            }
     for (const auto& [ailment, label] : {std::pair{"ignite", "Ignite"}, {"wilt", "Wilt"}, {"trauma", "Trauma"}})
         if (chance.contains(ailment) && baseDamage.contains(ailment) && !(noElemental && label == std::string("Ignite")))
             b.externalAilments.push_back(label);

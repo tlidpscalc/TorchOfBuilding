@@ -407,6 +407,38 @@ TEST_CASE("Channeled Skill Damage lines reach a channelled skill's ailments; Spe
           Approx(plain));
 }
 
+// The owner's Rosa, 2027-01-02: Flame Focus' Ignite gave DPS to a Thunder Spike with no damage and to Frost Terra, which never hits.
+TEST_CASE("A skill whose hits deal nothing inflicts no Ignite, Wilt or Trauma (owner, 2027-01-02)") {
+    const char* lines[] = {"Adds 2 - 2 Base Ignite Damage", "+100% chance to Ignite targets", "Adds 10 - 30 Base Wilt Damage", "+100% Wilt chance",
+                           "Adds 10 - 30 Base Trauma Damage", "+100% Trauma chance", "+50% additional damage against Ignited enemies"};
+    auto run = [&](const char* skill, bool weapon, bool ailments) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"][0]["name"] = skill;
+        if (!weapon) build["items"][0]["lines"] = {"500 Critical Strike Rating", "1.5 Attack Speed"};
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}};
+        if (ailments)
+            for (const char* l : lines) ring["lines"].push_back(l);
+        build["items"].push_back(ring);
+        return calculateMainSkillDps(loadBuild(attackData(), build));
+    };
+    const SkillDpsResult hits = run("Test Strike", true, true);
+    for (const char* a : {"ignite", "wilt", "trauma"}) CHECK(ailmentDps(hits, a) > 0.0);
+    CHECK(run("Test Strike", false, false).hitDps == 0.0);
+    CHECK(run("Test Strike", false, true).dps == 0.0);
+    // Its hits still land: True Body's Numbed comes all the same (owner's clip, 2027-01-02: Thunder Spike, no damage, on a 0.9 s Track).
+    lines[0] = "When the skill's Shadow Strike True Body hits an enemy, it inflicts 1 stack of Numbed on enemies within 1000 m "
+               "of the enemy hit. Interval: 1 s";
+    const SkillDpsResult numbs = run("Test Strike", false, true);
+    CHECK(numbs.dps == 0.0);
+    CHECK(numbs.numbInflictsPerSecond > 0.0);
+    lines[0] = "Adds 2 - 2 Base Ignite Damage";
+    // Damage Over Time only: its own is left, with nothing for "against Ignited enemies".
+    const SkillDpsResult drain = run("Test Drain", true, false);
+    REQUIRE(drain.dps > 0.0);
+    CHECK(run("Test Drain", true, true).dps == Approx(drain.dps));
+}
+
 TEST_CASE("A skill's own damage over time: constant, scaled like a hit but no Hit-only or Ailment-only bonuses") {
     auto run = [](const std::string& skill, std::initializer_list<const char*> lines) {
         nlohmann::json build = attackBuild(false, false);

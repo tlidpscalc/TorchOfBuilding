@@ -6,13 +6,14 @@
 namespace tob::calc {
 
 // --- Escapist's bombs (Blast Nova; owner, 2026-11-07; docs/review/escapist-questions.md) ------------------------
-// A non-channeled, non-Sentry Main Attack Projectile skill throws bombs instead; each bomb is one use of the skill,
+// A non-channeled, non-Sentry Main Attack Projectile skill throws bombs instead (the trait's text: the build's main skill only,
+// another skill attacks as it always does; a player's report, GitHub issue 84); each bomb is one use of the skill,
 // its own projectiles fired on detonation. Throws replace the skill's attack rate: 1 a second (the card), raised by
 // all of the Attack Speed bonuses and additional bonuses (100%), and by additional Bomb Throwing Speed; 2 bombs a
 // throw, plus Blast Barrage's chance of 2 more. "Throws bombs" holds the bomb lines (damage, Paralysis and Slow).
 void CalcContext::escapistBombs() {
     const EvalContext bombCtx{s.tags, 0, &cfg, s.name, nullptr};
-    throwsBombs = db.sum(ModType::Base, {"BombsPerThrow"}, bombCtx) > 0.0 && (s.tags & bit(SkillTag::Attack)) &&
+    throwsBombs = isMain && db.sum(ModType::Base, {"BombsPerThrow"}, bombCtx) > 0.0 && (s.tags & bit(SkillTag::Attack)) &&
                   (s.tags & bit(SkillTag::Projectile)) && !(s.tags & (bit(SkillTag::Channeled) | bit(SkillTag::Sentry)));
     if (throwsBombs) cfg.flags.try_emplace("throws bombs", true);
     // Bing's Big Bang Pack (owner, 2026-11-07): each bomb (not a Spare one) rolls once, at the line's share of its

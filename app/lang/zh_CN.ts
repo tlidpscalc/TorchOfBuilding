@@ -13927,6 +13927,10 @@ gives the shot that consumes it its support.</source>
         <source>Focus Pts trigger this skill: you do not cast it yourself.</source>
         <translation type="unfinished">该技能由贯注值触发：你不会自己施放它。</translation>
     </message>
+    <message>
+        <source>%1 deals damage only when another skill feeds it: put that skill in another Active slot and tick its Full DPS box.</source>
+        <translation type="unfinished">只有其他技能为其积攒贯注值时，%1才会造成伤害：请把那个技能放入另一个主动技能槽位，并勾选它的“总 DPS”。</translation>
+    </message>
 </context>
 <context>
     <name>SlateEditor</name>

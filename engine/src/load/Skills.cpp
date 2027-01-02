@@ -1043,14 +1043,21 @@ void LoadContext::skillSlots() {
 
 // Knowledgeable: "Focus Skills can be equipped to Active Skill slots" (owner, 2027-01-02). One there works as in a Passive slot,
 // so the calculation's copy of the skills has it on that list, marked "active_slot": its support slots cost an Active Skill's
-// Energy. ASSUMED: it stays a Passive skill, as a Spirit Magus there does ("+1 Passive Skill Level", owner, 2026-11-07). The main skill's place is left alone.
+// Energy. ASSUMED: it stays a Passive skill, as a Spirit Magus there does ("+1 Passive Skill Level", owner, 2026-11-07).
+// In the first slot it is the main skill too ("+2 Main Skill Level", owner, 2027-01-02), which you never cast: it deals nothing
+// itself, and its strikes come from a Full DPS skill's hits (FullDps.cpp focusFeeder), as with an Elixir there.
 void LoadContext::focusInActiveSlots() {
     if (!skills.is_object() || !arr(skills, "active").is_array() || arr(skills, "active").empty()) return;
     for (nlohmann::json& slot : skills["active"]) {
         if (!slot.is_object() || slot.value("passive", false)) continue;
         const std::string name = slot.value("name", "");
         const nlohmann::json* card = name.empty() ? nullptr : data.skill(name);
-        if (!card || !(cardTags(*card) & bit(SkillTag::Focus)) || name == b.main.name || name == skills.value("real_main", "")) continue;
+        if (!card || !(cardTags(*card) & bit(SkillTag::Focus))) continue;
+        if (name == b.main.name) {
+            b.main.tags = cardTags(*card) | bit(SkillTag::Passive) | bit(SkillTag::Main);
+            b.main.neverByHand = b.main.autoCast = true;
+            skills["weapon_stops_main"] = true;   // nor does a Mobility skill take over (handMobilitySkill)
+        }
         nlohmann::json moved = std::move(slot);
         slot = nullptr;
         moved["active_slot"] = true;
@@ -2188,6 +2195,8 @@ void LoadContext::passiveSkills() {
         const nlohmann::json* card = data.skill(name);
         // Passive skills are tagged Passive, not Active: "+X Active Skill Level" does not reach them (owner).
         TagMask tags = (card ? cardTags(*card) : 0) | bit(SkillTag::Passive);
+        const bool mainFocus = name == realMain && p.value("active_slot", false);
+        if (mainFocus) tags |= bit(SkillTag::Main);
         b.skillLevels[name] = skillLevel(b, tags, p.value("level", kBaseSkillLevel));
         b.skillLevelMakeup[name] = {p.value("level", kBaseSkillLevel), tags, false};
         if (!p.value("enabled", true)) continue;
@@ -2210,7 +2219,16 @@ void LoadContext::passiveSkills() {
                               .slotted = true, .keepsSupports = true});
             if (auto strike = focusStrike(*card, level)) focusPassives.push_back({p, level, *strike});
             // Worked out for its strike (below), its supports come with it as the skill's.
-            if (card->value("name", name) == b.main.name) continue;
+            if (card->value("name", name) == b.main.name && std::ranges::any_of(arr(skills, "active"), [&](const nlohmann::json& s) {
+                    return s.is_object() && s.value("name", "") == name;
+                })) continue;
+            if (mainFocus) {   // gear's "Main Skill is supported by ...", as an Active slot's main skill (activeSkillCards)
+                if (!p.contains("supports") || !p["supports"].is_array()) p["supports"] = nlohmann::json::array();
+                for (const Mod& m : b.mods.mods())
+                    if (m.stat == "SupportMainSkill" && b.mods.applies(m, EvalContext{tags, 0, &b.config, name, nullptr}))
+                        if (const nlohmann::json* sup = data.skill(m.group))
+                            p["supports"].push_back({{"name", sup->value("name", m.group)}, {"level", static_cast<int>(m.value)}});
+            }
         } else if (loadAura(b, data, name, level, "Aura: " + name)) {
             // Against an item's copy the stronger counts (strongestCopies), with its supports.
             copies.push_back({.kind = "aura", .family = cardName(name), .name = card->value("name", name), .source = "Aura: " + name, .slotted = true});
@@ -2726,7 +2744,9 @@ void LoadContext::fullDpsNumbed() {
                                        n.value("lightning_only", true), n.value("inflicts", 0.0), {}});
     const std::string buildMain = realMain.empty() ? b.main.name : realMain;
     std::vector<std::string> others;
-    if (buildMain != b.main.name) others.push_back(buildMain);
+    const nlohmann::json* mainCard = data.skill(buildMain);
+    const bool focusMain = mainCard && (cardTags(*mainCard) & bit(SkillTag::Focus));   // its strikes' Numbed comes from what feeds it
+    if (buildMain != b.main.name && !focusMain) others.push_back(buildMain);
     for (const auto& slot : arr(skills, "active")) {
         if (!slot.is_object() || !slot.value("full_dps", false)) continue;
         const std::string name = slot.value("name", "");

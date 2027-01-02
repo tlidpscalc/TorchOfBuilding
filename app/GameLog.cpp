@@ -1200,7 +1200,8 @@ nlohmann::json importSkills(const std::vector<SkillItem>& items, const nlohmann:
         for (const auto& n : unleveled) list += (list.empty() ? "" : ", ") + n;
         notes.push_back("skill levels the game's log cut off, set to 20: " + list);
     }
-    focusAfterMain(active, skillData, notes);
+    if (const std::string feeder = feedFocusMain(active, skillData); !feeder.empty())
+        notes.push_back(active[0].value("name", "") + " is the main skill and needs another skill's hits: " + feeder + " was ticked for Full DPS");
     nlohmann::json out = {{"active", active}, {"passive", passive}};
     for (const auto& a : active)
         if (a.is_object() && !a.value("name", "").empty()) {
@@ -1212,21 +1213,24 @@ nlohmann::json importSkills(const std::vector<SkillItem>& items, const nlohmann:
 
 }  // namespace
 
-void focusAfterMain(nlohmann::json& active, const nlohmann::json& skillData, std::vector<std::string>& notes) {
-    const auto focus = [&](const nlohmann::json& slot) {
+std::string feedFocusMain(nlohmann::json& active, const nlohmann::json& skillData) {
+    const auto tagged = [&](const nlohmann::json& slot, std::initializer_list<const char*> any) {
         const auto card = slot.is_object() ? skillData.find(slot.value("name", "")) : skillData.end();
         if (card == skillData.end()) return false;
         const nlohmann::json tags = card->value("tags", nlohmann::json::array());
-        return std::find(tags.begin(), tags.end(), "Focus") != tags.end();
+        return std::any_of(any.begin(), any.end(), [&](const char* t) { return std::find(tags.begin(), tags.end(), t) != tags.end(); });
     };
-    if (active.empty() || !focus(active[0])) return;
+    if (!active.is_array() || active.empty() || !tagged(active[0], {"Focus"})) return {};
+    nlohmann::json* feeder = nullptr;
     for (std::size_t i = 1; i < active.size(); ++i) {
-        if (!active[i].is_object() || active[i].value("name", "").empty() || focus(active[i])) continue;
-        notes.push_back(active[0].value("name", "") + " is in the first Active Skill slot, the main skill's here: it changed places with " +
-                        active[i].value("name", ""));
-        std::swap(active[0], active[i]);
-        return;
+        if (!active[i].is_object() || tagged(active[i], {"Focus"})) continue;
+        if (active[i].value("full_dps", false)) return {};
+        if (!feeder && tagged(active[i], {"Attack", "Spell"}) && !tagged(active[i], {"Mobility", "Curse", "Empower", "Defensive", "Warcry", "Summon"}))
+            feeder = &active[i];
     }
+    if (!feeder) return {};
+    (*feeder)["full_dps"] = true;
+    return feeder->value("name", "");
 }
 
 // The game writes the whole sheet at once (a stat appearing again starts the next one). Each is taken to belong to

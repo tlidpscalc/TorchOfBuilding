@@ -1319,7 +1319,7 @@ void checkSkillSlots(const Selftest& self) {
 
 } // namespace
 
-// Knowledgeable lets Focus Skills in the Active slots after the main skill's (owner, 2027-01-02).
+// Knowledgeable lets Focus Skills in the Active slots, the main skill's too (owner, 2027-01-02).
 void checkFocusInActive(const tob::GameData& game) {
     nlohmann::json build = {{"skills", {{"main", "Hammer of Ash"},
                                         {"active", {{{"name", "Hammer of Ash"}}, nullptr, {{"name", "Aim"}}}},
@@ -1334,10 +1334,12 @@ void checkFocusInActive(const tob::GameData& game) {
     const QStringList offered = editor.skillPicker("active", 1)->shownForTest();
     check(offered.contains("Ice Focus") && !offered.contains("Thunder Focus") && !offered.contains("Cruelty"),
           "with it every Focus Skill but the one in a Passive slot, and no other Passive skill");
-    check(!editor.skillPicker("active", 0)->shownForTest().contains("Ice Focus"), "the main skill's slot takes none");
+    check(editor.skillPicker("active", 0)->shownForTest().contains("Ice Focus"), "the main skill's slot offers them too");
     check(editor.setSkillAt("active", 1, "Ice Focus", 20) && build["skills"]["active"][1].value("name", "") == "Ice Focus", "a pick puts it in the slot");
     check(!editor.skillPicker("passive", 1)->shownForTest().contains("Ice Focus"), "a Passive slot then does not offer it again");
-    check(!editor.moveSkill("active", 1, 0) && !editor.moveSkill("active", 0, 1) && editor.moveSkill("active", 1, 3), "it moves to any slot but the main skill's");
+    check(editor.moveSkill("active", 1, 0) && build["skills"]["main"] == "Ice Focus" && build["skills"]["active"][1].value("full_dps", false),
+          "moved to the first slot it is the main skill, and the one it changed places with is ticked for Full DPS");
+    check(editor.moveSkill("active", 0, 1) && build["skills"]["main"] == "Hammer of Ash" && editor.moveSkill("active", 1, 3), "and back");
     auto* full = editor.findChild<QCheckBox*>("fullDps_3");
     auto* hand = editor.findChild<QCheckBox*>("handCast_3");
     check(full && hand && !full->isEnabled() && !full->isChecked() && !hand->isEnabled() && !hand->isChecked(), "its Full DPS and Hand Cast boxes are off");
@@ -1346,11 +1348,20 @@ void checkFocusInActive(const tob::GameData& game) {
     editor.setSkillLevels({});
     check(editor.skillGreyForTest("active", 3) && build["skills"]["active"][3].value("name", "") == "Ice Focus", "without Knowledgeable it stays, greyed out");
 
-    nlohmann::json imported = {{{"name", "Ice Focus"}}, nullptr, {{"name", "Hammer of Ash"}}};
-    std::vector<std::string> notes;
-    gamelog::focusAfterMain(imported, game.skills, notes);
-    check(imported[0].value("name", "") == "Hammer of Ash" && imported[2].value("name", "") == "Ice Focus" && notes.size() == 1,
-          "an import's Focus Skill in the first Active slot changes places with the main skill");
+    nlohmann::json alone = {{"skills", {{"main", ""}, {"active", nlohmann::json::array()}, {"passive", nlohmann::json::array()}}}};
+    talent = true;
+    SkillsEditor empty(game.skills, game.traits);
+    empty.setFocusInActive([&talent] { return talent; });
+    empty.setBuild(&alone);
+    empty.setSkillAt("active", 0, "Ice Focus", 20);
+    const auto* said = empty.findChild<QLabel*>("lostSupports");
+    check(said && !said->isHidden() && said->text().contains("Full DPS"), "a Focus Skill with nothing to feed it says so");
+    empty.setSkillAt("active", 1, "Hammer of Ash", 20);
+    check(alone["skills"]["active"][1].value("full_dps", false) && said->isHidden(), "a damage skill put beside it is ticked for Full DPS");
+
+    nlohmann::json imported = {{{"name", "Ice Focus"}}, {{"name", "Biting Cold"}}, {{"name", "Hammer of Ash"}}};
+    check(gamelog::feedFocusMain(imported, game.skills) == "Hammer of Ash" && imported[2].value("full_dps", false) && !imported[1].contains("full_dps") &&
+              gamelog::feedFocusMain(imported, game.skills).empty(), "an import's Focus main skill gets the damage skill ticked, once");
 }
 
 void selftestSkills(const Selftest& self) {

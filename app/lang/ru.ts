@@ -13927,6 +13927,10 @@ gives the shot that consumes it its support.</source>
         <source>Focus Pts trigger this skill: you do not cast it yourself.</source>
         <translation type="unfinished">Этот навык срабатывает от очков средоточения: вы не применяете его сами.</translation>
     </message>
+    <message>
+        <source>%1 deals damage only when another skill feeds it: put that skill in another Active slot and tick its Full DPS box.</source>
+        <translation type="unfinished">%1 наносит урон, только когда очки средоточения для него даёт другой навык: поместите тот навык в другой слот активного навыка и отметьте у него «Общий DPS».</translation>
+    </message>
 </context>
 <context>
     <name>SlateEditor</name>

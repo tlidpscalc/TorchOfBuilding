@@ -1,4 +1,5 @@
 #include "Editors.h"
+#include "GameLog.h"
 #include "PricelessLook.h"
 #include "CheckColour.h"
 #include "DpsAsk.h"
@@ -1375,8 +1376,6 @@ bool SkillsEditor::moveSkill(const std::string& kind, int from, int to) {
     while (static_cast<int>(list.size()) < slotCount) list.push_back(nullptr);
     if (!list[from].is_object()) return false;
     if (skillLocked(kind, from) || skillLocked(kind, to)) return false;   // an item's skill stays in its slot
-    const nlohmann::json& first = from == 0 ? list[to] : list[from];
-    if (kind == "active" && (from == 0 || to == 0) && first.is_object() && focusNames_.contains(qs(first.value("name", "")))) return false;
     std::swap(list[from], list[to]);
     if (kind == "active") {
         // Supports a hero trait placed belong to the main skill: a skill leaving slot 1 leaves them behind, and
@@ -1386,6 +1385,11 @@ bool SkillsEditor::moveSkill(const std::string& kind, int from, int to) {
                 for (auto& s : arrayAt(list[i], "supports"))
                     if (s.is_object() && s.value("trait", false)) s = nullptr;
         skills["main"] = list[0].is_object() ? list[0].value("name", "") : "";
+        // A Focus Skill moved into slot 1: the skill it changed places with goes on dealing its damage, and feeds it.
+        const int other = from == 0 ? to : to == 0 ? from : -1;
+        if (other > 0 && list[other].is_object() && list[0].is_object() && focusNames_.contains(qs(list[0].value("name", ""))) &&
+            !focusNames_.contains(qs(list[other].value("name", "")))) list[other]["full_dps"] = true;
+        gamelog::feedFocusMain(list, skillData_);
         applyTraitSupports(*build_, skillData_, traitData_);
     }
     selectSkill(kind, to);
@@ -1541,7 +1545,7 @@ void SkillsEditor::refresh() {
         nlohmann::json& active = arrayAt(skills, "active");
         focusOffered_ = focusInActiveSlots();
         for (int i = 0; i < kActiveSlots; ++i) {
-            const QStringList passives = passivesForActive(i);
+            const QStringList passives = passivesForActive();
             const bool filled = i < static_cast<int>(active.size()) && active[i].is_object();
             // A skill an item grants is shown in its slot, locked: only taking the item off removes it.
             // Or one a trait places (Vendetta's Sting's Vendetta, fixed at level 20).
@@ -3695,7 +3699,7 @@ using dpsrank::onWorkers;
 
 std::unique_ptr<SkillPicker> SkillsEditor::skillPicker(const std::string& kind, int index) {
     QStringList names = kind == "active" ? activeNames_ : passiveNames_;
-    if (kind == "active") names += passivesForActive(index);
+    if (kind == "active") names += passivesForActive();
     // A skill in another slot of this kind, or its Precise or plain version, is not offered (owner, 2026-11-22: Precise:
     // Cruelty and Cruelty cannot be on together). An active skill is (owner, 2026-12-22, issue 26: "auras can't be double
     // equipped but active skills can"); Iris's Spirit Magi in active slots are Passive skills, so they stay out.
@@ -3745,11 +3749,11 @@ bool SkillsEditor::magiInActiveSlots() const {
     return build_ && build_->value("hero", "").find("Iris") != std::string::npos;
 }
 
-// Iris's Spirit Magi, and with Knowledgeable the Focus Skills, these not in the main skill's slot: you never cast one.
-QStringList SkillsEditor::passivesForActive(int slot) const {
+// Iris's Spirit Magi, and with Knowledgeable the Focus Skills.
+QStringList SkillsEditor::passivesForActive() const {
     QStringList names;
     if (magiInActiveSlots()) names += magusNames_;
-    if (slot > 0 && focusInActiveSlots()) names += focusNames_;
+    if (focusInActiveSlots()) names += focusNames_;
     return names;
 }
 
@@ -3819,12 +3823,19 @@ void SkillsEditor::putSkill(const std::string& kind, int i, const QString& name)
     };
     const nlohmann::json before = slotNow();
     placeSkill(*build_, kind, i, skill, pickLevel_, skillData_, traitData_);
+    nlohmann::json& active = arrayAt((*build_)["skills"], "active");
+    gamelog::feedFocusMain(active, skillData_);
     selectSkill(kind, i);
     if (!skill.empty()) {
         QStringList lost;
         for (const QString& s : supportsLost(before, slotNow())) lost << lang::skill(s);
-        lostSupports_->setText(tr("Supports not kept on %1: %2").arg(lang::skill(name), lost.join(", ")));
-        lostSupports_->setVisible(!lost.isEmpty());
+        QStringList said;
+        if (!lost.isEmpty()) said << tr("Supports not kept on %1: %2").arg(lang::skill(name), lost.join(", "));
+        if (kind == "active" && i == 0 && focusNames_.contains(name) &&
+            std::none_of(active.begin(), active.end(), [](const nlohmann::json& s) { return s.is_object() && s.value("full_dps", false); }))
+            said << tr("%1 deals damage only when another skill feeds it: put that skill in another Active slot and tick its Full DPS box.").arg(lang::skill(name));
+        lostSupports_->setText(said.join("\n"));
+        lostSupports_->setVisible(!said.isEmpty());
     }
     emit changed();
 }
@@ -3832,7 +3843,7 @@ void SkillsEditor::putSkill(const std::string& kind, int i, const QString& name)
 // Active slot i's dropdown: puts `name` ("(Empty)": none) in the build.
 void SkillsEditor::putActive(int i, const QString& name) {
     if (updating_ || !build_) return;
-    if (name != "(Empty)" && !activeNames_.contains(name) && !passivesForActive(i).contains(name)) return;
+    if (name != "(Empty)" && !activeNames_.contains(name) && !passivesForActive().contains(name)) return;
     putSkill("active", i, name);
 }
 

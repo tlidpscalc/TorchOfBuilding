@@ -1862,6 +1862,40 @@ TEST_CASE("Knowledgeable: a Focus Skill in an Active slot works as in a Passive 
     CHECK(energy("active") - energy("passive") == Approx(kActiveSupportSlotEnergy[0] + kActiveSupportSlotEnergy[1] - kPassiveSupportSlotEnergy[0] - kPassiveSupportSlotEnergy[1]));
 }
 
+TEST_CASE("Knowledgeable: a Focus Skill as the main skill, fed by a Full DPS skill (owner, 2027-01-02)") {
+    GameData data = attackData();
+    data.boards = gameData().boards;
+    addFocus(data, "Test Focus", {"+20% additional Physical Damage"}, kMeleeGain, {});
+    for (int i = 0; i < 20; ++i)   // its strike grows with its level
+        data.skills["Test Focus"]["levels"][i]["text"].push_back("+" + std::to_string(i + 1) + "% additional damage for this skill");
+    const nlohmann::json focus = {{"name", "Test Focus"}, {"level", 10}};
+    auto with = [&](int slot, std::vector<std::string> lines = {}, bool fed = true) {
+        nlohmann::json build = attackBuild(false, false);
+        nlohmann::json strike = {{"name", "Test Strike"}};
+        if (slot == 0 && fed) strike["full_dps"] = true;
+        build["skills"]["active"] = slot == 0 ? nlohmann::json::array({focus, strike}) : nlohmann::json::array({strike, focus});
+        build["skills"]["main"] = slot == 0 ? "Test Focus" : "Test Strike";
+        build["talents"] = {{{"board", "Steel_Vanguard"}, {"core", {"Knowledgeable"}}, {"nodes", nlohmann::json::array()}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return build;
+    };
+    const FullDpsResult second = calculateFullDps(data, with(1)), first = calculateFullDps(data, with(0));
+    REQUIRE(second.parts.at(0).result.focusDps > 0.0);
+    // The same damage with no Main Skill line: none from the Focus Skill itself, its strikes once, in what feeds it.
+    CHECK(first.parts.at(0).dps == 0.0);
+    CHECK(first.parts.at(1).result.focusDps == Approx(second.parts.at(0).result.focusDps));
+    CHECK(first.dps == Approx(second.dps));
+    CHECK(buildDps(data, with(0)) == Approx(first.dps));
+    CHECK(calculateFullDps(data, with(0, {}, false)).dps == 0.0);   // nothing feeds it
+    // "+5 Main Skill Level" reaches it in the first slot only.
+    const char* const kLevel = "+5 Main Skill Level";
+    CHECK(loadBuild(data, with(0, {kLevel})).skillLevels.at("Test Focus") == 15);
+    CHECK(loadBuild(data, with(1, {kLevel})).skillLevels.at("Test Focus") == 10);
+    const FullDpsResult raised = calculateFullDps(data, with(0, {kLevel}));
+    CHECK(raised.parts.at(1).result.focusDps == Approx(first.parts.at(1).result.focusDps * 1.15 / 1.10));
+    CHECK(raised.parts.at(1).result.hitDps == Approx(first.parts.at(1).result.hitDps));
+}
+
 TEST_CASE("Focus skills are fed by a Full DPS skill when the main skill cannot (an Elixir in the main slot, 2026-12-30)") {
     GameData data = attackData();
     addFocus(data, "Test Focus", {}, kMeleeGain, {});
@@ -2179,6 +2213,7 @@ TEST_CASE("A skill and its Precise version are one: only one applies (owner, 202
     nlohmann::json sup = attackBuild(false, false);
     sup["skills"]["active"][0]["supports"] =
         nlohmann::json::array({{{"name", "Focus Buff"}, {"level", 10}}, {{"name", "Precise: Focus Buff"}, {"level", 20}}});
+    sup["skills"]["active"][0]["passive"] = true;   // a Focus skill worked out for its strike
     const BuildState supports = loadBuild(data, sup);
     CHECK(fromSource(supports, "Support: Precise: Focus Buff") > 0);
     CHECK(fromSource(supports, "Support: Focus Buff") == 0);
@@ -3398,6 +3433,9 @@ SkillDpsResult quickSupport(const char* main, const char* support, int slot, std
     }
     build["skills"]["main"] = main;
     build["skills"]["active"] = {{{"name", main}, {"supports", supports}}};
+    // A Focus skill worked out for its strike, as loadBuild does it (focusStrikeSkills); as the main skill it deals nothing itself.
+    if (const nlohmann::json tags = gameData().skill(main)->value("tags", nlohmann::json::array()); std::ranges::find(tags, nlohmann::json("Focus")) != tags.end())
+        build["skills"]["active"][0]["passive"] = true;
     for (const auto& o : others) build["skills"]["active"].push_back(o);
     nlohmann::json lines = nlohmann::json::array();
     for (const char* l : ring) lines.push_back(l);
@@ -5608,6 +5646,7 @@ TEST_CASE("Canvas supports' debuffs on the enemy: Scorched Earth, Feud, Infectio
         nlohmann::json active = nlohmann::json::array(
             {{{"name", skill}, {"level", 20}, {"supports", {{{"name", support}, {"stars", 1}, {"lines", {line}}}}}}});
         if (main) active.push_back({{"name", main}, {"level", 20}});
+        if (std::string(skill) == "Corrosion Focus") active[0]["passive"] = true;   // worked out for its strike
         nlohmann::json build = attackBuild(false, false);
         build["skills"] = {{"main", main ? main : skill}, {"active", active}};
         build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", gear}});

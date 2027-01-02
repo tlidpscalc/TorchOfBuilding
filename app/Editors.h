@@ -245,10 +245,10 @@ private:
     QStringList activeNames_;
     QStringList passiveNames_;
     QStringList magusNames_;   // the "Summon ... Magus" skills: Iris's base traits let them in the Active slots too
-    QStringList focusNames_;   // Focus Skills: Knowledgeable lets them in the Active slots after the main skill's
+    QStringList focusNames_;   // Focus Skills: Knowledgeable lets them in the Active slots too
     bool magiInActiveSlots() const;
     bool focusInActiveSlots() const { return focusInActive_ && focusInActive_(); }
-    QStringList passivesForActive(int slot) const;   // the Passive skills Active slot `slot` takes now
+    QStringList passivesForActive() const;   // the Passive skills the Active slots take now
     void collectSkillNames();
     QStringList supportNames_;
     std::string selKind_ = "active";

@@ -8,6 +8,10 @@ Skills
   talent page or a slate. They count there as in a Passive slot: buff, strikes, supports and Sealed Mana. In
   the first slot one is your main skill, so "+Main Skill Level" reaches it; the skill that feeds it needs its Full DPS box ticked.
 
+Import from Game
+- Fixed low Hero Memories coming in as Ultimate or Epic (red or yellow) when the price check did not have Enhancement Level
+  ticked. The app now picks the lowest rarity that fits the base stat and affixes. Tick Enhancement Level to get it exact.
+
 Builds
 - Saved builds and share codes now say which season they were last saved in, so other sites can open older builds with that season's
   data.

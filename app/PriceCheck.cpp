@@ -527,11 +527,26 @@ int memoryBase(long long stat, int type, const nlohmann::json& bases) {
     return -1;
 }
 
+// What the searched affixes ask of a memory: how many fixed and random ones it holds, and the best tier among them.
+struct MemoryNeeds {
+    int fixed = 0, random = 0, bestTier = 9;
+};
+
+// Whether a memory of rarity `r` at `level` can hold them (the Hero tab's counts and best tiers by rarity; a random affix
+// comes at levels 20 and 40).
+bool holds(int r, int level, const MemoryNeeds& needs) {
+    static constexpr int kAffixes[] = {0, 1, 1, 2, 2}, kBestTier[] = {9, 3, 2, 1, 0};
+    return needs.fixed <= kAffixes[r] && needs.random <= std::min(kAffixes[r], (level >= 20 ? 1 : 0) + (level >= 40 ? 1 : 0)) &&
+           needs.bestTier >= kBestTier[r];
+}
+
 // Its rarity: the one whose base stat at the searched Enhancement Level is the searched value (the panel's Rarity row
 // sends no value), boosted when the panel says its Base Stats were revived (rounded, as the Hero tab's revival
-// boost). Ambiguous: the rarest that fits; none: Ultimate, with a note.
-std::pair<int, int> memoryRarity(const PriceCheck& check, const std::string& baseText, double value, std::vector<std::string>& notes,
-                                 bool boosted) {
+// boost). Several fit: the lowest that can hold the searched affixes. The search the panel makes as it opens has no
+// level and may leave affixes out, so their count is a least one (a player's Magic ones at 20 and 13, their cards seen,
+// were read as Ultimate at 10 and Epic at 6, 2027-01-02). None: Ultimate, with a note.
+std::pair<int, int> memoryRarity(const PriceCheck& check, const std::string& baseText, double value, const MemoryNeeds& needs,
+                                 std::vector<std::string>& notes, bool boosted) {
     auto base = [&](int r, int level) {
         const double plain = HeroEditor::baseStatValue(baseText, r, level);
         return boosted ? std::round(plain * HeroEditor::revivalBoost(r)) : plain;
@@ -539,23 +554,27 @@ std::pair<int, int> memoryRarity(const PriceCheck& check, const std::string& bas
     // The Hero tab rounds base stats to whole numbers; the game shows some with a decimal (+23.7% Minion Attack and Cast
     // Speed on an Epic at level 20), so a value within half of it fits.
     const double tolerance = 0.51;
-    if (check.enhancement >= 1) {
-        std::vector<int> fits;
-        for (int r = 0; r < 5; ++r)
-            if (check.enhancement <= kMemoryCap[r] && std::abs(base(r, check.enhancement) - value) < tolerance) fits.push_back(r);
-        if (fits.size() > 1) notes.push_back("its rarity is one of several its base stat fits; check its rarity");
-        if (!fits.empty()) return {fits.back(), check.enhancement};
-        notes.push_back("its base stat's value fits no rarity at Enhancement Level " + std::to_string(check.enhancement) + "; check its rarity");
-        return {4, std::min(check.enhancement, kMemoryCap[4])};
-    }
-    for (int r = 4; r >= 0; --r)
-        for (int level = kMemoryCap[r]; level >= 1; --level)
+    const bool searched = check.enhancement >= 1;
+    std::vector<std::pair<int, int>> fits;   // per rarity, lowest first, its highest level that fits
+    for (int r = 0; r < 5; ++r) {
+        if (searched && check.enhancement > kMemoryCap[r]) continue;
+        for (int level = searched ? check.enhancement : kMemoryCap[r]; level >= (searched ? check.enhancement : 1); --level)
             if (std::abs(base(r, level) - value) < tolerance) {
-                notes.push_back("its Enhancement Level was not searched (tick it in the price check); check its rarity and level");
-                return {r, level};
+                fits.emplace_back(r, level);
+                break;
             }
-    notes.push_back("its base stat's value fits no rarity and level; check them");
-    return {4, kMemoryCap[4]};
+    }
+    if (fits.empty()) {
+        notes.push_back(searched ? "its base stat's value fits no rarity at Enhancement Level " + std::to_string(check.enhancement) + "; check its rarity"
+                                 : "its base stat's value fits no rarity and level; check them");
+        return {4, searched ? std::min(check.enhancement, kMemoryCap[4]) : kMemoryCap[4]};
+    }
+    if (!searched) notes.push_back("its Enhancement Level was not searched (tick it in the price check); check its rarity and level");
+    const auto able = std::find_if(fits.begin(), fits.end(), [&](const auto& f) { return holds(f.first, f.second, needs); });
+    const auto others = std::count_if(fits.begin(), fits.end(), [&](const auto& f) { return holds(f.first, f.second, needs); });
+    if (searched && (others > 1 || (!others && fits.size() > 1)))
+        notes.push_back("its rarity is one of several its base stat fits; check its rarity");
+    return able != fits.end() ? *able : fits.back();
 }
 
 // One searched affix as a row of the memory's `list` ("Fixed Affix", "Random Affix"): a memory affix id (item_ids.json
@@ -794,6 +813,31 @@ nlohmann::json importMemoryCheck(const PriceCheck& check, const CraftData& data,
     const nlohmann::json pools = data.crafting.value("hero_memories", nlohmann::json::object()).value(name, nlohmann::json::object());
     nlohmann::json memory = {{"rarity", 4}, {"level", kMemoryCap[4]}, {"base", 0}, {"fixed", nlohmann::json::array()},
                              {"random", nlohmann::json::array()}};
+    // Fixed affixes are sent as "_mt32", random ones as "_mt33" (the owner's Epic Memory of Progress at Enhancement
+    // Level 20, against its panel, 2026-12-06).
+    MemoryNeeds needs;
+    for (const auto& line : check.lines) {
+        if (line.part != 32 && line.part != 33) continue;
+        const bool fixed = line.part == 32;
+        ++(fixed ? needs.fixed : needs.random);
+        nlohmann::json row = memoryAffix(line, pools, data, fixed ? "Fixed Affix" : "Random Affix");
+        const bool older = row.is_object() && row.value("older", false);
+        if (older) {
+            row.erase("older");
+            const double v = row["values"].empty() ? 0 : row["values"][0].get<double>();
+            notes.push_back(QString::fromStdString(row["family"].get<std::string>()).replace("#", QString::number(v)).toStdString() +
+                            " is a roll no tier has today (an older memory?); kept as rolled, at T" + row["tier"].get<std::string>());
+        }
+        if (row.is_null()) {
+            notes.push_back(std::string("a ") + (fixed ? "fixed" : "random") + " affix (stat " + std::to_string(line.stat) +
+                            ") no " + name + " rolls was left out");
+            continue;
+        }
+        // A revival can lift an affix past its memory's own best tier, and an older roll's tier is only the nearest.
+        if (!older && !check.revived) needs.bestTier = std::min(needs.bestTier, std::stoi(row["tier"].get<std::string>()));
+        memory[fixed ? "fixed" : "random"].push_back(row);
+    }
+    if (check.traitLevel > 3) ++needs.fixed;   // the +2 to Hero Trait Level affix (addTraitLevelAffix)
     bool based = false;
     for (const auto& line : check.lines) {
         if (line.part != 31) continue;
@@ -806,10 +850,10 @@ nlohmann::json importMemoryCheck(const PriceCheck& check, const CraftData& data,
         // The search sends a revived base stat's plain value: the owner's Ultimate Memory of Progress at 50, Base Stats
         // Revived YES, sent 30, its card +48% (2026-12-06). The boosted value is tried after it.
         std::vector<std::string> found;
-        auto [rarity, level] = memoryRarity(check, bases[base].value("text", ""), line.values.front(), found, false);
+        auto [rarity, level] = memoryRarity(check, bases[base].value("text", ""), line.values.front(), needs, found, false);
         if (check.baseRevived && !found.empty()) {
             std::vector<std::string> boostedNotes;
-            const auto boosted = memoryRarity(check, bases[base].value("text", ""), line.values.front(), boostedNotes, true);
+            const auto boosted = memoryRarity(check, bases[base].value("text", ""), line.values.front(), needs, boostedNotes, true);
             if (boostedNotes.size() < found.size()) {
                 std::tie(rarity, level) = boosted;
                 found = boostedNotes;
@@ -819,25 +863,6 @@ nlohmann::json importMemoryCheck(const PriceCheck& check, const CraftData& data,
         memory.update({{"base", base}, {"rarity", rarity}, {"level", level}});
         if (check.baseRevived) memory["base_boost"] = true;
         based = true;
-    }
-    // Fixed affixes are sent as "_mt32", random ones as "_mt33" (the owner's Epic Memory of Progress at Enhancement
-    // Level 20, against its panel, 2026-12-06).
-    for (const auto& line : check.lines) {
-        if (line.part != 32 && line.part != 33) continue;
-        const bool fixed = line.part == 32;
-        nlohmann::json row = memoryAffix(line, pools, data, fixed ? "Fixed Affix" : "Random Affix");
-        if (row.is_object() && row.value("older", false)) {
-            row.erase("older");
-            const double v = row["values"].empty() ? 0 : row["values"][0].get<double>();
-            notes.push_back(QString::fromStdString(row["family"].get<std::string>()).replace("#", QString::number(v)).toStdString() +
-                            " is a roll no tier has today (an older memory?); kept as rolled, at T" + row["tier"].get<std::string>());
-        }
-        if (row.is_null()) {
-            notes.push_back(std::string("a ") + (fixed ? "fixed" : "random") + " affix (stat " + std::to_string(line.stat) +
-                            ") no " + name + " rolls was left out");
-            continue;
-        }
-        memory[fixed ? "fixed" : "random"].push_back(row);
     }
     const nlohmann::json revival = memoryRevival(check, data, notes);
     if (check.revived && revival.is_null())

@@ -228,6 +228,34 @@ void checkVoraxAemberChecks(const CraftData& data, const std::vector<gamelog::Pr
           "price check: a memory's Revived Affix: Artificial Moon by its id, others by their stat (TLI Companion) or their numbers");
 }
 
+// A memory searched without its Enhancement Level, as the panel's own first search is: its base stat fits several rarities,
+// and the affixes searched with it choose (a player's Magic memories came in red and yellow, 2027-01-02). `epic` gives two
+// Fixed Affixes an Epic can hold.
+void checkUnsearchedLevel(const CraftData& data, const gamelog::PriceCheck& epic) {
+    auto read = [&](long long base, int nn, double value, std::size_t fixed, int enhancement = 0) {
+        gamelog::PriceCheck c;
+        c.category = 42;
+        c.base = base;
+        c.enhancement = enhancement;
+        gamelog::PriceCheck::Line stat;
+        stat.part = 31;
+        stat.stat = data.affixStats["memory_base"][std::to_string(nn)][0].get<long long>();
+        stat.values = {value};
+        c.lines.push_back(stat);
+        for (const auto& l : epic.lines)
+            if (l.part == 32 && c.lines.size() <= fixed) c.lines.push_back(l);
+        std::vector<std::string> notes;
+        const nlohmann::json m = gamelog::importMemoryCheck(c, data, notes)["memory"];
+        return std::pair{m.value("rarity", -1), m.value("level", 0)};
+    };
+    const std::pair magic20{1, 20}, magic13{1, 13}, epic14{3, 14}, normal10{0, 10}, ultimate50{4, 50}, ultimate10{4, 10};
+    check(read(71001, 3, 50, 0) == magic20 && read(71002, 10, 220, 0) == magic13 && read(71003, 12, 15, 0) == magic13 &&
+              read(71001, 3, 30, 0) == normal10,
+          "price check: a memory searched without its level or any affix is the lowest rarity its base stat fits");
+    check(read(71001, 3, 50, 2) == epic14 && read(71001, 3, 110, 0) == ultimate50 && read(71001, 3, 50, 0, 10) == ultimate10,
+          "price check: two Fixed Affixes make it an Epic; a searched level or a value only one rarity has still decides");
+}
+
 // "+2 to Hero Trait Level" comes only as the panel's Trait Level (FL4K's report, 2026-12-23: ">=4"): the owner's revived
 // Epic Memory of Origin at 40 (Trait Level 2) with one Fixed Affix taken out and the row two higher, as worn on the Hero tab.
 void checkTraitLevelAffix(const CraftData& data, const gamelog::PriceCheck& epic) {
@@ -322,6 +350,7 @@ void checkPriceChecks(const Selftest& self) {
     checkPricelessChecks(data, checks);
     checkVoraxAemberChecks(data, checks);
     checkTraitLevelAffix(data, checks[40]);
+    checkUnsearchedLevel(data, checks[40]);
     {   // The owner's Magic Girdle (2026-12-06): its Blending Ritual Bunch by the core talent's id, and six crafted lines.
         const gamelog::Imported belt = gamelog::importPriceCheck(checks[19], data);
         for (const auto& n : belt.notes) std::cout << "    belt note: " << n << "\n";

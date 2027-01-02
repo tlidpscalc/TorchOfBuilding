@@ -1200,6 +1200,7 @@ nlohmann::json importSkills(const std::vector<SkillItem>& items, const nlohmann:
         for (const auto& n : unleveled) list += (list.empty() ? "" : ", ") + n;
         notes.push_back("skill levels the game's log cut off, set to 20: " + list);
     }
+    focusAfterMain(active, skillData, notes);
     nlohmann::json out = {{"active", active}, {"passive", passive}};
     for (const auto& a : active)
         if (a.is_object() && !a.value("name", "").empty()) {
@@ -1210,6 +1211,23 @@ nlohmann::json importSkills(const std::vector<SkillItem>& items, const nlohmann:
 }
 
 }  // namespace
+
+void focusAfterMain(nlohmann::json& active, const nlohmann::json& skillData, std::vector<std::string>& notes) {
+    const auto focus = [&](const nlohmann::json& slot) {
+        const auto card = slot.is_object() ? skillData.find(slot.value("name", "")) : skillData.end();
+        if (card == skillData.end()) return false;
+        const nlohmann::json tags = card->value("tags", nlohmann::json::array());
+        return std::find(tags.begin(), tags.end(), "Focus") != tags.end();
+    };
+    if (active.empty() || !focus(active[0])) return;
+    for (std::size_t i = 1; i < active.size(); ++i) {
+        if (!active[i].is_object() || active[i].value("name", "").empty() || focus(active[i])) continue;
+        notes.push_back(active[0].value("name", "") + " is in the first Active Skill slot, the main skill's here: it changed places with " +
+                        active[i].value("name", ""));
+        std::swap(active[0], active[i]);
+        return;
+    }
+}
 
 // The game writes the whole sheet at once (a stat appearing again starts the next one). Each is taken to belong to
 // the hero the game last showed ("GetHeroShowResourceInfo HeroPurchaseId ==  8003"), as the log has no other marker.

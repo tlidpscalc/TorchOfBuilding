@@ -3790,6 +3790,7 @@
 "Flickering Shadow:": "往昔之影：",
 "Fluorescent Memories dropped have a #% chance to be replicated # time(s)": "掉落的记忆荧光有 {0}% 概率复制 {1} 份",
 "Fluorescent Memories dropped have a #% chance to be replicated once": "掉落的记忆荧光有 {0}% 概率复制 1 份",
+"Focus Skills can be equipped to Active Skill slots": "允许在主动技能槽位装备贯注技能",
 "Focus energy to create an ice prison Near yourself and the Pact Holder, which debuffs Frostbitten enemies inside every second and makes them take +#% additional Cold Damage, up to # stacks, for #s.": "聚气，在自身和结契者周围各形成一个冰狱，每秒对于冰狱中处于冰结状态下的敌人施加减益，使其额外 +{0}% 受到的冰冷伤害，最多叠加{1}层，持续{2}秒。",
 "Focused Shot:": "专注射击：",
 "Followers can inflict # additional Curse(s)": "追随者可以施加 {0} 个额外诅咒",

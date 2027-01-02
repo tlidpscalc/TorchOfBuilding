@@ -1319,6 +1319,40 @@ void checkSkillSlots(const Selftest& self) {
 
 } // namespace
 
+// Knowledgeable lets Focus Skills in the Active slots after the main skill's (owner, 2027-01-02).
+void checkFocusInActive(const tob::GameData& game) {
+    nlohmann::json build = {{"skills", {{"main", "Hammer of Ash"},
+                                        {"active", {{{"name", "Hammer of Ash"}}, nullptr, {{"name", "Aim"}}}},
+                                        {"passive", {{{"name", "Thunder Focus"}, {"enabled", true}}}}}}};
+    bool talent = false;
+    SkillsEditor editor(game.skills, game.traits);
+    editor.setFocusInActive([&talent] { return talent; });
+    editor.setBuild(&build);
+    check(!editor.skillPicker("active", 1)->shownForTest().contains("Ice Focus"), "without Knowledgeable an Active slot offers no Focus Skill");
+    talent = true;
+    editor.setSkillLevels({});
+    const QStringList offered = editor.skillPicker("active", 1)->shownForTest();
+    check(offered.contains("Ice Focus") && !offered.contains("Thunder Focus") && !offered.contains("Cruelty"),
+          "with it every Focus Skill but the one in a Passive slot, and no other Passive skill");
+    check(!editor.skillPicker("active", 0)->shownForTest().contains("Ice Focus"), "the main skill's slot takes none");
+    check(editor.setSkillAt("active", 1, "Ice Focus", 20) && build["skills"]["active"][1].value("name", "") == "Ice Focus", "a pick puts it in the slot");
+    check(!editor.skillPicker("passive", 1)->shownForTest().contains("Ice Focus"), "a Passive slot then does not offer it again");
+    check(!editor.moveSkill("active", 1, 0) && !editor.moveSkill("active", 0, 1) && editor.moveSkill("active", 1, 3), "it moves to any slot but the main skill's");
+    auto* full = editor.findChild<QCheckBox*>("fullDps_3");
+    auto* hand = editor.findChild<QCheckBox*>("handCast_3");
+    check(full && hand && !full->isEnabled() && !full->isChecked() && !hand->isEnabled() && !hand->isChecked(), "its Full DPS and Hand Cast boxes are off");
+    check(!editor.skillGreyForTest("active", 3), "it is in colour");
+    talent = false;
+    editor.setSkillLevels({});
+    check(editor.skillGreyForTest("active", 3) && build["skills"]["active"][3].value("name", "") == "Ice Focus", "without Knowledgeable it stays, greyed out");
+
+    nlohmann::json imported = {{{"name", "Ice Focus"}}, nullptr, {{"name", "Hammer of Ash"}}};
+    std::vector<std::string> notes;
+    gamelog::focusAfterMain(imported, game.skills, notes);
+    check(imported[0].value("name", "") == "Hammer of Ash" && imported[2].value("name", "") == "Ice Focus" && notes.size() == 1,
+          "an import's Focus Skill in the first Active slot changes places with the main skill");
+}
+
 void selftestSkills(const Selftest& self) {
     checkSupportTooltips(self);
     checkSlotLists(self);
@@ -1330,6 +1364,7 @@ void selftestSkills(const Selftest& self) {
     checkSkillSwap(self.game);
     checkSkillSwapTicks(self.game);
     checkGreySkills(self);
+    checkFocusInActive(self.game);
     checkSkillSwapTrait(self);
     checkImmolatingWorld(self);
     checkBarrierBurst(self);

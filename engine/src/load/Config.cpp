@@ -312,7 +312,8 @@ void LoadContext::supportSlotEnergy() {
     b.config.vars.try_emplace("non-exclusive support skill equipped", nonExclusive);
     double spent = 0.0;
     for (const auto& s : arr(skills, "active")) spent += slotEnergy(s, kActiveSupportSlotEnergy);
-    for (const auto& s : arr(skills, "passive")) spent += slotEnergy(s, kPassiveSupportSlotEnergy);
+    for (const auto& s : arr(skills, "passive"))
+        spent += slotEnergy(s, s.is_object() && s.value("active_slot", false) ? kActiveSupportSlotEnergy : kPassiveSupportSlotEnergy);
     energy += b.mods.sum(ModType::Base, {"MaxEnergy"}, EvalContext{b.main.tags, 0, &b.config});
     b.config.vars["energy"] = energy;
     b.config.vars["energy spent"] = spent;

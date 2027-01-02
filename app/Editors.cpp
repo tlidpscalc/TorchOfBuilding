@@ -656,6 +656,8 @@ QString SkillsEditor::skillGreyReason(const std::string& kind, int index) const 
     if (index < 0 || index >= static_cast<int>(list.size()) || !list[index].is_object()) return {};
     if (kind == "passive" && !list[index].value("enabled", true)) return tr("Greyed out: it is not enabled.");
     const nlohmann::json* card = cardFor(skillData_, list[index].value("name", ""));
+    if (kind == "active" && focusInActive_ && !focusInActive_() && focusNames_.contains(qs(list[index].value("name", ""))))
+        return tr("Greyed out: Focus Skills work in Active Skill slots only with the core talent %1.").arg(lang::name("Knowledgeable"));
     if (!card || !card->contains("restriction") || !heldTypes_ || tob::weaponFits(*card, heldTypes_(*build_)).value_or(true)) return {};
     return tr("Greyed out: your weapon cannot use it. Only triggers, such as an Activation Medium, can cast it.");   // which ones it takes is on the card
 }
@@ -696,6 +698,12 @@ void SkillsEditor::showHandCast(int i) {
     const QString weapon = skillGreyReason("active", i);
     QCheckBox* box = activeHandCast_[i];
     const QSignalBlocker quiet(box);
+    if (filled && focusNames_.contains(qs(slot.value("name", "")))) {   // its Focus Pts cast it, never you
+        box->setEnabled(false);
+        box->setChecked(false);
+        box->setToolTip(tr("Focus Pts trigger this skill: you do not cast it yourself."));
+        return;
+    }
     box->setEnabled(filled && !slot.value("trait", false) && !triggered && weapon.isEmpty());
     box->setChecked(filled && !triggered && weapon.isEmpty() && slot.value("hand_cast", true));
     box->setToolTip(triggered ? tr("Only %1 casts this skill: you cannot cast it yourself.").arg(lang::skill(qs(slot.value("granted_by", ""))))
@@ -706,6 +714,7 @@ void SkillsEditor::showHandCast(int i) {
 void SkillsEditor::setSkillLevels(const std::map<std::string, int>& levels, const std::vector<std::string>& slotNames) {
     skillLevels_ = levels;
     slotNames_ = slotNames;
+    if (focusInActiveSlots() != focusOffered_) refresh();   // the Talents or Slates tab took or dropped Knowledgeable
     showGreySkills();
     refreshAmmo();   // after any edit (the Hero tab's traits open or close the Special Ammo slots)
     for (const auto& [box, key] : levelKeys_) showModifiedLevel(box);
@@ -931,6 +940,7 @@ void SkillsEditor::collectSkillNames() {
         else if (category == "active") activeNames_ << name;
         else if (category == "passive") passiveNames_ << name;
         if (!support && std::find(tags.begin(), tags.end(), "Spirit Magus") != tags.end()) magusNames_ << name;
+        if (!support && category == "passive" && std::find(tags.begin(), tags.end(), "Focus") != tags.end()) focusNames_ << name;
     }
     activeNames_.sort();
     passiveNames_.sort();
@@ -1365,6 +1375,8 @@ bool SkillsEditor::moveSkill(const std::string& kind, int from, int to) {
     while (static_cast<int>(list.size()) < slotCount) list.push_back(nullptr);
     if (!list[from].is_object()) return false;
     if (skillLocked(kind, from) || skillLocked(kind, to)) return false;   // an item's skill stays in its slot
+    const nlohmann::json& first = from == 0 ? list[to] : list[from];
+    if (kind == "active" && (from == 0 || to == 0) && first.is_object() && focusNames_.contains(qs(first.value("name", "")))) return false;
     std::swap(list[from], list[to]);
     if (kind == "active") {
         // Supports a hero trait placed belong to the main skill: a skill leaving slot 1 leaves them behind, and
@@ -1527,7 +1539,9 @@ void SkillsEditor::refresh() {
     if (build_) {
         nlohmann::json& skills = (*build_)["skills"];
         nlohmann::json& active = arrayAt(skills, "active");
+        focusOffered_ = focusInActiveSlots();
         for (int i = 0; i < kActiveSlots; ++i) {
+            const QStringList passives = passivesForActive(i);
             const bool filled = i < static_cast<int>(active.size()) && active[i].is_object();
             // A skill an item grants is shown in its slot, locked: only taking the item off removes it.
             // Or one a trait places (Vendetta's Sting's Vendetta, fixed at level 20).
@@ -1537,11 +1551,11 @@ void SkillsEditor::refresh() {
             QComboBox* combo = activeSlots_[i];
             for (int k = combo->count() - 1; k > 0; --k)
                 if (!activeNames_.contains(combo->itemText(k)) && combo->itemText(k) != shown &&
-                    !(magiInActiveSlots() && magusNames_.contains(combo->itemText(k)))) combo->removeItem(k);
-            if (magiInActiveSlots())
-                for (const QString& magus : magusNames_)
-                    if (combo->findText(magus) < 0) combo->addItem(magus);
-            if (granted && combo->findText(shown) < 0) combo->addItem(shown);
+                    !passives.contains(combo->itemText(k))) combo->removeItem(k);
+            for (const QString& name : passives)
+                if (combo->findText(name) < 0) combo->addItem(name);
+            const bool focus = focusNames_.contains(shown);   // kept in its slot, greyed out, without Knowledgeable
+            if ((granted || focus) && combo->findText(shown) < 0) combo->addItem(shown);
             combo->setCurrentIndex(std::max(0, combo->findText(shown)));
             combo->setEnabled(!granted);
             combo->setToolTip(placed    ? tr("Placed by the hero trait: it replaces this slot's skill, at a fixed level %1.")
@@ -1554,8 +1568,8 @@ void SkillsEditor::refresh() {
                 activeLevel_[i]->setValue(active[i].value("level", kDefaultGemLevel));
                 activeLevel_[i]->setEnabled(false);
             }
-            activeFullDps_[i]->setEnabled(filled && i > 0 && !placed);
-            activeFullDps_[i]->setChecked(filled && (i == 0 || active[i].value("full_dps", false)));
+            activeFullDps_[i]->setEnabled(filled && i > 0 && !placed && !focus);   // a Focus Skill's strikes are in the DPS already
+            activeFullDps_[i]->setChecked(filled && !(focus && i > 0) && (i == 0 || active[i].value("full_dps", false)));
             showHandCast(i);
             activeRotation_[i]->setEnabled(filled && !placed);
             activeRotation_[i]->setValue(filled ? active[i].value("rotation_casts", 0) : 0);
@@ -3651,7 +3665,7 @@ using dpsrank::onWorkers;
 
 std::unique_ptr<SkillPicker> SkillsEditor::skillPicker(const std::string& kind, int index) {
     QStringList names = kind == "active" ? activeNames_ : passiveNames_;
-    if (kind == "active" && magiInActiveSlots()) names += magusNames_;
+    if (kind == "active") names += passivesForActive(index);
     // A skill in another slot of this kind, or its Precise or plain version, is not offered (owner, 2026-11-22: Precise:
     // Cruelty and Cruelty cannot be on together). An active skill is (owner, 2026-12-22, issue 26: "auras can't be double
     // equipped but active skills can"); Iris's Spirit Magi in active slots are Passive skills, so they stay out.
@@ -3666,6 +3680,10 @@ std::unique_ptr<SkillPicker> SkillsEditor::skillPicker(const std::string& kind, 
         const nlohmann::json& list = arrayAt((*build_)["skills"], kind.c_str());
         for (int j = 0; j < static_cast<int>(list.size()); ++j)
             if (j != index && list[j].is_object()) elsewhere.insert(tob::skillFamily(skillData_, list[j].value("name", "")));
+        // A Focus Skill goes in either kind of slot with Knowledgeable: one in the other kind is taken too.
+        for (const auto& slot : arrayAt((*build_)["skills"], kind == "active" ? "passive" : "active"))
+            if (slot.is_object() && focusNames_.contains(qs(slot.value("name", ""))))
+                elsewhere.insert(tob::skillFamily(skillData_, slot.value("name", "")));
     }
     std::vector<SkillPicker::Option> options;
     for (const QString& n : names)
@@ -3695,6 +3713,14 @@ std::unique_ptr<SkillPicker> SkillsEditor::skillPicker(const std::string& kind, 
 
 bool SkillsEditor::magiInActiveSlots() const {
     return build_ && build_->value("hero", "").find("Iris") != std::string::npos;
+}
+
+// Iris's Spirit Magi, and with Knowledgeable the Focus Skills, these not in the main skill's slot: you never cast one.
+QStringList SkillsEditor::passivesForActive(int slot) const {
+    QStringList names;
+    if (magiInActiveSlots()) names += magusNames_;
+    if (slot > 0 && focusInActiveSlots()) names += focusNames_;
+    return names;
 }
 
 namespace {
@@ -3776,7 +3802,7 @@ void SkillsEditor::putSkill(const std::string& kind, int i, const QString& name)
 // Active slot i's dropdown: puts `name` ("(Empty)": none) in the build.
 void SkillsEditor::putActive(int i, const QString& name) {
     if (updating_ || !build_) return;
-    if (name != "(Empty)" && !activeNames_.contains(name) && !(magiInActiveSlots() && magusNames_.contains(name))) return;
+    if (name != "(Empty)" && !activeNames_.contains(name) && !passivesForActive(i).contains(name)) return;
     putSkill("active", i, name);
 }
 

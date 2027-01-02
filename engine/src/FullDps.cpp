@@ -263,13 +263,20 @@ void rotationShares(const GameData& data, const nlohmann::json& build, std::vect
     for (const FullDpsPart& p : out.parts) out.dps += p.dps;
 }
 
+bool focusSkill(const nlohmann::json& card) {
+    const auto tags = card.find("tags");
+    return tags != card.end() && std::ranges::find(*tags, nlohmann::json("Focus")) != tags->end();
+}
+
 // A build's skills for Full DPS besides the main skill, as their slots have them. A Spirit Magus sits in a Passive slot and
 // is ticked there (owner, 2026-11-04); it is marked "passive".
-std::vector<nlohmann::json> tickedSkills(const nlohmann::json& skills, const std::string& main) {
+// A Focus skill in an Active slot (Knowledgeable) is never one: its strikes are in the DPS of the skill that feeds them.
+std::vector<nlohmann::json> tickedSkills(const GameData& data, const nlohmann::json& skills, const std::string& main) {
     std::vector<nlohmann::json> out;
     auto take = [&](const nlohmann::json& skill) {
         const std::string name = skill.is_object() && skill.value("full_dps", false) ? skill.value("name", "") : std::string();
-        if (!name.empty() && name != main) out.push_back(skill);
+        const nlohmann::json* card = name.empty() ? nullptr : data.skill(name);
+        if (!name.empty() && name != main && !(card && focusSkill(*card))) out.push_back(skill);
     };
     for (const auto& skill : skills.value("active", nlohmann::json::array())) take(skill);
     for (nlohmann::json skill : skills.value("passive", nlohmann::json::array()))
@@ -299,7 +306,7 @@ FullDpsResult fullDps(const GameData& data, const nlohmann::json& file, const Sk
     const nlohmann::json& build = *withCopiesNamed(data, file, copiesNamed);
     const nlohmann::json skills = build.value("skills", nlohmann::json::object());
     const std::string main = skills.value("main", "");
-    const std::vector<nlohmann::json> ticked = tickedSkills(skills, main);
+    const std::vector<nlohmann::json> ticked = tickedSkills(data, skills, main);
     const std::size_t first = main.empty() ? 0 : 1;
     out.parts.resize(first + ticked.size());
     std::vector<std::optional<BuildState>> loaded(out.parts.size());

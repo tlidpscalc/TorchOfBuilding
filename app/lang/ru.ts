@@ -13919,6 +13919,14 @@ gives the shot that consumes it its support.</source>
         <source>Greyed out: it cannot support %1, so it does nothing.</source>
         <translation type="unfinished">Неактивно: не может поддерживать «%1» и ничего не даёт.</translation>
     </message>
+    <message>
+        <source>Greyed out: Focus Skills work in Active Skill slots only with the core talent %1.</source>
+        <translation type="unfinished">Неактивно: навыки средоточения работают в слотах активных навыков только с ключевым талантом «%1».</translation>
+    </message>
+    <message>
+        <source>Focus Pts trigger this skill: you do not cast it yourself.</source>
+        <translation type="unfinished">Этот навык срабатывает от очков средоточения: вы не применяете его сами.</translation>
+    </message>
 </context>
 <context>
     <name>SlateEditor</name>

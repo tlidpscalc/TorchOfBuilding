@@ -1,6 +1,13 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.15.3-alpha
+------------
+Skills
+- Knowledgeable (Steel Vanguard): Focus Skills can now be put in Active Skill slots, as in game, whether the talent comes from the
+  talent page or a slate. They count there as in a Passive slot: buff, strikes, supports and Sealed Mana. The first slot stays
+  the main skill's, so an import with a Focus Skill there swaps it with your first other skill.
+
 0.15.2-alpha
 ------------
 Skills

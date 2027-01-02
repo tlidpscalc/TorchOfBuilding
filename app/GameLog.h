@@ -85,6 +85,9 @@ struct SkillItem {
     std::vector<Affix> affixes;  // both, per affix
 };
 std::vector<SkillItem> equippedSkills(const std::string& text);
+// The first Active slot is the app's main skill, which a Focus Skill (Knowledgeable lets one in an Active slot) cannot be: it
+// changes places with the first other skill, and `notes` says so.
+void focusAfterMain(nlohmann::json& active, const nlohmann::json& skillData, std::vector<std::string>& notes);
 
 // The rest of the character the log names: skills, talent pages and hero traits, in the build file's own form.
 // Empty (null) parts were not in the log.

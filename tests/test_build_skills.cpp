@@ -1810,6 +1810,58 @@ TEST_CASE("A Focus skill's strike takes its own buff and lines once") {   // twi
     CHECK(strikes({}, {"+4% additional damage for this skill"}) == Approx(plain * 1.04));
 }
 
+TEST_CASE("Knowledgeable: a Focus Skill in an Active slot works as in a Passive one (owner, 2027-01-02)") {
+    GameData data = attackData();
+    addFocus(data, "Test Focus", {"+20% additional Physical Damage"}, kMeleeGain, {});
+    data.skills["Test Focus"]["category"] = "passive";
+    const nlohmann::json focus = {{"name", "Test Focus"}, {"level", 20}};
+    auto with = [&](const char* kind, bool talent, std::vector<std::string> lines = {}) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"][kind].push_back(focus);
+        if (talent) build["talents"] = {{{"board", "Steel_Vanguard"}, {"core", {"Knowledgeable"}}, {"nodes", nlohmann::json::array()}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return build;
+    };
+    data.boards = gameData().boards;
+    const SkillDpsResult passive = calculateMainSkillDps(loadBuild(data, with("passive", true)));
+    const BuildState state = loadBuild(data, with("active", true));
+    REQUIRE(state.focusInActiveSlots);
+    const SkillDpsResult active = calculateMainSkillDps(state);
+    REQUIRE(passive.focusDps > 0.0);
+    CHECK(active.focusDps == Approx(passive.focusDps));
+    CHECK(active.hitDps == Approx(passive.hitDps));
+    CHECK(state.sealedSkills.size() == 1);
+    CHECK(state.config.flag("focus skill in active slot"));
+    CHECK_FALSE(state.config.flag("focus skill in passive slot"));
+    CHECK(state.skillLevels.at("Test Focus") == 20);
+    // The gear line for that kind of slot counts there: +30% additional Focus Skill Damage, and the buff 10% weaker.
+    const char* const kLine = "When Focus Skills are equipped in the Active Skill Slot: +30% additional Focus Skill Damage, -10% Focus Buff Effect";
+    CHECK(calculateMainSkillDps(loadBuild(data, with("active", true, {kLine}))).hitDps == Approx(passive.hitDps / 1.2 * 1.18));
+    CHECK(calculateMainSkillDps(loadBuild(data, with("passive", true, {kLine}))).hitDps == Approx(passive.hitDps));
+    // Its strikes are in the main skill's DPS: a Full DPS tick left on the slot adds no second set.
+    nlohmann::json ticked = with("active", true);
+    ticked["skills"]["active"].back()["full_dps"] = true;
+    CHECK(calculateFullDps(data, ticked).parts.size() == 1);
+    CHECK(buildDps(data, ticked) == Approx(active.dps));
+    // Without the talent it does nothing, and the line says why.
+    const BuildState without = loadBuild(data, with("active", false));
+    CHECK(calculateMainSkillDps(without).focusDps == 0.0);
+    CHECK(without.sealedSkills.empty());
+    CHECK(std::ranges::any_of(without.lines, [](const auto& l) { return l.error.find("only with Knowledgeable") != std::string::npos; }));
+    // A slate's Knowledgeable does it too (tlidb runs its last two sentences together).
+    nlohmann::json slate = with("active", false);
+    slate["slates"] = {{{"name", "Test Slate"}, {"cell", {2, 2}}, {"lines", {"+100% additional Focus Skill Damage",
+                       "+50% Sealed Mana Compensation for Focus SkillsFocus Skills can be equipped to Active Skill slots(Max Active Divinity: 1)"}}}};
+    CHECK(calculateMainSkillDps(loadBuild(data, slate)).focusDps == Approx(passive.focusDps));
+    // Its support slots cost an Active Skill's Energy.
+    auto energy = [&](const char* kind) {
+        nlohmann::json build = with(kind, true);
+        build["skills"][kind].back()["supports"] = {{{"name", "Test Support"}, {"trait", true}}, {{"name", "Test Support 2"}, {"trait", true}}};
+        return loadBuild(data, build).config.var("energy spent").value();
+    };
+    CHECK(energy("active") - energy("passive") == Approx(kActiveSupportSlotEnergy[0] + kActiveSupportSlotEnergy[1] - kPassiveSupportSlotEnergy[0] - kPassiveSupportSlotEnergy[1]));
+}
+
 TEST_CASE("Focus skills are fed by a Full DPS skill when the main skill cannot (an Elixir in the main slot, 2026-12-30)") {
     GameData data = attackData();
     addFocus(data, "Test Focus", {}, kMeleeGain, {});
@@ -5318,7 +5370,7 @@ TEST_CASE("Royal Arsenal counts the Magnificent and Noble supports equipped (own
     auto dps = [&](int nobles, bool line) {
         nlohmann::json others = nlohmann::json::array();
         for (int i = 0; i < nobles; ++i)
-            others.push_back({{"name", i == 0 ? "Mind Control" : i == 1 ? "Corrosion Focus" : i == 2 ? "Howling Gale" : "Moon Strike"},
+            others.push_back({{"name", i == 0 ? "Mind Control" : i == 1 ? "Ring of Ice" : i == 2 ? "Howling Gale" : "Moon Strike"},
                               {"supports", nlohmann::json::array({{{"name", "Test Support (Noble)"}, {"lines", nlohmann::json::array()}}})}});
         return line ? quickSupport("Ice Shot", nullptr, 0, {}, {noble}, nlohmann::json::object(), others).dps
                     : quickSupport("Ice Shot", nullptr, 0, {}, {}, nlohmann::json::object(), others).dps;

@@ -382,7 +382,7 @@ const std::vector<Re>& inertPatterns() {
         // Trait Skill is taken as used on its cooldown.
         re(R"(^always attempts to auto-trigger the trait skill, growing breeze$|^allows movement(?: while channeling windrider)?$|)"
            R"(^changes the base trait to holding a trait skill or spirit magus skill to use windrider$|)"
-           R"(^spirit magus skills can be equipped to active skill slots$|)"
+           R"(^(?:spirit magus|focus) skills can be equipped to active skill slots$|)"
            R"(^when a spirit magus skill is set as an active skill, casting the active skill is considered as casting the trait skill as well$)"),
         // A Spirit Magus' own damage and skills (like "spirit magi" above; its Origin buff on you is parsed).
         re(R"(^[+-]?\d+(?:\.\d+)?%? (?:additional )?spirit magus (?:skill |ultimate |enhanced skill )?)"

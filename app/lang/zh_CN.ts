@@ -13919,6 +13919,14 @@ gives the shot that consumes it its support.</source>
         <source>Greyed out: it cannot support %1, so it does nothing.</source>
         <translation type="unfinished">已变灰：无法辅助 %1，因此不起作用。</translation>
     </message>
+    <message>
+        <source>Greyed out: Focus Skills work in Active Skill slots only with the core talent %1.</source>
+        <translation type="unfinished">已变灰：只有拥有核心天赋“%1”时，贯注技能才能在主动技能槽位生效。</translation>
+    </message>
+    <message>
+        <source>Focus Pts trigger this skill: you do not cast it yourself.</source>
+        <translation type="unfinished">该技能由贯注值触发：你不会自己施放它。</translation>
+    </message>
 </context>
 <context>
     <name>SlateEditor</name>

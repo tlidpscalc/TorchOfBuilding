@@ -3784,6 +3784,7 @@
 "Flickering Shadow:": "Тень прошлого:",
 "Fluorescent Memories dropped have a #% chance to be replicated # time(s)": "Есть {0}% шанс скопировать {1} выпавший свет памяти",
 "Fluorescent Memories dropped have a #% chance to be replicated once": "Есть {0}% вероятность скопировать выпавший свет памяти 1 раз",
+"Focus Skills can be equipped to Active Skill slots": "Позволяет экипировать навыки средоточения в слоты активных навыков",
 "Focus energy to create an ice prison Near yourself and the Pact Holder, which debuffs Frostbitten enemies inside every second and makes them take +#% additional Cold Damage, up to # stacks, for #s.": "Концентрирует энергию, создавая поблизости от себя и от контрактора ледяную тюрьму. Обмороженные враги в ней ежесекундно получают дебафф на {2} сек.: +{0}% доп. к получаемому урону холодом, суммируется до {1} раз.",
 "Focused Shot:": "Сфокусированный выстрел:",
 "Followers can inflict # additional Curse(s)": "Последователь может наложить {0} шт. дополнительных проклятий",

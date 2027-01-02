@@ -70,6 +70,8 @@ public:
     // Synthetic Troop Module affixes (module_affixes.json), offered for a selected Module skill.
     void setModuleAffixes(const nlohmann::json& affixes);
     // The types of the weapons a build holds (tob::heldTypes), to grey out the skills they cannot use; unset: none is.
+    // Whether the build as last worked out has Knowledgeable: Focus Skills then go in the Active slots too.
+    void setFocusInActive(std::function<bool()> allowed) { focusInActive_ = std::move(allowed); }
     void setHeldTypes(std::function<std::vector<std::string>(const nlohmann::json&)> held) { heldTypes_ = std::move(held); }
     // Why a skill, or a support of it, is greyed out, for its card and the Summary tab; empty when it works.
     QString skillGreyReason(const std::string& kind, int index) const;
@@ -176,6 +178,8 @@ protected:
 private:
     std::function<double(const nlohmann::json&)> dpsOf_;
     std::function<std::vector<std::string>(const nlohmann::json&)> heldTypes_;
+    std::function<bool()> focusInActive_;
+    bool focusOffered_ = false;   // what the Active slots' lists were last filled with
     void showGreySkills();
     void showHandCast(int i);
     void selectSkill(const std::string& kind, int index);
@@ -241,7 +245,10 @@ private:
     QStringList activeNames_;
     QStringList passiveNames_;
     QStringList magusNames_;   // the "Summon ... Magus" skills: Iris's base traits let them in the Active slots too
+    QStringList focusNames_;   // Focus Skills: Knowledgeable lets them in the Active slots after the main skill's
     bool magiInActiveSlots() const;
+    bool focusInActiveSlots() const { return focusInActive_ && focusInActive_(); }
+    QStringList passivesForActive(int slot) const;   // the Passive skills Active slot `slot` takes now
     void collectSkillNames();
     QStringList supportNames_;
     std::string selKind_ = "active";

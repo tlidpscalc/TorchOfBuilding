@@ -33,6 +33,7 @@ void addLine(BuildState& b, const std::string& text, const std::string& source, 
     ParseResult pr = parseModLine(text, source);
     b.lines.push_back({source, text, pr.ok, pr.inert, pr.error});
     if (!pr.ok) return;
+    if (text.find("Focus Skills can be equipped to Active Skill slots") != std::string::npos) b.focusInActiveSlots = true;
     for (Mod m : pr.mods) {
         // "Projectile Quantity is fixed at 1" (Archery Bond's buff) is a set number: neither the buff's uptime nor its effect
         // changes it; the share of the time it is up is kept in its group (Projectiles.cpp).

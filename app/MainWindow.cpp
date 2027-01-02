@@ -1048,6 +1048,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_
     };
     skillsEditor_ = new SkillsEditor(data_.skills, data_.traits);
     skillsEditor_->setModuleAffixes(data_.moduleAffixes);
+    skillsEditor_->setFocusInActive([this] { return state_->focusInActiveSlots; });
     skillsEditor_->setHeldTypes([this](const nlohmann::json& build) { return tob::heldTypes(data_, build); });
     skillsEditor_->setDpsFunction(dpsOf);
     gearEditor_ = new GearEditor(craftData_);

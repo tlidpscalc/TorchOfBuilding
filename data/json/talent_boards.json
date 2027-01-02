@@ -14778,7 +14778,8 @@
     "name": "Knowledgeable",
     "mods": [
      "+100% additional Focus Skill Damage",
-     "+50% Sealed Mana Compensation for Focus Skills"
+     "+50% Sealed Mana Compensation for Focus Skills",
+     "Focus Skills can be equipped to Active Skill slots"
     ],
     "required_points": 24
    },

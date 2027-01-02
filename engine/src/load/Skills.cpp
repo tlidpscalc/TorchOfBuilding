@@ -1036,8 +1036,30 @@ void LoadContext::skillSlots() {
         break;
     }
     b.main.name = skills.value("main", "");
+    focusInActiveSlots();
     greyedSupports();
     wrongWeaponSkills();
+}
+
+// Knowledgeable: "Focus Skills can be equipped to Active Skill slots" (owner, 2027-01-02). One there works as in a Passive slot,
+// so the calculation's copy of the skills has it on that list, marked "active_slot": its support slots cost an Active Skill's
+// Energy. ASSUMED: it stays a Passive skill, as a Spirit Magus there does ("+1 Passive Skill Level", owner, 2026-11-07). The main skill's place is left alone.
+void LoadContext::focusInActiveSlots() {
+    if (!skills.is_object() || !arr(skills, "active").is_array() || arr(skills, "active").empty()) return;
+    for (nlohmann::json& slot : skills["active"]) {
+        if (!slot.is_object() || slot.value("passive", false)) continue;
+        const std::string name = slot.value("name", "");
+        const nlohmann::json* card = name.empty() ? nullptr : data.skill(name);
+        if (!card || !(cardTags(*card) & bit(SkillTag::Focus)) || name == b.main.name || name == skills.value("real_main", "")) continue;
+        nlohmann::json moved = std::move(slot);
+        slot = nullptr;
+        moved["active_slot"] = true;
+        moved["enabled"] = b.focusInActiveSlots;
+        if (!b.focusInActiveSlots)
+            b.lines.push_back({"Skill: " + name, name, true, true, "inactive: a Focus Skill works in an Active slot only with Knowledgeable"});
+        if (!arr(skills, "passive").is_array() || !skills.contains("passive")) skills["passive"] = nlohmann::json::array();
+        skills["passive"].push_back(std::move(moved));
+    }
 }
 
 namespace {
@@ -2114,7 +2136,9 @@ void LoadContext::passiveSkills() {
         const std::string which = m.group.substr(0, bar);
         const nlohmann::json* sup = data.skill(m.group.substr(bar + 1));
         if (!sup) continue;
-        const std::size_t n = passiveSlots.size();
+        const std::size_t n = passiveSlots.size() - static_cast<std::size_t>(std::ranges::count_if(passiveSlots, [](const nlohmann::json& p) {
+            return p.is_object() && p.value("active_slot", false);   // these sit in Active slots (focusInActiveSlots), listed last
+        }));
         std::size_t from = 0, to = n;
         if (which.starts_with("first ")) to = std::min<std::size_t>(n, std::stoul(which.substr(6)));
         else if (which.starts_with("last ")) from = n - std::min<std::size_t>(n, std::stoul(which.substr(5)));
@@ -2180,7 +2204,7 @@ void LoadContext::passiveSkills() {
         }
         const int level = skillLevel(b, tags, p.value("level", kBaseSkillLevel));
         if (card && (tags & bit(SkillTag::Focus))) {
-            b.config.flags.try_emplace("focus skill in passive slot", true);
+            b.config.flags.try_emplace(p.value("active_slot", false) ? "focus skill in active slot" : "focus skill in passive slot", true);
             loadFocus(b, *card, level, "Focus: " + name);
             copies.push_back({.kind = "focus", .family = cardName(name), .name = name, .source = "Focus: " + name, .effectStat = "FocusEffect",
                               .slotted = true, .keepsSupports = true});

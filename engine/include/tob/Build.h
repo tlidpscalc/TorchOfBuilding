@@ -345,6 +345,8 @@ struct BuildState {
     // Core talents in effect (looseKey names). The same core talent from a second source does not stack (owner,
     // 2026-10-31): a talent page's, a slate's and a belt's Blending Ritual count once.
     std::set<std::string> coreTalents;
+    // Knowledgeable, a core talent or a slate's: "Focus Skills can be equipped to Active Skill slots". Without it one there does nothing.
+    bool focusInActiveSlots = false;
     // The equipped Mobility Skill other than the main skill (an Attack one first), cast to keep "used a Mobility Skill
     // recently" effects up (owner, 2026-10-28).
     struct MobilitySkill {

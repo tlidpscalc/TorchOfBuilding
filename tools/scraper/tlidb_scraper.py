@@ -298,7 +298,11 @@ def _tooltip(el: Tag) -> tuple[str, list[str]]:
     tip = BeautifulSoup(el.get("data-bs-title", ""), "html.parser")
     name_el = tip.select_one(".sp-node-name")
     attr = tip.select_one('[data-source="attr"]')
-    return (name_el.get_text(strip=True) if name_el else "", text_lines(attr) if attr else [])
+    lines = text_lines(attr) if attr else []
+    # Knowledgeable's "Focus Skills can be equipped to Active Skill slots" sits in a block of its own beside the others.
+    for extra in tip.select('[data-source="server_affix"]'):
+        lines += text_lines(extra)
+    return (name_el.get_text(strip=True) if name_el else "", lines)
 
 
 def _prophecy(el: Tag) -> list[str]:

@@ -1,6 +1,12 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.15.4-alpha
+------------
+Skills
+- Focused Slash and Focused Shot give you Fervor from any Active Skill slot, cast by hand or by an Activation Medium.
+  Before, only the skill itself had it, so your other skills were worked out without Fervor.
+
 0.15.3-alpha
 ------------
 Skills

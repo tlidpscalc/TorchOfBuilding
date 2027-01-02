@@ -1543,6 +1543,7 @@ void LoadContext::leavesOnEnemy(const nlohmann::json& card, const std::string& n
     bool numbs = false, frosts = false, noElemental = false;
     std::set<std::string> chance, baseDamage;
     std::vector<Mod> cardMods;
+    std::optional<Mod> fervor;
     auto note = [&](const Mod& m) {
         numbs = numbs || m.stat == "InflictNumbedOnLightningHit";
         frosts = frosts || m.stat == "InflictFrostbite";
@@ -1550,6 +1551,7 @@ void LoadContext::leavesOnEnemy(const nlohmann::json& card, const std::string& n
         if (m.stat.starts_with("Inflict") && m.value > 0.0 && m.stat != "InflictFrostbite" &&
             !m.stat.starts_with("InflictNumbed"))
             b.externalDebuffs.insert(m.stat);
+        if (m.stat == "FervorSource" && !fervor) fervor = m;
         if (m.stat == "AilmentChance" && m.value > 0.0) chance.insert(m.group);
         if ((m.stat == "AilmentBaseMin" || m.stat == "AilmentFromFlatMin") && m.value > 0.0) baseDamage.insert(m.group);
     };
@@ -1569,6 +1571,13 @@ void LoadContext::leavesOnEnemy(const nlohmann::json& card, const std::string& n
         if (m.skillScope == name) note(m);
         else if (!passiveMagus && m.skillScope.empty() && (m.stat == "AilmentBaseMin" || m.stat == "AilmentFromFlatMin") && m.value > 0.0)
             baseDamage.insert(m.group);
+    }
+    // Fervor is yours, not the skill's: what Focused Slash or Focused Shot gains on its hits ("Gains Fervor when this skill
+    // hits") counts for every skill of yours, as its debuffs on the dummy do. A minion's stays its own.
+    if (fervor && !(tags & bit(SkillTag::Summon))) {
+        fervor->skillScope.clear();
+        fervor->source = source;
+        b.mods.add(std::move(*fervor));
     }
     // Two Blizzards' "+10% additional Cold Damage taken" applies once (owner, 2026-12-22: "Two blizzards apply once").
     if (!effectsElsewhere(name)) inflictedDebuffs(b, card, levelText(card, level), name, source);

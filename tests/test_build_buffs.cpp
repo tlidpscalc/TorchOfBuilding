@@ -454,6 +454,31 @@ TEST_CASE("Attack Focus gains Fervor Rating only once the build has Fervor (owne
     CHECK(configured.hitDps == Approx(focused.hitDps));
 }
 
+TEST_CASE("Focused Slash in another slot gives the main skill Fervor (issue 85)") {
+    auto other = [](nlohmann::json slot, std::initializer_list<const char*> lines = {}) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = build["skills"]["active"][0]["name"] = "Berserking Blade";
+        if (!slot.is_null()) build["skills"]["active"].push_back(std::move(slot));
+        for (const char* l : lines) build["items"][0]["lines"].push_back(l);
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const nlohmann::json byHand = {{"name", "Focused Slash"}};
+    nlohmann::json never = byHand, rhythm = byHand;
+    never["hand_cast"] = rhythm["hand_cast"] = false;
+    rhythm["supports"] = nlohmann::json::array({{{"name", "Activation Medium: Rhythm"}, {"values", {26, 0.3}}}});
+    const SkillDpsResult none = other(nullptr);
+    REQUIRE(none.critChance > 0);
+    // +2% Critical Strike Rating per Fervor Rating: 100 of it, cast by hand or by a Medium.
+    CHECK(other(byHand).critChance == Approx(none.critChance * 3.0));
+    CHECK(other(rhythm).critChance == Approx(none.critChance * 3.0));
+    // Never cast: no hits, no Fervor.
+    CHECK(other(never).critChance == Approx(none.critChance));
+    // A fixed Fervor Rating holds it there, and only with such a source.
+    const char* fixed = "Has 130 point(s) of fixed Fervor Rating";
+    CHECK(other(nullptr, {fixed}).critChance == Approx(none.critChance));
+    CHECK(other(byHand, {fixed}).critChance == Approx(none.critChance * 3.6));
+}
+
 TEST_CASE("Focused Slash with Behead gains Fervor from its card; a fixed Fervor Rating then holds it there (owner)") {
     auto slash = [](std::initializer_list<const char*> lines) {
         nlohmann::json build = attackBuild(false, false);

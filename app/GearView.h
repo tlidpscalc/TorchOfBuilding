@@ -93,15 +93,18 @@ public:
     explicit ItemTile(QWidget* parent = nullptr);
     void setItem(long long id, const QString& rarity, const QPixmap& picture, const QString& title, bool priceless = false);
     bool priceless() const { return priceless_; }
+    void setPictureLater(std::function<QPixmap()> picture) { pictureLater_ = std::move(picture); }   // read when first drawn (long lists)
     void setEmpty(const QString& label);
     void setCorner(const QString& letter);   // "L", "R", "M", "O"
-    // A short word under the picture (Change Hero: the tree's shorthand, "Y3"); the corner letter then sits top right.
-    void setCaption(const QString& caption);
+    // A short word under the picture (Change Hero: the tree's shorthand, "Y3"); the corner letter then sits top right. `lines`:
+    // the room kept for it, so that tiles beside each other have their pictures at one height.
+    void setCaption(const QString& caption, int lines = 1);
     QString caption() const { return caption_; }
     // Colours the card from one colour instead of its rarity's (Change Hero: each tree's page colour); invalid undoes it.
     void setTint(const QColor& accent);
     QColor tint() const { return tint_; }
     void setSelected(bool selected);
+    bool selected() const { return selected_; }
     void setDisabledText(const QString& text);   // greyed with a reason (the off hand under a two-handed weapon)
     // Batch selection (InventoryPicker): a gold tick in the top corner when picked; `checkable` shows the empty ring
     // (select mode), so every tile shows it can be picked.
@@ -126,6 +129,7 @@ signals:
 protected:
     void paintEvent(QPaintEvent*) override;
     void paintPickMark(QPainter& p, const QRectF& r) const;
+    QRectF captionRect(const QRectF& r, QFont& f) const;   // where the caption goes; f made small enough
     void mousePressEvent(QMouseEvent* e) override;
     void mouseMoveEvent(QMouseEvent* e) override;
     void mouseReleaseEvent(QMouseEvent* e) override;
@@ -142,10 +146,12 @@ private:
     QString rarity_;
     bool priceless_ = false;
     QPixmap picture_;
+    std::function<QPixmap()> pictureLater_;
     QString title_;
     QString emptyLabel_;
     QString corner_;
     QString caption_;
+    int captionLines_ = 1;
     QColor tint_;
     QString disabledText_;
     bool selected_ = false;
@@ -165,6 +171,8 @@ public:
     explicit TileGrid(QWidget* parent = nullptr) : QWidget(parent) {}
     void setTiles(const std::vector<ItemTile*>& tiles);   // takes ownership; deletes the previous ones
     const std::vector<ItemTile*>& tiles() const { return tiles_; }
+    void setTileSize(QSize size) { size_ = size; }   // before setTiles
+    void showOnly(const std::vector<bool>& shown);   // by tile, in order: the others leave no gap
     // Items dragged onto the grid: `accepts(id)` says whether item `id` may land here (a worn item, taken off);
     // `dropped(id)` when it does.
     void setDropHandler(std::function<bool(long long)> accepts, std::function<void(long long)> dropped);
@@ -181,6 +189,7 @@ protected:
 
 private:
     void place();
+    QSize size_{92, 126};
     std::vector<ItemTile*> tiles_;
     std::function<bool(long long)> accepts_;
     std::function<void(long long)> dropped_;

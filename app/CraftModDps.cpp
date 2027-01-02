@@ -21,13 +21,6 @@ std::string ss(const QString& s) { return s.toStdString(); }
 
 int rankOf(const std::string& tier) { return tier == "0+" ? -1 : std::atoi(tier.c_str()); }
 
-std::function<bool()> itemOnScreen(QListWidget* list, int row) {
-    return [list = QPointer<QListWidget>(list), row] {
-        return list && list->item(row) && list->isVisible() &&
-               list->viewport()->rect().intersects(list->visualItemRect(list->item(row)));
-    };
-}
-
 // The graft's entry of the craft block as craftJson writes it, or its removal (the engine reads a graft's legendary and
 // lines there: it goes inactive while that legendary is worn).
 void putGraft(nlohmann::json& craft, int at, const nlohmann::json& line, const QString& legendary) {
@@ -218,7 +211,7 @@ void CraftDialog::pickAsks(const std::shared_ptr<const ItemNow>& now, ModDpsPass
     }
 }
 
-// A legendary's lines, each random line's options, and its Mutation, Aember Base and Blending boxes.
+// A legendary's lines, each random line's options, and its Mutation and Aember Base boxes, and a belt's Blending.
 void CraftDialog::legendaryAsks(const std::shared_ptr<const ItemNow>& now, ModDpsPass& pass) {
     for (std::size_t i = 0; i < legendaryHolders_.size(); ++i) {
         ModPlace place;
@@ -238,17 +231,16 @@ void CraftDialog::legendaryAsks(const std::shared_ptr<const ItemNow>& now, ModDp
     }
     for (std::size_t k = 0; k < legendaryChoices_.size(); ++k) {
         const ChoiceRow& c = legendaryChoices_[k];
-        ModDpsDelegate* column = ModDpsDelegate::on(c.list);
         for (int o = 0; o < c.list->count(); ++o) {
             if (!(c.list->item(o)->flags() & Qt::ItemIsEnabled)) continue;
             ModPick pick{nullptr, {"choice", static_cast<int>(k)}, "choice", choiceText(c, o)};
             pick.same = o == c.pick->currentIndex();
             const QString text = c.list->item(o)->text();
             ModDpsAsk ask = askFor(now, QString("choice %1 %2").arg(k).arg(text), pick, false);
-            ask.show = [column = QPointer<ModDpsDelegate>(column), text](const ModDpsValue& v) {
-                if (column) column->set(text, v);
+            ask.show = [row = QPointer<PickRow>(c.rows->row(o))](const ModDpsValue& v) {
+                if (row) row->setDps(v);
             };
-            ask.onScreen = itemOnScreen(c.list, o);
+            ask.onScreen = ModDps::onScreen(c.rows->row(o));
             pass.asks.push_back(std::move(ask));
         }
     }
@@ -260,7 +252,16 @@ void CraftDialog::legendaryAsks(const std::shared_ptr<const ItemNow>& now, ModDp
         for (std::size_t i = 0; i < aemberPick_.size(); ++i)
             boxAsks(now, pass, aemberPick_[i], aemberRoll_[i], {"aember", aemberRoll_[i]->text().isEmpty() ? -1 : at++});
     }
-    if (blending_->count() > 1) boxAsks(now, pass, blending_, blendingRoll_, placeOf(7));
+    if (blending_->count() < 2) return;
+    if (const ModPlace place = placeOf(7); place.at < 0) {
+        legendaryBlend_->clearDps();
+    } else {
+        ModDpsAsk ask = askFor(now, "slot 7", ModPick{nullptr, place, place.section}, true);
+        ask.show = [this](const ModDpsValue& v) { legendaryBlend_->setDps(v); };
+        ask.onScreen = ModDps::onScreen(legendaryBlend_);
+        pass.asks.push_back(std::move(ask));
+    }
+    pickAsks(now, pass);   // the rituals, while the slot is open
 }
 
 // A drop-down of mods (its first entry takes the mod off) and the roll of the one it holds.
@@ -289,7 +290,7 @@ void CraftDialog::boxAsks(const std::shared_ptr<const ItemNow>& now, ModDpsPass&
     }
 }
 
-ModDpsValue CraftDialog::slotDps(int slot) const { return slotButtons_[slot]->dps(); }
+ModDpsValue CraftDialog::slotDps(int slot) const { return (slot == 7 && kind_->currentIndex() == 2 ? legendaryBlend_ : slotButtons_[slot])->dps(); }
 
 ModDpsValue CraftDialog::pickDps(const QString& start) const {
     for (const ModPick& pick : picks_)

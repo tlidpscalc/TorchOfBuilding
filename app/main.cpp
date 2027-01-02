@@ -102,32 +102,32 @@ int main(int argc, char* argv[]) {
                         if (shot >= 12) break;
                     }
                     if (popup) popup->setDetails(details);
-                    // The New item wizard: its slots (wizard_1), INT Helmet's rare bases (wizard_2) and a base's card
-                    // (wizard_card).
+                    // The New item window: its kinds (wizard_1), the helmets' bases (wizard_2), a base's card (wizard_card) and
+                    // the legendary wands (wizard_3).
                     NewItemWizard wizard(gear->craftData(), [gear](const nlohmann::json& item) { return gear->cardForItem(item); });
                     wizard.show();
                     QApplication::processEvents();
                     wizard.grab().save(QDir(dir).filePath("wizard_1.png"));
+                    wizard.chooseKind("Crafted Item");
                     wizard.chooseSlot("Helmet");
-                    wizard.chooseType("INT Helmet");
-                    wizard.chooseRarity("Rare");
                     QApplication::processEvents();
                     wizard.grab().save(QDir(dir).filePath("wizard_2.png"));
-                    for (ItemTile* tile : wizard.findChildren<ItemTile*>())
-                        if (tile->isVisible() && tile->toolTip() == wizard.itemNames().value(0)) {
+                    for (ItemTile* tile : wizard.page()->findChildren<ItemTile*>())
+                        if (tile->isVisible()) {
                             emit tile->hovered();
                             QApplication::processEvents();
                             if (auto* card = wizard.findChild<ItemCardPopup*>(); card && card->isVisible())
                                 card->grab().save(QDir(dir).filePath("wizard_card.png"));
+                            break;
                         }
+                    wizard.chooseKind("Legendary");
                     wizard.chooseSlot("Weapon");
-                    wizard.chooseHand("One-Handed");
-                    wizard.chooseType("Wand");
-                    wizard.chooseRarity("Legendary");
                     QApplication::processEvents();
                     wizard.grab().save(QDir(dir).filePath("wizard_3.png"));
                     // The Crafter's board on a Headless Cleric Wand with a few affixes (crafter_1), on its Ultimate tab.
-                    wizard.chooseRarity("Rare");
+                    wizard.chooseKind("Crafted Item");
+                    wizard.chooseSlot("Weapon");
+                    wizard.chooseType("Wand");
                     wizard.chooseItem("Headless Cleric Wand");
                     CraftDialog craft(gear->craftData(), wizard.craftSlot(), wizard.item());
                     craft.resize(1280, 860);
@@ -162,9 +162,8 @@ int main(int argc, char* argv[]) {
                     if (craft.preview()->isVisible()) craft.preview()->grab().save(QDir(dir).filePath("crafter_card.png"));
                     craft.preview()->hide();
                     // A legendary's board (crafter_2): Malign Embrace, its third line chosen.
-                    wizard.chooseSlot("Helmet");
-                    wizard.chooseType("INT Helmet");
-                    wizard.chooseRarity("Legendary");
+                    wizard.chooseKind("Legendary");
+                    wizard.chooseSlot("");
                     wizard.chooseItem("Malign Embrace");
                     CraftDialog legendary(gear->craftData(), wizard.craftSlot(), wizard.item());
                     legendary.resize(1100, 800);

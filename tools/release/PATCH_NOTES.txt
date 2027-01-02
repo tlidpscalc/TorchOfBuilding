@@ -9,6 +9,14 @@ Skills
   the first slot one is your main skill, so "+Main Skill Level" reaches it; the skill that feeds it needs its Full DPS box ticked.
 
 Gear
+- New item: pick Crafted Item, Vorax Crafting or Legendary first, then everything is pictures. Every slot's bases are on one page,
+  highest level first, with Armor / Evasion / Energy Shield filters; weapons by type; all legendaries together with a search and
+  slot filters. One click opens the crafting window, and its new Back button returns to where you were. The list of legendaries
+  in the crafting window is gone.
+- Legendary belts: the Blending Ritual is now picked from the same board as on crafted belts, with each ritual's effect and DPS, instead
+  of a drop-down. Both have a search and the core talents' icons.
+- Legendary random affixes are picked from the same rows as other affixes, with a search on the long lists.
+- Chaotic Ending can have the same random affix more than once.
 - Change base: crafted items and Vorax limbs have a "Change base..." button under their name in the crafting window, so a new base no
   longer means making the item again. On the same gear type everything stays. On another one (STR to INT Helmet, one-handed
   to two-handed) the affixes that type also has move over with their tier and roll, and the window names the ones it left out.

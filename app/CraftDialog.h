@@ -16,6 +16,7 @@
 
 class BoardSlot;
 class PickRow;
+class PickList;
 class TierBar;
 class QCheckBox;
 class QPushButton;
@@ -37,6 +38,7 @@ class QGridLayout;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QHBoxLayout;
 class QVBoxLayout;
 
 // Game data the crafter draws from (data/json): gear_types.json, vorax.json, crafting.json, legendaries.json.
@@ -207,6 +209,7 @@ public:
     std::vector<Possible> possibleAffixes(int slot, const std::string& tier = {}) const;
     // As picking it in the list (0 empties the slot), at `tier` when it has it, else the best craftable one.
     bool setAffix(int slot, long long family, const std::string& tier = {});
+    void searchBlends(const QString& text);      // the Blending Rituals' search box
     void selectSlot(int slot);                   // 0-5 affixes, 6 the TOWER Sequence, 7 the Blending, 8-9 base affixes
     QString affixRoll(bool suffix, int nth) const;   // the text, with its ranges, of the nth affix of that side as the craft block lists them; empty when none
     QString slotText(int slot) const;            // the slot's line, or "Empty affix"
@@ -225,6 +228,9 @@ public:
     void showOrganTab(int index);
     // Hovering the item's picture shows its card in the Details view, made by this (the Gear tab's cardForItem).
     void setCardMaker(std::function<ItemCard(const nlohmann::json&)> maker) { cardMaker_ = std::move(maker); }
+    // New item's: a Back button, which ends exec() with kBack.
+    static constexpr int kBack = 2;
+    void addBack();
     void showPreview();   // as hovering the picture
     // Moves the item onto another base of its slot, of its gear type or another (CraftBase.cpp); what that type has no
     // affix for is left out, and returned. pickBase asks with the New item wizard's list.
@@ -301,8 +307,6 @@ private:
     bool aemberDropsImplicit() const;
     QVBoxLayout* body_;
     QWidget* affixPage_;
-    QGroupBox* extraBox_;      // Blending and TOWER Sequence, under either page
-    QFormLayout* extraForm_;
     QWidget* legendaryPage_;
     QVBoxLayout* legendaryLines_;
     QWidget* organPage_;
@@ -332,11 +336,12 @@ private:
         QCheckBox* corroded;
         bool canCorrode;   // the group has a Corroded list
         int at = 0;        // fixed lines above it (legendaries.json random_at, the game's order)
-        QListWidget* list = nullptr;   // the group's options beside the line; picking one sets `pick`
+        QListWidget* list = nullptr;   // the group's options, out of sight; picking one sets `pick`
+        PickList* rows = nullptr;      // ... as shown
     };
     std::vector<ChoiceRow> legendaryChoices_;
     // An option one random line holds cannot roll on another (owner, 2026-11-11: Pantheon's Elegy's Dirges), unless the
-    // legendary has random_repeats (False God's Skin: owner, 2026-12-09).
+    // legendary has random_repeats (False God's Skin: owner, 2026-12-09; Chaotic Ending: owner, 2027-01-02).
     void refreshChoiceDuplicates();
     bool choiceRepeats_ = false;   // the open legendary's random lines may repeat an option (legendaries.json random_repeats)
     void addLegendaryChoice(const nlohmann::json& legendary, const std::string& group, const nlohmann::json& saved);
@@ -348,7 +353,26 @@ private:
     void refreshBoard();
     void settlePicks();
     void refreshHeader();
-    void placeExtraRolls();
+    void refreshPicker();
+    // The picker (tabs, rolls, rows) is one widget, on the crafted board or on a legendary belt's (CraftBlend.cpp).
+    void placePicker();
+    void addLegendaryBlend(QVBoxLayout* column);
+    QLineEdit* makeBlendSearch();
+    void showBlend(BoardSlot* tile, QLabel* head);
+    static QPixmap blendPicture(const QString& ritual);
+    static QPixmap sequenceRing(bool advanced, int across);   // across: the width the picture is shown at
+    void refreshLegendaryBlend();
+    void fitLegendaryPage();   // a list to pick from takes the window's height
+    QWidget* pickBox_ = nullptr;
+    QHBoxLayout* affixBoard_ = nullptr;
+    QHBoxLayout* legendaryBoard_ = nullptr;
+    QVBoxLayout* legendaryColumn_ = nullptr;
+    QWidget* legendaryDetailBox_ = nullptr;   // the chosen line's editor
+    QVBoxLayout* legendaryDetail_ = nullptr;
+    QLabel* legendaryBlendHead_ = nullptr;
+    BoardSlot* legendaryBlend_ = nullptr;
+    bool blendOpen_ = false;   // a legendary's Blending slot is the chosen one
+    QLineEdit* blendSearch_ = nullptr;
     std::vector<std::string> boardTiers(int slot) const;
     BoardSlot* slotButtons_[10] = {};   // 0-5 the affixes, 6 the TOWER Sequence, 7 the Blending, 8-9 the base affixes
     QVBoxLayout* baseRollPage_[2] = {};   // the base affixes' rolls, on detail pages 8 and 9
@@ -358,6 +382,7 @@ private:
     QLabel* baseHead_ = nullptr;
     QWidget* detailBox_ = nullptr;
     std::function<ItemCard(const nlohmann::json&)> cardMaker_;
+    QHBoxLayout* buttonRow_ = nullptr;   // Undo, Redo, OK, Cancel
     ItemCardPopup* previewPopup_ = nullptr;
     QLabel* sideHead_[2] = {};
     QLabel* sequenceHead_ = nullptr;
@@ -370,10 +395,6 @@ private:
     QLabel* boardWarning_ = nullptr;
     QPushButton* emptySlot_ = nullptr;
     QStackedWidget* slotDetail_ = nullptr;
-    QVBoxLayout* towerRollBoard_ = nullptr;   // where the Sequence's and the blend's rolls go: on the board ...
-    QVBoxLayout* blendRollBoard_ = nullptr;
-    QVBoxLayout* towerRollHome_ = nullptr;    // ... or in the legendary's box
-    QVBoxLayout* blendRollHome_ = nullptr;
     QLabel* itemPicture_ = nullptr;
     QLabel* itemName_ = nullptr;
     QLabel* itemInfo_ = nullptr;

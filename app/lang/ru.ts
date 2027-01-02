@@ -3010,18 +3010,6 @@
         <translation type="unfinished">Поиск легендарных предметов</translation>
     </message>
     <message>
-        <source>Blending (belts) and TOWER Sequence (weapons)</source>
-        <translation type="unfinished">Ароматизация (пояса) и Порядок Башни (оружие)</translation>
-    </message>
-    <message>
-        <source>Blending Ritual</source>
-        <translation type="unfinished">Ритуал ароматизации</translation>
-    </message>
-    <message>
-        <source>TOWER Sequence</source>
-        <translation type="unfinished">Порядок Башни</translation>
-    </message>
-    <message>
         <source>Corrosion Base (Mutation)</source>
         <translation type="unfinished">Базовая коррозия (Мутация)</translation>
     </message>
@@ -3226,10 +3214,6 @@
         <translation type="unfinished">После порчи: %1</translation>
     </message>
     <message>
-        <source>Rolled from:</source>
-        <translation type="unfinished">Выбирается из:</translation>
-    </message>
-    <message>
         <source>Already on another line of this item: it never rolls one twice</source>
         <translation type="unfinished">Уже есть в другой строке предмета: одно и то же дважды не выпадает</translation>
     </message>
@@ -3268,6 +3252,14 @@
     <message>
         <source>Left out, not on this gear type: %1</source>
         <translation type="unfinished">Не перенесено, нет у этого типа предметов: %1</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation type="unfinished">Назад</translation>
+    </message>
+    <message>
+        <source>Search Blending Rituals</source>
+        <translation type="unfinished">Поиск ритуалов ароматизации</translation>
     </message>
 </context>
 <context>
@@ -9203,6 +9195,25 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
 </context>
 <context>
+    <name>GearPicker</name>
+    <message>
+        <source>Armor</source>
+        <translation type="unfinished">Броня</translation>
+    </message>
+    <message>
+        <source>Evasion</source>
+        <translation type="unfinished">Уклонение</translation>
+    </message>
+    <message>
+        <source>Energy Shield</source>
+        <translation type="unfinished">Энергощит</translation>
+    </message>
+    <message>
+        <source>Name or affix</source>
+        <translation type="unfinished">Название или аффикс</translation>
+    </message>
+</context>
+<context>
     <name>HeroEditor</name>
     <message>
         <source>Origin</source>
@@ -12241,18 +12252,6 @@ Follow my game fills it in as you enter one.</source>
 <context>
     <name>NewItemWizard</name>
     <message>
-        <source>%1  ·  Armor</source>
-        <translation type="unfinished">%1  ·  Броня</translation>
-    </message>
-    <message>
-        <source>%1  ·  Evasion</source>
-        <translation type="unfinished">%1  ·  Уклонение</translation>
-    </message>
-    <message>
-        <source>%1  ·  Energy Shield</source>
-        <translation type="unfinished">%1  ·  Энергощит</translation>
-    </message>
-    <message>
         <source>Helmet</source>
         <translation type="unfinished">Шлем</translation>
     </message>
@@ -12297,92 +12296,28 @@ Follow my game fills it in as you enter one.</source>
         <translation type="unfinished">Новый предмет</translation>
     </message>
     <message>
-        <source>Which slot is the item for?</source>
-        <translation type="unfinished">Для какого слота предмет?</translation>
-    </message>
-    <message>
-        <source>One-Handed</source>
-        <translation type="unfinished">Одноручное</translation>
-    </message>
-    <message>
-        <source>Two-Handed</source>
-        <translation type="unfinished">Двуручное</translation>
-    </message>
-    <message>
-        <source>Search base types</source>
-        <translation type="unfinished">Поиск базовых типов</translation>
-    </message>
-    <message>
-        <source>Rarity</source>
-        <translation type="unfinished">Редкость</translation>
-    </message>
-    <message>
-        <source>Rare</source>
-        <translation type="unfinished">Редкий</translation>
-    </message>
-    <message>
         <source>Legendary</source>
         <translation type="unfinished">Легендарный</translation>
-    </message>
-    <message>
-        <source>Search items by name or affix</source>
-        <translation type="unfinished">Поиск предметов по названию или аффиксу</translation>
     </message>
     <message>
         <source>Back</source>
         <translation type="unfinished">Назад</translation>
     </message>
     <message>
-        <source>Next: craft it</source>
-        <translation type="unfinished">Далее: создание</translation>
-    </message>
-    <message>
         <source>Cancel</source>
         <translation type="unfinished">Отмена</translation>
-    </message>
-    <message>
-        <source>%1: base type</source>
-        <translation type="unfinished">%1: базовый тип</translation>
-    </message>
-    <message>
-        <source>Vorax Limb  ·  Vorax crafting</source>
-        <translation type="unfinished">Конечность кровожадности</translation>
-    </message>
-    <message>
-        <source>Vorax limbs</source>
-        <translation type="unfinished">Конечности кровожадности</translation>
-    </message>
-    <message>
-        <source>%1: rare bases</source>
-        <translation type="unfinished">%1: редкие базы</translation>
-    </message>
-    <message>
-        <source>%1: legendaries</source>
-        <translation type="unfinished">%1: легендарные</translation>
-    </message>
-    <message>
-        <source>%1 (%2) — hover for the card, double-click or Next to craft</source>
-        <translation type="unfinished">%1 (%2): наведите курсор, чтобы увидеть карточку; дважды щелкните или нажмите «Далее», чтобы создать</translation>
-    </message>
-    <message>
-        <source>Pick a rarity</source>
-        <translation type="unfinished">Выберите редкость</translation>
-    </message>
-    <message>
-        <source>Pick a base type</source>
-        <translation type="unfinished">Выберите базовый тип</translation>
     </message>
     <message>
         <source>Change base</source>
         <translation type="unfinished">Сменить базу</translation>
     </message>
     <message>
-        <source>Use this base</source>
-        <translation type="unfinished">Выбрать эту базу</translation>
+        <source>Crafted Item</source>
+        <translation type="unfinished">Созданный предмет</translation>
     </message>
     <message>
-        <source>%1 (%2) — hover for the card, double-click to use one</source>
-        <translation type="unfinished">%1 (%2): наведите курсор, чтобы увидеть карточку; дважды щелкните, чтобы выбрать</translation>
+        <source>Vorax Crafting</source>
+        <translation type="unfinished">Снаряжение кровожадности</translation>
     </message>
 </context>
 <context>
@@ -12925,6 +12860,13 @@ Follow my game fills it in as you enter one.</source>
     <message>
         <source>%1 %2  |  Major node at level %3</source>
         <translation type="unfinished">%1 · %2  |  Большой узел на %3 уровне</translation>
+    </message>
+</context>
+<context>
+    <name>PickList</name>
+    <message>
+        <source>Search affixes</source>
+        <translation type="unfinished">Поиск аффиксов</translation>
     </message>
 </context>
 <context>

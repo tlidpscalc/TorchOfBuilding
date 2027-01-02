@@ -2,6 +2,8 @@
 // Import from the game log: gear, talents, the hero and Hero Memories, Pactspirits, slates, skills.
 #include "craft_selftest.h"
 
+#include "CraftBoard.h"
+
 #include "GameFolder.h"
 #include "GameLog.h"
 #include "HeroEditor.h"
@@ -80,6 +82,23 @@ void checkRandomLineRepeats(const CraftData& data, const nlohmann::json& skin) {
     check(open && count == 4 && kept == 4,
           "False God's Skin can take +3 Dexterity per 4 level(s) on all four random lines, and keeps them when saved (" +
               std::to_string(count) + " in the item, " + std::to_string(kept) + " reopened)");
+    // Chaotic Ending rolls one blessing affix on several of its three lines (owner, 2027-01-02).
+    std::string slot;
+    for (auto it = data.gearTypes.begin(); it != data.gearTypes.end(); ++it)
+        for (const auto& slug : it->is_object() ? it->value("legendaries", nlohmann::json::array()) : nlohmann::json::array())
+            if (slug == "Chaotic_Ending") slot = craftSlotForType(QString::fromStdString(it.key()), *it).toStdString();
+    CraftDialog ending(data, QString::fromStdString(slot), {{"slot", slot}, {"name", "Chaotic Ending"}, {"craft", {{"kind", "legendary"}, {"legendary", {{"name", "Chaotic Ending"}}}}}});
+    int free = 0;
+    const auto blessings = ending.findChildren<PickList*>();
+    for (PickList* list : blessings) {
+        free += list->findChildren<PickRow*>().size() == 25;
+        for (int r = 0; r < 25; ++r) free -= !list->row(r)->available();
+        emit list->row(9)->clicked();
+    }
+    const nlohmann::json tripled = ending.item();
+    const nlohmann::json reopened = CraftDialog(data, QString::fromStdString(slot), tripled).item();
+    check(blessings.size() == 3 && free == 3 && std::count(tripled["lines"].begin(), tripled["lines"].end(), "+40% Blur Effect") == 3 && reopened["lines"] == tripled["lines"],
+          "Chaotic Ending can take one blessing affix on all three random lines, and keeps them when saved");
     const nlohmann::json elegy = {{"slot", "Belt"}, {"name", "Pantheon's Elegy"},
                                   {"craft", {{"kind", "legendary"}, {"legendary", {{"name", "Pantheon's Elegy"}}}}}};
     CraftDialog belt(data, "Belt", elegy);
@@ -90,8 +109,8 @@ void checkRandomLineRepeats(const CraftData& data, const nlohmann::json& skin) {
     bool muted = false;
     if (gods && lesser && gods->currentItem())
         if (const auto same = lesser->findItems(gods->currentItem()->text(), Qt::MatchExactly); !same.isEmpty())
-            muted = !(same[0]->flags() & Qt::ItemIsEnabled) && same[0]->foreground().color() == theme::current().muted;
-    check(muted, "Pantheon's Elegy shows a Dirge another line holds in the muted colour, so it looks greyed");
+            if (const auto* rows = qobject_cast<const PickList*>(lesser->parentWidget())) muted = !rows->row(lesser->row(same[0]))->available() && rows->row(lesser->count() - 1)->available();
+    check(muted, "Pantheon's Elegy shows a Dirge another line holds greyed, and the others not");
 }
 
 // Dawn Break's "Have Fervor" could not be corroded (a tester's screenshot, 2026-12-10): a legendary belt's Blending

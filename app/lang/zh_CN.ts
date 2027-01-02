@@ -3010,18 +3010,6 @@
         <translation type="unfinished">搜索传奇装备（中英文均可）</translation>
     </message>
     <message>
-        <source>Blending (belts) and TOWER Sequence (weapons)</source>
-        <translation type="unfinished">调香秘仪（腰带）与高塔序列（武器）</translation>
-    </message>
-    <message>
-        <source>Blending Ritual</source>
-        <translation type="unfinished">调香秘仪</translation>
-    </message>
-    <message>
-        <source>TOWER Sequence</source>
-        <translation type="unfinished">高塔序列</translation>
-    </message>
-    <message>
         <source>Corrosion Base (Mutation)</source>
         <translation type="unfinished">侵蚀基底（异化）</translation>
     </message>
@@ -3226,10 +3214,6 @@
         <translation type="unfinished">侵蚀后变为 %1</translation>
     </message>
     <message>
-        <source>Rolled from:</source>
-        <translation type="unfinished">可能的词缀：</translation>
-    </message>
-    <message>
         <source>Already on another line of this item: it never rolls one twice</source>
         <translation type="unfinished">该装备的另一条词缀已是此项：同一项不会出现两次</translation>
     </message>
@@ -3268,6 +3252,14 @@
     <message>
         <source>Left out, not on this gear type: %1</source>
         <translation type="unfinished">未保留（此装备类型没有）：%1</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation type="unfinished">返回</translation>
+    </message>
+    <message>
+        <source>Search Blending Rituals</source>
+        <translation type="unfinished">搜索调香秘仪（中英文均可）</translation>
     </message>
 </context>
 <context>
@@ -9203,6 +9195,25 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
 </context>
 <context>
+    <name>GearPicker</name>
+    <message>
+        <source>Armor</source>
+        <translation type="unfinished">护甲</translation>
+    </message>
+    <message>
+        <source>Evasion</source>
+        <translation type="unfinished">闪避</translation>
+    </message>
+    <message>
+        <source>Energy Shield</source>
+        <translation type="unfinished">护盾</translation>
+    </message>
+    <message>
+        <source>Name or affix</source>
+        <translation type="unfinished">名称或词缀（中英文均可）</translation>
+    </message>
+</context>
+<context>
     <name>HeroEditor</name>
     <message>
         <source>Origin</source>
@@ -12241,18 +12252,6 @@ Follow my game fills it in as you enter one.</source>
 <context>
     <name>NewItemWizard</name>
     <message>
-        <source>%1  ·  Armor</source>
-        <translation type="unfinished">%1  ·  护甲</translation>
-    </message>
-    <message>
-        <source>%1  ·  Evasion</source>
-        <translation type="unfinished">%1  ·  闪避</translation>
-    </message>
-    <message>
-        <source>%1  ·  Energy Shield</source>
-        <translation type="unfinished">%1  ·  护盾</translation>
-    </message>
-    <message>
         <source>Helmet</source>
         <translation type="unfinished">头部</translation>
     </message>
@@ -12297,92 +12296,28 @@ Follow my game fills it in as you enter one.</source>
         <translation type="unfinished">新建装备</translation>
     </message>
     <message>
-        <source>Which slot is the item for?</source>
-        <translation type="unfinished">装备用于哪个部位？</translation>
-    </message>
-    <message>
-        <source>One-Handed</source>
-        <translation type="unfinished">单手</translation>
-    </message>
-    <message>
-        <source>Two-Handed</source>
-        <translation type="unfinished">双手</translation>
-    </message>
-    <message>
-        <source>Search base types</source>
-        <translation type="unfinished">搜索基底类型（中英文均可）</translation>
-    </message>
-    <message>
-        <source>Rarity</source>
-        <translation type="unfinished">稀有度</translation>
-    </message>
-    <message>
-        <source>Rare</source>
-        <translation type="unfinished">稀有</translation>
-    </message>
-    <message>
         <source>Legendary</source>
         <translation type="unfinished">传奇</translation>
-    </message>
-    <message>
-        <source>Search items by name or affix</source>
-        <translation type="unfinished">按名称或词缀搜索装备（中英文均可）</translation>
     </message>
     <message>
         <source>Back</source>
         <translation type="unfinished">返回</translation>
     </message>
     <message>
-        <source>Next: craft it</source>
-        <translation type="unfinished">下一步：打造</translation>
-    </message>
-    <message>
         <source>Cancel</source>
         <translation type="unfinished">取消</translation>
-    </message>
-    <message>
-        <source>%1: base type</source>
-        <translation type="unfinished">%1：基底类型</translation>
-    </message>
-    <message>
-        <source>Vorax Limb  ·  Vorax crafting</source>
-        <translation type="unfinished">渴瘾肢体  ·  渴瘾打造</translation>
-    </message>
-    <message>
-        <source>Vorax limbs</source>
-        <translation type="unfinished">渴瘾肢体</translation>
-    </message>
-    <message>
-        <source>%1: rare bases</source>
-        <translation type="unfinished">%1：稀有基底</translation>
-    </message>
-    <message>
-        <source>%1: legendaries</source>
-        <translation type="unfinished">%1：传奇装备</translation>
-    </message>
-    <message>
-        <source>%1 (%2) — hover for the card, double-click or Next to craft</source>
-        <translation type="unfinished">%1（%2 件）— 悬停查看卡片，双击或点击“下一步”进行打造</translation>
-    </message>
-    <message>
-        <source>Pick a rarity</source>
-        <translation type="unfinished">选择稀有度</translation>
-    </message>
-    <message>
-        <source>Pick a base type</source>
-        <translation type="unfinished">选择基底类型</translation>
     </message>
     <message>
         <source>Change base</source>
         <translation type="unfinished">更换基底</translation>
     </message>
     <message>
-        <source>Use this base</source>
-        <translation type="unfinished">使用此基底</translation>
+        <source>Crafted Item</source>
+        <translation type="unfinished">打造装备</translation>
     </message>
     <message>
-        <source>%1 (%2) — hover for the card, double-click to use one</source>
-        <translation type="unfinished">%1（%2 件）— 悬停查看卡片，双击即可使用</translation>
+        <source>Vorax Crafting</source>
+        <translation type="unfinished">渴瘾打造</translation>
     </message>
 </context>
 <context>
@@ -12925,6 +12860,13 @@ Follow my game fills it in as you enter one.</source>
     <message>
         <source>%1 %2  |  Major node at level %3</source>
         <translation type="unfinished">%1 %2  |  %3 级时的主节点</translation>
+    </message>
+</context>
+<context>
+    <name>PickList</name>
+    <message>
+        <source>Search affixes</source>
+        <translation type="unfinished">搜索词缀（中英文均可）</translation>
     </message>
 </context>
 <context>

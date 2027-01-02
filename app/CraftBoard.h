@@ -11,6 +11,8 @@
 #include "ModDps.h"
 
 class QHBoxLayout;
+class QLineEdit;
+class QListWidget;
 
 // The Crafter's game-style pieces (owner's screenshots, 2026-10-31).
 
@@ -101,6 +103,23 @@ private:
     ModDpsValue dps_;
     bool hasDps_ = false;
     bool enabled_ = true, selected_ = false, hover_ = false;
+};
+
+// What a legendary's random line can roll, as the picker's rows (owner, 2027-01-02: it was a plain list), with a search when
+// there are many. `options` holds them, out of sight: its current row is the chosen one, its disabled rows cannot be picked.
+class PickList : public QWidget {
+    Q_OBJECT
+
+public:
+    explicit PickList(QListWidget* options, QWidget* parent = nullptr);   // takes ownership
+    void refresh();   // after a change of the options' flags
+    PickRow* row(int index) const { return rows_[static_cast<std::size_t>(index)]; }
+    void search(const QString& text);
+
+private:
+    QListWidget* options_;
+    QLineEdit* search_;
+    std::vector<PickRow*> rows_;
 };
 
 // "Tier:" and a row of tier boxes to pick from; the chosen one is lit.

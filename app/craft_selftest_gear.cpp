@@ -23,10 +23,14 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QElapsedTimer>
 #include <QImage>
 #include <QListWidget>
 #include <QMimeData>
+#include <QPushButton>
 #include <QRegularExpression>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSlider>
 #include <QTabBar>
 #include <QThread>
@@ -429,45 +433,50 @@ void checkNewItemEnergy(const CraftData& data) {
     const std::map<QString, int> small = {{"Helmet", 61}, {"Chest", 122}, {"Gloves", 61}, {"Boots", 61}, {"Shield", 61}};
     QStringList wrong;
     int oneHanded = 0, twoHanded = 0;
+    const auto look = [&](const QString& slot, const QString& name) {
+        wizard.chooseItem(name);
+        const nlohmann::json item = CraftDialog(data, wizard.craftSlot(), gear.withFullEnergy(wizard.item())).item();
+        const int energy = item.value("energy", 0);
+        const auto known = small.find(slot);
+        if (slot == "Weapon") {
+            (energy == 122 ? twoHanded : oneHanded) += 1;
+            if (energy != 122 && energy != 61) wrong << name;
+        } else if (energy != (known == small.end() ? 0 : known->second)) {
+            wrong << slot + " " + name + " " + QString::number(energy);
+        }
+    };
     for (const QString& slot : wizard.slotNames()) {
+        wizard.chooseKind("Crafted Item");
         wizard.chooseSlot(slot);
-        for (const QString& type : wizard.typeNames()) {
-            wizard.chooseType(type);
-            if (type != "Vorax Limb") wizard.chooseRarity("Rare");
-            const QStringList names = wizard.itemNames();
-            if (names.isEmpty()) continue;
-            wizard.chooseItem(names.front());
-            const nlohmann::json item = CraftDialog(data, wizard.craftSlot(), gear.withFullEnergy(wizard.item())).item();
-            const int energy = item.value("energy", 0);
-            const auto known = small.find(slot);
-            if (slot == "Weapon") {
-                (energy == 122 ? twoHanded : oneHanded) += 1;
-                if (energy != 122 && energy != 61) wrong << type;
-            } else if (energy != (known == small.end() ? 0 : known->second)) {
-                wrong << slot + " " + type + " " + QString::number(energy);
-            }
+        for (const QString& type : slot == "Weapon" ? wizard.typeNames() : QStringList{QString()}) {
+            if (!type.isEmpty()) wizard.chooseType(type);
+            look(slot, wizard.itemNames().value(0));
         }
     }
+    wizard.chooseKind("Vorax Crafting");
+    look("Chest", "Vorax Limb: Chest");
+    look("Ring", "Vorax Aberrant Limb: Digits");
+    wizard.chooseKind("Legendary");
+    look("Helmet", "Malign Embrace");
     check(wrong.isEmpty() && oneHanded > 0 && twoHanded > 0,
           ("a new item has all its Energy: 61, 122 on chests and two-handed weapons, none on jewellery and belts " + wrong.join(", ")).toStdString());
 }
 
-// A double-click picks the item and closes New item with the mouse still on the tile: its card goes too.
+// A click picks the item and closes New item with the mouse still on the tile: its card goes too.
 void checkNewItemCardCloses(const CraftData& data) {
     GearEditor gear(data);
     NewItemWizard wizard(data, [&](const nlohmann::json& item) { return gear.cardForItem(item); });
+    wizard.chooseKind("Crafted Item");
     wizard.chooseSlot("Chest");
-    wizard.chooseType(wizard.typeNames().front());
-    wizard.chooseRarity("Rare");
     wizard.show();
     ItemTile* tile = nullptr;
     for (ItemTile* t : wizard.page()->findChildren<ItemTile*>())
-        if (!tile && t->id() > 0) tile = t;
+        if (!tile && t->isVisible()) tile = t;
     auto* card = wizard.findChild<ItemCardPopup*>();
     if (tile) emit tile->hovered();
     const bool shown = card && card->isVisible();
-    if (tile) emit tile->doubleClicked();
-    check(shown && !wizard.isVisible() && !card->isVisible(), "New item's hover card closes with it on a double-click");
+    if (tile) emit tile->clicked();
+    check(shown && !wizard.isVisible() && !card->isVisible() && !wizard.item().is_null(), "one click picks an item in New item, and its hover card closes with it");
 }
 
 // The Organ Grafts tab's sub-tabs: a gear slot each, opened on the limb's own; the search goes to a tab that has what it finds.
@@ -761,35 +770,7 @@ void checkItemDetails(const Selftest& self, GearEditor& cardTab, nlohmann::json&
     check(tierBox("T0+", tierColor(0)).size() == tierBox("T0", tierColor(0)).size() &&
               tierBox("T1", tierColor(1)).size() == tierBox("T0", tierColor(0)).size(),
           "tier boxes are all one size");
-    // The New item wizard (owner, 2026-10-31): ten slots, Helmet to Weapon (Shield and Spirit Ring too, no
-    // hands); base types by slot (STR/DEX/INT and a Vorax Limb; weapons one- or two-handed, no Vorax);
-    // Rare shows the type's bases, Legendary its legendaries; the chosen item opens in the Crafter.
     {
-        NewItemWizard wizard(data, [&](const nlohmann::json& item) { return cardTab.cardForItem(item); });
-        const QStringList slotList = wizard.slotNames();
-        wizard.chooseSlot("Helmet");
-        const QStringList helmets = wizard.typeNames();
-        wizard.chooseType("INT Helmet");
-        wizard.chooseRarity("Legendary");
-        const bool malign = wizard.itemNames().contains("Malign Embrace");
-        // The search box keeps items whose name or lines hold every word (Malign Embrace: Tangle lines).
-        wizard.searchItems("malign");
-        const QStringList byName = wizard.itemNames();
-        wizard.searchItems("tangle quantity");
-        const bool byLine = wizard.itemNames().contains("Malign Embrace");
-        wizard.searchItems("");
-        // The Aberrant Digits limb is a minion ring: under Spirit Ring, not Ring (owner, 2026-10-31).
-        wizard.chooseSlot("Ring");
-        wizard.chooseType("Vorax Limb");
-        const QStringList rings = wizard.itemNames();
-        wizard.chooseSlot("Spirit Ring");
-        wizard.chooseType("Vorax Limb");
-        const QStringList spiritRings = wizard.itemNames();
-        std::printf("    wizard search: %s; rings %s; spirit rings %s\n", qPrintable(byName.join(", ")),
-                    qPrintable(rings.join(", ")), qPrintable(spiritRings.join(", ")));
-        check(byName == QStringList{"Malign Embrace"} && byLine && rings == QStringList{"Vorax Limb: Digits"} &&
-                  spiritRings == QStringList{"Vorax Aberrant Limb: Digits"},
-              "the wizard's item search, and the Aberrant Digits limb under Spirit Ring");
         // The Gear tab's inventory has a search box too: name or line words.
         const int all = cardTab.inventoryShown();
         cardTab.searchInventory("vorax");
@@ -800,17 +781,11 @@ void checkItemDetails(const Selftest& self, GearEditor& cardTab, nlohmann::json&
         std::printf("    inventory search: %d shown, vorax %d, block ratio %d\n", all, voraxShown, blockShown);
         check(voraxShown > 0 && voraxShown < all && blockShown > 0 && blockShown < all && cardTab.inventoryShown() == all,
               "the inventory's search box filters by name or affix");
-        wizard.chooseSlot("Boots");
-        wizard.chooseType("Vorax Limb");
-        const QStringList legs = wizard.itemNames();
-        wizard.chooseSlot("Shield");
-        const bool shieldVorax = wizard.typeNames().contains("Vorax Limb");
+        // A wand picked in the New item window opens in the Crafter.
+        NewItemWizard wizard(data, [&](const nlohmann::json& item) { return cardTab.cardForItem(item); });
+        wizard.chooseKind("Crafted Item");
         wizard.chooseSlot("Weapon");
-        wizard.chooseHand("Two-Handed");
-        const QStringList twoHanded = wizard.typeNames();
-        wizard.chooseHand("One-Handed");
         wizard.chooseType("Wand");
-        wizard.chooseRarity("Rare");
         const bool picked = wizard.chooseItem("Headless Cleric Wand");
         const nlohmann::json chosen = wizard.item();
         CraftDialog craft(data, wizard.craftSlot(), chosen);
@@ -907,18 +882,10 @@ void checkItemDetails(const Selftest& self, GearEditor& cardTab, nlohmann::json&
                       !medium.isEmpty() && !medium.join(" ").contains("Bunch") && core.join(" ").contains("Bunch"),
                   "the board's Tier:, and its Sequence and Blending pickers");
         }
-        std::printf("    wizard: %d slots, helmets %s, legs %s, two-handed %d types, %s\n", int(slotList.size()),
-                    qPrintable(helmets.join(", ")), qPrintable(legs.join(", ")), int(twoHanded.size()),
-                    qPrintable(hover.typeLine));
-        check(slotList == QStringList{"Helmet", "Chest", "Gloves", "Boots", "Belt", "Necklace", "Ring", "Spirit Ring",
-                                   "Shield", "Weapon"} &&
-                  helmets == QStringList{"STR Helmet", "DEX Helmet", "INT Helmet", "Vorax Limb"} && malign &&
-                  legs == QStringList{"Vorax Limb: Legs", "Vorax Aberrant Limb: Legs"} && !shieldVorax &&
-                  twoHanded.contains("Two-Handed Sword") && !twoHanded.contains("Wand") &&
-                  !twoHanded.contains("Vorax Limb") && picked && wizard.craftSlot() == "Main Hand" &&
+        check(picked && wizard.craftSlot() == "Main Hand" &&
                   chosen["craft"].value("base", "") == "Headless Cleric Wand" &&
                   craftedLines.find("+40% Spell Damage") != std::string::npos && hover.typeLine == "Wand(One-Handed)",
-              "the New item wizard: slots, base types, rarity, items and their Crafter");
+              "a base picked in New item opens in the Crafter");
     }
     // A legendary takes 1 base affix, its Mutation's Corrosion Base; only gloves made from First Aember take
     // up to 4 (owner, 2026-10-31).
@@ -1032,9 +999,9 @@ void checkItemCards(const Selftest& self) {
             QListWidget* pick = nullptr;   // the random line's choices: shown with its line
             for (QListWidget* c : world.findChildren<QListWidget*>("legendaryChoiceList"))
                 if (!c->findItems("+(6", Qt::MatchStartsWith).isEmpty()) pick = c;
-            const bool pickShown = pick && pick->isVisibleTo(&world);
+            const bool pickShown = pick && !pick->isVisibleTo(&world) && pick->parentWidget()->isVisibleTo(&world);   // its rows
             world.selectLegendaryLine(1);
-            const bool pickHidden = pick && !pick->isVisibleTo(&world);
+            const bool pickHidden = pick && !pick->parentWidget()->isVisibleTo(&world);
             std::printf("    legendary board: %s\n", qPrintable(lines.join(" / ").left(200)));
             check(lines.size() == 5 && lines[0] == "+24 Intelligence" && lines[1].startsWith("Replaces the Main Skill") &&
                       lines[4].startsWith("+7% additional Cold Damage") && pickShown && pickHidden,
@@ -1383,10 +1350,28 @@ void checkChangeBase(const CraftData& data) {
     CraftDialog limb(data, "Ring", {{"slot", "Ring"}, {"craft", {{"kind", "vorax"}, {"type", "Vorax Limb: Digits"}}}});
     NewItemWizard limbs(data, [&](const nlohmann::json& i) { return gear.cardForItem(i); });
     limbs.showBases(limb.baseTypes(), "Vorax Limb: Digits", "Vorax Limb: Digits");
-    check(list.typeNames() == QStringList{"STR Helmet", "DEX Helmet", "INT Helmet"} && list.itemNames().contains("Ranger's Broken Mask") &&
-              list.item().value("name", "") == "Old King's Crown" && limbs.itemNames() == QStringList{"Vorax Limb: Digits", "Vorax Aberrant Limb: Digits"} &&
-              limbs.item().value("name", "") == "Vorax Limb: Digits",
-          "Change base: the list has the slot's rare bases, or a Vorax limb's two limbs, with the item's own chosen");
+    const auto framed = [](const NewItemWizard& w) {
+        QStringList out;
+        for (const ItemTile* t : w.page()->findChildren<ItemTile*>())
+            if (!t->isHidden() && t->selected() && !t->accessibleName().isEmpty()) out << t->accessibleName();
+        return out;
+    };
+    const bool own = list.itemNames().contains("Ranger's Broken Mask") && framed(list) == QStringList{"Old King's Crown"} && list.item().is_null() && !list.goBack();
+    const auto strOnly = list.itemNames().size();
+    const bool others = list.chooseType("INT Helmet") && list.itemNames().contains("Long Night Sorcerer's Mask") && list.chooseStat("") && list.itemNames().size() == 36;
+    list.chooseType("STR Helmet");
+    list.chooseItem("Ranger's Broken Mask");
+    check(strOnly == 12 && own && others && list.item()["craft"]["type"] == "STR Helmet" && list.item()["craft"]["base"] == "Ranger's Broken Mask" &&
+              limbs.itemNames() == QStringList{"Vorax Limb: Digits", "Vorax Aberrant Limb: Digits"} && framed(limbs) == QStringList{"Vorax Limb: Digits"} && !limbs.goBack(),
+          "Change base: opens on the item's own bases, or a Vorax limb's two limbs, with the item's own framed");
+    // A shield's other bases are those of what the off hand takes: shields and one-handed weapons.
+    CraftDialog shield(data, "Off Hand", {{"slot", "Off Hand"}, {"craft", {{"kind", "crafted"}, {"type", "DEX Shield"}, {"base", "Lost Ranger's Light Shield"}, {"ilvl", 100}}}});
+    NewItemWizard offHand(data, [&](const nlohmann::json& i) { return gear.cardForItem(i); });
+    offHand.showBases(shield.baseTypes(), "DEX Shield", "Lost Ranger's Light Shield");
+    const auto shields = offHand.itemNames().size();
+    check(shields == 12 && offHand.typeNames() == shield.baseTypes() && offHand.typeNames().size() == 13 && !offHand.chooseStat("STR") && offHand.chooseType("Wand") &&
+              offHand.itemNames().contains("Headless Cleric Wand") && framed(offHand).isEmpty(),
+          "Change base: an off hand's types are its small pictures");
     if (const char* shot = env("TOB_BASE_SHOT")) {
         dialog.changeBase("INT Helmet", QString::fromStdString(intBase));
         for (auto [window, name] : {std::pair<QDialog*, const char*>{&dialog, "craft"}, {&list, "list"}}) {
@@ -1398,7 +1383,324 @@ void checkChangeBase(const CraftData& data) {
     }
 }
 
+// A legendary's random line is picked from rows, as every other affix (owner, 2027-01-02), with a search when they are many.
+void checkRandomRows(const CraftData& data) {
+    const auto made = [&](const char* slot, const char* name) {
+        return std::make_unique<CraftDialog>(data, slot, nlohmann::json{{"slot", slot}, {"name", name}, {"craft", {{"kind", "legendary"}, {"legendary", {{"name", name}}}}}});
+    };
+    const auto boots = made("Boots", "Lone Walker's Boots");
+    auto* auras = boots->findChild<PickList*>();
+    const bool four = auras && auras->findChildren<PickRow*>().size() == 4 && auras->row(0)->available();
+    if (four) emit auras->row(1)->clicked();
+    check(four && boots->item()["lines"].dump().find("Precise Cruelty") != std::string::npos && boots->legendaryBoardLines().join(" ").contains("Precise Cruelty"),
+          "a click on a row takes that random affix");
+    // Every legendary with random lines has a row for each option, and the longest list is searched.
+    int lists = 0, most = 0;
+    PickList* longest = nullptr;
+    std::vector<std::unique_ptr<CraftDialog>> open;
+    for (const auto& [slot, name] : {std::pair{"Belt", "Pantheon's Elegy"}, std::pair{"Amulet", "False God's Skin"}, std::pair{"Helmet", "Illusory Chimera"}, std::pair{"Chest", "Illusory Chimera"},
+                                     std::pair{"Gloves", "Illusory Chimera"}, std::pair{"Boots", "Illusory Chimera"}, std::pair{"Amulet", "Illusory Chimera"}, std::pair{"Ring", "Illusory Chimera"}}) {
+        auto d = made(slot, name);
+        if (d->item().value("name", "") != name) continue;
+        for (PickList* list : d->findChildren<PickList*>()) {
+            const int rows = static_cast<int>(list->findChildren<PickRow*>().size());
+            ++lists;
+            if (rows > most) {
+                most = rows;
+                longest = list;
+            }
+        }
+        open.push_back(std::move(d));
+    }
+    int found = 0;
+    if (longest) {
+        longest->search("critical");
+        for (const PickRow* row : longest->findChildren<PickRow*>()) found += !row->isHidden();
+    }
+    std::cout << "    random affixes: " << lists << " lists, the longest " << most << " rows, " << found << " with critical\n";
+    check(lists >= 8 && most == 65 && found > 0 && found < most, "a long list of random affixes has a search");
+    if (const char* shot = env("TOB_NEWITEM_SHOT")) {
+        const QFont font = QApplication::font();
+        QApplication::setFont(QFont("Segoe UI", 9));
+        for (const auto& [slot, name, line] : {std::tuple{"Boots", "Lone Walker's Boots", 1}, std::tuple{"Belt", "Pantheon's Elegy", 5}}) {
+            const auto d = made(slot, name);
+            d->show();
+            d->selectLegendaryLine(line);
+            QApplication::processEvents();
+            d->grab().save(QString("%1/random_%2.png").arg(shot, slot));
+        }
+        QApplication::setFont(font);
+    }
+}
+
+// A belt's Blending Ritual (owner, 2027-01-02): a legendary's is picked from the same board as a crafted one's, with a search.
+void checkBlendBoard(const CraftData& data) {
+    const auto belt = [&](nlohmann::json craft) { return std::make_unique<CraftDialog>(data, "Belt", nlohmann::json{{"slot", "Belt"}, {"craft", std::move(craft)}}); };
+    const auto crafted = belt({{"kind", "crafted"}, {"type", "Belt"}, {"base", "Elder Sage Girdle"}, {"ilvl", 100}});
+    const auto legendary = belt({{"kind", "legendary"}, {"legendary", {{"name", "Eternity"}}}});
+    const bool closed = legendary->pickerLines().isEmpty();
+    const QStringList lines = legendary->legendaryBoardLines();
+    int all = 0;
+    bool same = true;
+    crafted->selectSlot(7);
+    legendary->selectSlot(7);
+    for (int tab = 0; tab < 3; ++tab) {
+        crafted->setPickerTab(tab);
+        legendary->setPickerTab(tab);
+        same = same && crafted->pickerLines() == legendary->pickerLines();
+        all += static_cast<int>(legendary->pickerLines().size());
+    }
+    check(closed && same && all == static_cast<int>(data.crafting["blending"].size()), "a legendary belt's Blending Rituals are picked from the crafted belts' board");
+    for (CraftDialog* d : {crafted.get(), legendary.get()}) {
+        d->searchBlends("bunch");
+        const QStringList found = d->pickerLines();
+        d->pickLine("Bunch");
+        const bool picked = d->slotText(7) == "Bunch" && d->item()["craft"]["blending"].value("text", "").starts_with("[Bunch]");
+        d->searchBlends("divine grace");
+        const bool aromatic = d->pickerLines().size() == 1;
+        d->setPickerTab(d == crafted.get() ? 0 : 2);   // a tab ends the search
+        d->setPickerTab(1);
+        check(found.size() >= 1 && found.size() < 5 && picked && aromatic && d->pickerLines().size() > 20, "the rituals' search looks in every tab, and a tab ends it");
+    }
+    legendary->undoHistory()->flush();
+    legendary->undoHistory()->undo();
+    const bool undone = !legendary->item()["craft"].contains("blending") && !legendary->pickerLines().isEmpty();
+    legendary->undoHistory()->redo();
+    legendary->selectLegendaryLine(1);
+    check(undone && legendary->pickerLines().isEmpty() && legendary->legendaryBoardLines() == lines && legendary->slotText(7) == "Bunch", "Undo keeps the rituals open, and a line of the legendary closes them");
+    const auto gloves = CraftDialog(data, "Gloves", {{"slot", "Gloves"}, {"craft", {{"kind", "legendary"}, {"legendary", {{"name", "First Aember"}}}}}}).pickerLines();
+    check(gloves.isEmpty(), "no Blending on other legendaries");
+    if (const char* shot = env("TOB_NEWITEM_SHOT")) {
+        const QFont font = QApplication::font();
+        QApplication::setFont(QFont("Segoe UI", 9));
+        CraftDialog wand(data, "Main Hand", {{"slot", "Main Hand"}, {"craft", {{"kind", "crafted"}, {"type", "Wand"}, {"base", "Headless Cleric Wand"}, {"ilvl", 100}}}});
+        wand.show();
+        wand.selectSlot(6);
+        for (const int tab : {0, 1}) {
+            wand.setPickerTab(tab);
+            wand.pickLine(wand.pickerLines().value(0));
+            wand.grab().save(QString("%1/sequence_%2.png").arg(shot).arg(tab));
+        }
+        for (const char* kind : {"legendary", "crafted"}) {
+            const auto d = belt(kind == std::string("legendary") ? nlohmann::json{{"kind", "legendary"}, {"legendary", {{"name", "Eternity"}}}}
+                                                                 : nlohmann::json{{"kind", "crafted"}, {"type", "Belt"}, {"base", "Elder Sage Girdle"}, {"ilvl", 100}});
+            d->show();
+            const auto save = [&](const char* name) {
+                QApplication::processEvents();
+                d->grab().save(QString("%1/blend_%2_%3.png").arg(shot, kind, name));
+            };
+            save("closed");
+            d->selectSlot(7);
+            d->setPickerTab(1);
+            d->pickLine("Bunch");
+            save("core");
+            d->setPickerTab(0);
+            save("medium");
+            d->searchBlends("life");
+            save("search");
+        }
+        QApplication::setFont(font);
+    }
+}
+
+// The New item window (owner's mockup, 2027-01-02): Crafted Item, Vorax Crafting or Legendary, then pictures.
+void checkNewItemWindow(const CraftData& data) {
+    GearEditor gear(data);
+    NewItemWizard w(data, [&](const nlohmann::json& item) { return gear.cardForItem(item); });
+    check(w.slotNames() == QStringList{"Helmet", "Chest", "Gloves", "Boots", "Belt", "Necklace", "Ring", "Spirit Ring", "Shield", "Weapon"} && !w.goBack(),
+          "New item: ten slots, and no Back on the first page");
+    // Crafted Item: every slot's bases, the highest level first, and the slot each opens the Crafter with.
+    const std::map<QString, std::pair<int, QString>> want = {{"Helmet", {36, "Helmet"}}, {"Chest", {39, "Chest"}}, {"Gloves", {36, "Gloves"}}, {"Boots", {36, "Boots"}},
+                                                             {"Belt", {12, "Belt"}}, {"Necklace", {19, "Amulet"}}, {"Ring", {27, "Ring"}}, {"Spirit Ring", {6, "Ring"}},
+                                                             {"Shield", {36, "Off Hand"}}, {"Weapon", {20, "Main Hand"}}};
+    std::map<std::string, std::pair<int, int>> level;   // lowest and highest: three names are two bases each
+    for (const auto& type : data.gearTypes)
+        if (type.is_object() && type.contains("bases"))
+            for (const auto& b : type["bases"]) {
+                const int at = b.value("level", 0);
+                auto& range = level.emplace(b.value("name", ""), std::pair{at, at}).first->second;
+                range = {std::min(range.first, at), std::max(range.second, at)};
+            }
+    QStringList wrong;
+    int weaponTypes = 0;
+    for (const QString& slot : w.slotNames()) {
+        w.chooseKind("Crafted Item");
+        w.chooseSlot(slot);
+        for (const QString& type : slot == "Weapon" ? w.typeNames() : QStringList{QString()}) {
+            if (!type.isEmpty()) ++weaponTypes;
+            if (!type.isEmpty() && !w.chooseType(type)) wrong << type;
+            const QStringList names = w.itemNames();
+            for (const ItemTile* t : w.picker()->scroll()->findChildren<ItemTile*>())
+                if (!t->isHidden() && t->caption().isEmpty()) wrong << t->accessibleName() + " without its name";
+            if (names.size() != want.at(slot).first) wrong << QString("%1 %2: %3").arg(slot, type).arg(names.size());
+            for (int i = 1; i < names.size(); ++i)
+                if (level[names[i - 1].toStdString()].second < level[names[i].toStdString()].first) wrong << names[i] + " out of order";
+            w.chooseItem(names.value(0));
+            if (w.craftSlot() != want.at(slot).second || w.item().value("slot", "") != want.at(slot).second.toStdString() || w.item()["craft"]["ilvl"] != 100) wrong << slot;
+            const bool armour = QStringList{"Helmet", "Chest", "Gloves", "Boots", "Shield"}.contains(slot);
+            if (w.chooseStat("INT") != armour) wrong << slot + "'s stat filter";
+            if (armour) {
+                for (const QString& name : w.itemNames()) {
+                    w.chooseItem(name);
+                    if (!w.item()["craft"].value("type", "").starts_with("INT ")) wrong << name;
+                }
+                if (w.itemNames().size() >= names.size() || w.itemNames().isEmpty()) wrong << slot + "'s INT bases";
+            }
+        }
+    }
+    check(wrong.isEmpty() && weaponTypes == 19, ("New item: each slot's bases, highest level first, with the Armor / Evasion / Energy Shield filter on armour " + wrong.join(", ")).toStdString());
+
+    // Back: each page as it was left.
+    w.resize(1080, 480);
+    w.show();
+    w.chooseKind("Crafted Item");
+    w.chooseSlot("Helmet");
+    w.chooseStat("DEX");
+    w.searchItems("evasion");
+    const QStringList left = w.itemNames();
+    const bool toSlots = w.goBack() && w.itemNames().isEmpty() && w.goBack() && !w.goBack();
+    w.chooseKind("Crafted Item");
+    w.chooseSlot("Helmet");
+    check(toSlots && !left.isEmpty() && left.size() <= 12 && w.itemNames() == left, "New item: Back, and a slot opened again is as it was left");
+    w.chooseSlot("Chest");
+    check(w.itemNames().size() == 39, "New item: another slot starts with all its bases");
+    w.chooseSlot("Weapon");
+    w.chooseType("Bow");
+    w.goBack();
+    const bool types = w.itemNames().isEmpty() && w.chooseType("Wand") && w.itemNames().contains("Headless Cleric Wand");
+    check(types && w.chooseType("Bow") && !w.itemNames().contains("Headless Cleric Wand") && w.itemNames().size() == 20, "New item: the weapon type changes from the bases and from Back");
+
+    // Vorax Crafting.
+    w.chooseKind("Vorax Crafting");
+    QStringList limbs;
+    for (const QString& limb : w.itemNames()) {
+        w.chooseItem(limb);
+        limbs << w.craftSlot();
+        check(w.item()["craft"] == nlohmann::json{{"kind", "vorax"}, {"type", limb.toStdString()}}, ("New item: " + limb).toStdString());
+    }
+    check(limbs == QStringList{"Helmet", "Chest", "Gloves", "Boots", "Boots", "Belt", "Belt", "Amulet", "Ring", "Ring"}, "New item: the ten limbs and their slots");
+
+    // Legendary: all but the slates, by slot; the search reads names and lines.
+    QElapsedTimer clock;
+    clock.start();
+    w.show();
+    w.chooseKind("Legendary");
+    std::cout << "    New item: made in " << clock.elapsed() << " ms\n";
+    QApplication::processEvents();
+    const auto opened = clock.restart();
+    const QStringList all = w.itemNames();
+    int named = 0;
+    for (const ItemTile* t : w.picker()->scroll()->findChildren<ItemTile*>()) named += !t->isHidden() && !t->caption().isEmpty() && t->caption() == t->accessibleName();
+    check(named == all.size(), "New item: each legendary has its name under it");
+    w.searchItems("tangle quantity");
+    QApplication::processEvents();
+    const auto searched = clock.restart();
+    const bool byLine = w.itemNames().contains("Malign Embrace") && w.itemNames().size() < 60;
+    w.searchItems("malign");
+    const QStringList byName = w.itemNames();
+    QApplication::processEvents();
+    std::cout << "    New item: " << all.size() << " legendaries open in " << opened << " ms, the first search " << searched << " ms, the next " << clock.elapsed() << " ms\n";
+    check(all.size() == 337 && !all.contains("Fallen Starlight") && byLine && byName == QStringList{"Malign Embrace"}, "New item: every legendary, and the search by name or affix");
+    w.searchItems("");
+    int sum = 0;
+    wrong.clear();
+    for (const QString& slot : w.slotNames()) {
+        if (!w.chooseSlot(slot)) wrong << slot;
+        sum += static_cast<int>(w.itemNames().size());
+        // The Crafter must list it for the slot it opens with.
+        for (const QString& name : w.itemNames().mid(0, 2)) {
+            w.chooseItem(name);
+            const auto made = CraftDialog(data, w.craftSlot(), w.item()).item();
+            if (w.craftSlot() != want.at(slot).second || made["craft"]["legendary"].value("name", "") != name.toStdString()) wrong << name;
+        }
+    }
+    check(wrong.isEmpty() && sum == 337 && !w.chooseStat("STR"), ("New item: the slots' legendaries, each opening in the Crafter " + wrong.join(", ")).toStdString());
+    w.show();
+    w.chooseSlot("Helmet");
+    const auto helmets = w.itemNames().size();
+    w.chooseStat("INT");
+    const auto intHelmets = w.itemNames().size();
+    w.chooseStat("");
+    w.chooseSlot("");
+    QApplication::processEvents();
+    w.picker()->scroll()->verticalScrollBar()->setValue(300);
+    w.goBack();
+    w.chooseKind("Legendary");
+    QApplication::processEvents();
+    const int kept = w.picker()->scroll()->verticalScrollBar()->value();
+    w.chooseItem(w.itemNames().value(200));   // and when the crafting window's Back shows it again
+    const int at = w.picker()->scroll()->verticalScrollBar()->value();
+    w.show();
+    QApplication::processEvents();
+    check(helmets == 39 && intHelmets == 13 && kept == 300 && at > 300 && w.picker()->scroll()->verticalScrollBar()->value() == at, "New item: a legendary slot's stat filter, and Back keeps the place");
+    CraftDialog craft(data, w.craftSlot(), w.item());
+    craft.addBack();
+    for (QPushButton* b : craft.findChildren<QPushButton*>())
+        if (b->text() == "Back") b->click();
+    check(craft.result() == CraftDialog::kBack, "the crafting window's Back returns to New item");
+    int lists = 0;
+    for (const QComboBox* c : craft.findChildren<QComboBox*>()) lists += !c->isHidden() && c->findData("Malign Embrace") >= 0 ? 1 : 0;
+    w.show();
+    w.chooseSlot("Helmet");
+    w.chooseItem("Malign Embrace");
+    CraftDialog malign(data, w.craftSlot(), w.item());
+    for (const QComboBox* c : malign.findChildren<QComboBox*>()) lists += !c->isHidden() && c->findData("Malign Embrace") >= 0 ? 1 : 0;
+    check(lists == 0 && malign.item().value("name", "") == "Malign Embrace", "the crafting window has no list of legendaries");
+
+    if (const char* shot = env("TOB_NEWITEM_SHOT")) {
+        w.resize(1080, 720);
+        const QFont font = QApplication::font();
+        const auto save = [&](const char* name) {
+            QApplication::processEvents();
+            w.grab().save(QString("%1/%2.png").arg(shot, name));
+        };
+        const QString was = theme::current().id;
+        const theme::Shape shape = theme::shape();
+        if (const char* look = env("TOB_NEWITEM_THEME")) theme::apply(look, env("TOB_NEWITEM_SQUARE") ? theme::Shape::Square : theme::Shape::Soft);
+        QApplication::setFont(QFont("Segoe UI", 9));
+        NewItemWizard& page = w;
+        page.goBack();
+        save("1_kinds");
+        page.chooseKind("Crafted Item");
+        save("2_slots");
+        page.chooseSlot("Helmet");
+        save("3_helmets");
+        page.chooseStat("DEX");
+        save("3_helmets_dex");
+        page.chooseSlot("Weapon");
+        save("4_weapons");
+        page.chooseType("Wand");
+        save("5_wands");
+        page.chooseKind("Vorax Crafting");
+        save("6_vorax");
+        page.chooseKind("Legendary");
+        page.picker()->scroll()->verticalScrollBar()->setValue(0);
+        save("7_legendaries");
+        page.chooseSlot("Chest");
+        save("8_chests");
+        page.chooseSlot("");
+        page.searchItems("spell burst");
+        save("9_search");
+        page.resize(860, 480);
+        save("a_small_search");
+        page.chooseKind("Crafted Item");
+        save("b_small_slots");
+        page.chooseSlot("Weapon");
+        save("c_small_weapons");
+        craft.resize(1280, 860);
+        craft.show();
+        QApplication::processEvents();
+        craft.grab().save(QString("%1/d_crafting.png").arg(shot));
+        craft.hide();
+        QApplication::setFont(font);
+        theme::apply(was, shape);
+    }
+}
+
 void selftestGear(const Selftest& self) {
+    checkNewItemWindow(self.data);
+    checkBlendBoard(self.data);
+    checkRandomRows(self.data);
     checkChangeBase(self.data);
     checkYougaParts(self);
     checkMythAndMiaParts(self);

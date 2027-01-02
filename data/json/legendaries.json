@@ -13465,7 +13465,8 @@
    "<Random Six Gods' blessings affix>",
    "<Random Six Gods' blessings affix>",
    "<Random Six Gods' blessings affix>"
-  ]
+  ],
+  "random_repeats": true
  },
  "Exemption Thunderhell": {
   "slug": "Exemption_Thunderhell",

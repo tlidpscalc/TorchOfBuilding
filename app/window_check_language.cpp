@@ -185,28 +185,41 @@ void checkCrafting(const GearEditor& gear, const nlohmann::json& build, const Ch
     };
     NewItemWizard wizard(data, [&gear](const nlohmann::json& item) { return gear.cardForItem(item); });
     wizard.show();
-    checkPage(wizard, "New item: the slots", check, true);
-    save(wizard, "wizard_slots");
-    int kinds = 0, items = 0;
+    save(wizard, "wizard_kinds");
+    int pages = 0, items = 0;
     QStringList left;
+    const auto look = [&] {
+        ++pages;
+        items += static_cast<int>(wizard.itemNames().size());
+        for (const QString& t : textsIn(wizard, true))
+            if (english(t)) left << t;
+        for (const ItemTile* tile : wizard.page()->findChildren<ItemTile*>())
+            if (!tile->isHidden())
+                for (const QString& t : {tile->accessibleName(), tile->caption()})
+                    if (english(t)) left << t;
+    };
+    look();   // the kinds
+    wizard.chooseKind("Crafted Item");
+    look();
+    save(wizard, "wizard_slots");
     for (const QString& slot : wizard.slotNames()) {
         wizard.chooseSlot(slot);
+        look();
+        if (slot != "Weapon") continue;
+        save(wizard, "wizard_weapons");
         for (const QString& type : wizard.typeNames()) {
             wizard.chooseType(type);
-            for (const char* rarity : {"Rare", "Legendary"}) {
-                wizard.chooseRarity(rarity);
-                ++kinds;
-                items += static_cast<int>(wizard.itemNames().size());
-                for (const QString& t : textsIn(wizard, true))
-                    if (english(t)) left << t;
-            }
+            look();
         }
     }
+    for (const char* kind : {"Vorax Crafting", "Legendary"}) {
+        wizard.chooseKind(kind);
+        look();
+        save(wizard, QString("wizard_") + kind[0]);
+    }
     left.removeDuplicates();
-    check(kinds > 60 && items > 900 && left.isEmpty(), QString("New item: %1 lists with %2 items, none in English %3").arg(kinds).arg(items).arg(left.join(", ")));
+    check(pages == 33 && items > 900 && left.isEmpty(), QString("New item: %1 pages with %2 items, none in English %3").arg(pages).arg(items).arg(left.join(", ")));
     wizard.chooseSlot("Helmet");
-    wizard.chooseType("INT Helmet");
-    wizard.chooseRarity("Legendary");
     const auto all = wizard.itemNames().size();
     wizard.searchItems("Malign");
     const auto byEnglish = wizard.itemNames();
@@ -232,7 +245,7 @@ void checkCrafting(const GearEditor& gear, const nlohmann::json& build, const Ch
                                            {"mutated_helmet", "Helmet", corroded, {0, 8}, 3},
                                            {"vorax", "Chest", {{"kind", "vorax"}, {"type", "Vorax Limb: Chest"}, {"ilvl", 100}}, {0, 3}, 4},
                                            {"legendary", "Helmet", legendary("Malign Embrace", "desecration"), {}, 0},
-                                           {"legendary_random", "Belt", legendary("Pantheon's Elegy", "none"), {}, 0},
+                                           {"legendary_random", "Belt", legendary("Pantheon's Elegy", "none"), {7}, 3},
                                            {"legendary_mutation", "Chest", legendary("Royal Cycle", "mutation"), {}, 0},
                                            {"legendary_aember", "Gloves", legendary("First Aember", "aember"), {}, 0}}) {
         CraftDialog dialog(data, c.slot, {{"slot", c.slot}, {"craft", c.craft}});

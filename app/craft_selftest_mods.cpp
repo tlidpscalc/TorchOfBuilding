@@ -190,7 +190,20 @@ void checkLegendaries(const CraftData& data, const Dps& dps, const nlohmann::jso
                            e.findChildren<QListWidget*>("legendaryChoiceList")[at]->setCurrentRow(other);
                        }));
         }
-        // The drop-downs with values: the Mutation, the Aember Bases, a Blending.
+        // A belt's Blending Rituals, one of each tab.
+        d->selectSlot(7);
+        for (int tab = 0; tab < 3 && !d->pickerLines().isEmpty(); ++tab) {
+            d->setPickerTab(tab);
+            settle(d->modDps());
+            const QStringList rows = d->pickerLines();
+            const QString row = rows[rows.size() / 2];
+            legend.add(row, d->pickDps(row), now, g.after(id, [&](CraftDialog& e) {
+                           e.selectSlot(7);
+                           e.setPickerTab(tab);
+                           e.pickLine(row);
+                       }));
+        }
+        // The drop-downs with values: the Mutation, the Aember Bases.
         const QList<QComboBox*> boxes = d->findChildren<QComboBox*>();
         for (int b = 0; b < boxes.size(); ++b) {
             if (!dynamic_cast<ModDpsDelegate*>(boxes[b]->view()->itemDelegate())) continue;

@@ -3392,16 +3392,21 @@ void GearEditor::showItem() {
 
 void GearEditor::newItem() {
     if (!build_) return;
-    // The wizard picks the slot, base type, rarity and item; the Crafter then makes it. (Free modifier lines that are
-    // not gear go in the Config tab's Extra modifiers box.)
+    // The New item window picks the item; the Crafter then makes it, and its Back returns to the page the item was picked on.
+    // (Free modifier lines that are not gear go in the Config tab's Extra modifiers box.)
     popup_->hide();
     NewItemWizard wizard(data_, [this](const nlohmann::json& item) { return cardForItem(item); }, this);
-    if (wizard.exec() != QDialog::Accepted || wizard.item().is_null()) return;
-    CraftDialog dialog(data_, wizard.craftSlot(), withFullEnergy(wizard.item()), this);
-    dialog.setCardMaker([this](const nlohmann::json& item) { return cardForItem(item); });
-    previewDps(dialog, nextId(), dialog.item());
-    if (dialog.exec() != QDialog::Accepted) return;
-    nlohmann::json item = dialog.item();
+    nlohmann::json item;
+    for (int answer = CraftDialog::kBack; answer == CraftDialog::kBack;) {
+        if (wizard.exec() != QDialog::Accepted || wizard.item().is_null()) return;
+        CraftDialog dialog(data_, wizard.craftSlot(), withFullEnergy(wizard.item()), this);
+        dialog.setCardMaker([this](const nlohmann::json& item) { return cardForItem(item); });
+        dialog.addBack();
+        previewDps(dialog, nextId(), dialog.item());
+        answer = dialog.exec();
+        if (answer == QDialog::Rejected) return;
+        item = dialog.item();
+    }
     item["id"] = nextId();
     inventory().push_back(item);
     selectedId_ = item["id"].get<long long>();

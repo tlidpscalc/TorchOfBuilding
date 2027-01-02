@@ -5,10 +5,16 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QKeyEvent>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QScrollArea>
 #include <QToolButton>
+#include <QVBoxLayout>
+
+#include <algorithm>
 
 namespace {
 
@@ -285,6 +291,62 @@ void PickRow::enterEvent(QEnterEvent*) {
 void PickRow::leaveEvent(QEvent*) {
     hover_ = false;
     update();
+}
+
+// --- PickList --------------------------------------------------------------------------------------
+
+PickList::PickList(QListWidget* options, QWidget* parent) : QWidget(parent), options_(options) {
+    options_->setParent(this);
+    options_->hide();
+    auto* column = new QVBoxLayout(this);
+    column->setContentsMargins(0, 0, 0, 0);
+    search_ = new QLineEdit;
+    search_->setPlaceholderText(tr("Search affixes"));
+    search_->setClearButtonEnabled(true);
+    search_->setVisible(options_->count() > 10);
+    column->addWidget(search_);
+    auto* area = new QScrollArea;
+    area->setWidgetResizable(true);
+    area->setFrameShape(QFrame::NoFrame);
+    area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    area->setMinimumHeight(220);
+    auto* holder = new QWidget;
+    auto* list = new QVBoxLayout(holder);
+    list->setSpacing(8);
+    list->setContentsMargins(0, 0, 6, 0);
+    for (int i = 0; i < options_->count(); ++i) {
+        auto* row = new PickRow;
+        connect(row, &PickRow::clicked, options_, [this, i] { options_->setCurrentRow(i); });
+        list->addWidget(row);
+        rows_.push_back(row);
+    }
+    list->addStretch();
+    area->setWidget(holder);
+    column->addWidget(area, 1);
+    connect(search_, &QLineEdit::textChanged, this, &PickList::search);
+    connect(options_, &QListWidget::currentRowChanged, this, &PickList::refresh);
+    refresh();
+}
+
+void PickList::refresh() {
+    for (int i = 0; i < options_->count(); ++i) {
+        const QListWidgetItem* item = options_->item(i);
+        rows_[i]->setContent(item->text().replace(" | ", "\n"), "T1", tierColor(1), item->flags() & Qt::ItemIsEnabled, item->toolTip());
+        rows_[i]->setSelected(i == options_->currentRow());
+    }
+}
+
+// By the line as shown, or in English (the option's data).
+void PickList::search(const QString& text) {
+    if (search_->text() != text) {
+        search_->setText(text);
+        return;
+    }
+    const QStringList words = text.split(' ', Qt::SkipEmptyParts);
+    for (int i = 0; i < options_->count(); ++i) {
+        const QString own = options_->item(i)->text() + " " + options_->item(i)->data(Qt::UserRole).toString();
+        rows_[i]->setVisible(std::all_of(words.begin(), words.end(), [&](const QString& w) { return own.contains(w, Qt::CaseInsensitive); }));
+    }
 }
 
 // --- TierBar ---------------------------------------------------------------------------------------

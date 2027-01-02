@@ -27,6 +27,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <utility>
 
 namespace {
 
@@ -190,9 +191,22 @@ void ItemTile::setTint(const QColor& accent) {
     update();
 }
 
-void ItemTile::setCaption(const QString& caption) {
+void ItemTile::setCaption(const QString& caption, int lines) {
     caption_ = caption;
+    captionLines_ = lines;
     update();
+}
+
+QRectF ItemTile::captionRect(const QRectF& r, QFont& f) const {
+    f.setBold(true);
+    const QRect room(0, 0, int(r.width()) - 6, 1000);
+    const auto fits = [&] {
+        const QRect took = QFontMetrics(f).boundingRect(room, Qt::AlignCenter | Qt::TextWordWrap, caption_);
+        return took.width() <= room.width() && took.height() <= captionLines_ * QFontMetrics(f).height() + 1;
+    };
+    const int height = std::max(this->height() < 100 ? 0 : 18, captionLines_ * QFontMetrics(f).height());   // the same on each tile, whatever its words
+    while (f.pointSizeF() > 6.0 && !fits()) f.setPointSizeF(f.pointSizeF() - 0.5);
+    return QRectF(r.left(), r.bottom() - height - (captionLines_ > 1 ? 6 : 4), r.width(), height);
 }
 
 void ItemTile::setSelected(bool selected) {
@@ -231,6 +245,7 @@ void ItemTile::paintPickMark(QPainter& p, const QRectF& r) const {
 }
 
 void ItemTile::paintEvent(QPaintEvent*) {
+    if (const auto read = std::exchange(pictureLater_, nullptr)) picture_ = read();
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
@@ -271,13 +286,15 @@ void ItemTile::paintEvent(QPaintEvent*) {
             p.fillRect(QRectF(r.left() + 1, r.bottom() - 4, r.width() - 2, 3), c.name);
         }
         if (!picture_.isNull()) {
-            const QRectF art = r.adjusted(8, 10, -8, -22);
+            QFont f = font();
+            const double foot = caption_.isEmpty() ? 22.0 : captionRect(r, f).height() + 4.0;
+            const QRectF art = height() >= 100 ? r.adjusted(8, 10, -8, -foot) : r.adjusted(3, 3, -3, caption_.isEmpty() ? -6 : -foot);   // a small one is all picture
             // in the picture's own pixels (a sharp one drawn for a high-DPI screen keeps its sharpness)
             const double dpr = picture_.devicePixelRatio();
             const QPixmap scaled = picture_.scaled((art.size() * dpr).toSize(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
             const QSizeF shown = scaled.deviceIndependentSize();
             p.drawPixmap(QPointF(art.center().x() - shown.width() / 2.0, art.center().y() - shown.height() / 2.0), scaled);
-        } else {
+        } else if (caption_ != title_) {
             // No picture (custom items, or the game art not downloaded): the name instead.
             // A word wider than the tile (Russian has them) makes the letters smaller.
             p.setPen(kText);
@@ -298,10 +315,10 @@ void ItemTile::paintEvent(QPaintEvent*) {
         if (picked_ || checkable_) paintPickMark(p, r);
         if (!caption_.isEmpty()) {
             QFont f = font();
-            f.setBold(true);
+            const QRectF at = captionRect(r, f);
             p.setFont(f);
             p.setPen(QColor("#f2ead8"));
-            p.drawText(QRectF(r.left(), r.bottom() - 22, r.width(), 18), Qt::AlignCenter, caption_);
+            p.drawText(at.adjusted(3, 0, -3, 0), Qt::AlignCenter | Qt::TextWordWrap, caption_);
             p.setFont(font());
         }
     }
@@ -573,6 +590,7 @@ void TileGrid::setTiles(const std::vector<ItemTile*>& tiles) {
     tiles_ = tiles;
     for (ItemTile* t : tiles_) {
         t->setParent(this);
+        t->setFixedSize(size_);
         t->show();
     }
     place();
@@ -583,20 +601,32 @@ namespace {
 constexpr int kGap = 6;
 }
 
-QSize TileGrid::sizeHint() const { return {4 * (92 + kGap), heightForWidth(4 * (92 + kGap))}; }
+void TileGrid::showOnly(const std::vector<bool>& shown) {
+    setUpdatesEnabled(false);
+    for (std::size_t i = 0; i < tiles_.size(); ++i) tiles_[i]->setVisible(i < shown.size() && shown[i]);
+    place();
+    updateGeometry();
+    setUpdatesEnabled(true);
+}
+
+QSize TileGrid::sizeHint() const { return {4 * (size_.width() + kGap), heightForWidth(4 * (size_.width() + kGap))}; }
 
 int TileGrid::heightForWidth(int w) const {
-    const int cols = std::max(1, (w + kGap) / (92 + kGap));
-    const int rows = (static_cast<int>(tiles_.size()) + cols - 1) / cols;
-    return std::max(126, rows * (126 + kGap));
+    const int cols = std::max(1, (w + kGap) / (size_.width() + kGap));
+    const int shown = static_cast<int>(std::count_if(tiles_.begin(), tiles_.end(), [](const ItemTile* t) { return !t->isHidden(); }));
+    return std::max(size_.height(), (shown + cols - 1) / cols * (size_.height() + kGap));
 }
 
 void TileGrid::resizeEvent(QResizeEvent*) { place(); }
 
 void TileGrid::place() {
-    const int cols = std::max(1, (width() + kGap) / (92 + kGap));
-    for (std::size_t i = 0; i < tiles_.size(); ++i)
-        tiles_[i]->move(static_cast<int>(i % cols) * (92 + kGap), static_cast<int>(i / cols) * (126 + kGap));
+    const int cols = std::max(1, (width() + kGap) / (size_.width() + kGap));
+    int at = 0;
+    for (ItemTile* t : tiles_) {
+        if (t->isHidden()) continue;
+        t->move(at % cols * (size_.width() + kGap), at / cols * (size_.height() + kGap));
+        ++at;
+    }
     setMinimumHeight(heightForWidth(width()));
 }
 

@@ -1902,7 +1902,7 @@ TEST_CASE("Fiery Oath, Divine Ember and Kismet: Double Blade read as their cards
     CHECK(ember.mods[0].per->var == "max life");
     CHECK(ember.mods[0].per->per == 100.0);
     CHECK(ember.mods[0].per->limit == 30.0);
-    REQUIRE(ember.mods[0].conditions.size() == 1);
+    REQUIRE(ember.mods[0].conditions.size() == 2);   // and "ailment damage": additional Attack Damage misses ailments (owner, 2027-01-02)
     CHECK(ember.mods[0].conditions[0].flag == "tenacity blessing at max");
     // Double Blade: the crit is the main hand's, the flat damage the off hand's.
     const ParseResult blade = parseModLine("+15% Main-Hand Weapon Critical Strike Rating and adds 12 - 17 Physical Damage to the Off-Hand Weapon while Dual Wielding");

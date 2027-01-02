@@ -92,6 +92,19 @@ bool CalcContext::dealsDotItself() const { return s.dotPerSecond > 0.0 && (s.tag
 // --- Character sheet: the totals the in-game sheet shows, each with every source behind it -------------
 // Filled from the same sums the DPS uses (with the engine's buffs and debuffs), for the main skill. Called at
 // both exits, once crit and speed are known.
+// "Ignite DPS" (owner, 2027-01-02): one Ignite's damage a second as the dummy takes it, before the enemy, of the average Base Ignite
+// Damage. Not the in-game sheet's number, which the dummy does not follow: that is the lowest base x every bonus, Attack and Melee
+// Damage too, x the card's effectiveness x 0.7 (likely the enemy's resistance).
+void CalcContext::sheetIgnite(const std::function<std::string(double)>& compact) {
+    const auto it = std::ranges::find(r.ailments, "ignite", &AilmentDps::name);
+    if (it == r.ailments.end() || it->oneStack <= 0.0) return;
+    const double v = it->oneStack;
+    r.sheet.push_back({"Damage", "Ignite DPS", v < 1e5 ? std::format("{:.0f}", v) : compact(v), {}});
+    r.sheet.back().sources.push_back({"Base Ignite Damage a second, on average", std::format("{:.4g}", it->baseDamage)});
+    r.sheet.back().sources.push_back({"Bonuses, additional bonuses and skill level", std::format("x{:.3f}", v / it->baseDamage)});
+    r.sheet.back().sources.push_back({"One Ignite all the time", "before the enemy"});
+}
+
 TOB_NOINLINE void CalcContext::fillSheet() {
     if (tDpsOnly) return;   // DpsOnly.h
     // Groups and order as the in-game sheet's tabs (owner's screenshots, 2026-10-26): Overall, Damage, Defense,
@@ -236,6 +249,7 @@ TOB_NOINLINE void CalcContext::fillSheet() {
                                  std::format("{} - {}", compact(d.min), compact(d.max)));
             row.sources.push_back({"Main hand, at 100% weapon damage, with bonuses and additional bonuses", "before crit and the enemy"});
         }
+    sheetIgnite(compact);
     {
         SheetStat& row = add("Damage", "Projectile Quantity Bonus", "");
         row.value = num(sources(row, ModType::Base, {"ProjectileQuantity"}, ctx, false), 0);

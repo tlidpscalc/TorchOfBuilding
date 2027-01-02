@@ -36,6 +36,7 @@ struct AilmentDps {
     // What of `dps` is not the enemy's own (its resistance, damage taken and Affliction), for an ailment reflected onto you
     // (mechanics/Reflected.cpp): dps x this meets your defences instead. 0: it is not.
     double onYou = 0.0;
+    double oneStack = 0.0;   // a second, one stack before the enemy: the Sheet's "Ignite DPS"
 };
 
 // One row of the character sheet: a total as the in-game sheet shows it, and every source behind it.

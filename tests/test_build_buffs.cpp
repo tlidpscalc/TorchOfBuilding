@@ -454,6 +454,39 @@ TEST_CASE("Attack Focus gains Fervor Rating only once the build has Fervor (owne
     CHECK(configured.hitDps == Approx(focused.hitDps));
 }
 
+TEST_CASE("Valkyrie's Hymn needs Mana to be consumed (issue 86)") {
+    // The DPS against the same build with the stacks set to none: 1.04^4, and the max-stack Penetration.
+    auto hymn = [](bool sealed, bool triggered, bool another) {
+        auto dps = [&](const nlohmann::json& vars) {
+            nlohmann::json build = attackBuild(false, false);
+            build["skills"]["main"] = "Moon Strike";
+            nlohmann::json strike = {{"name", "Moon Strike"}};
+            if (triggered) strike["supports"] = nlohmann::json::array({nlohmann::json{{"name", "Activation Medium: Rhythm"}, {"values", {26, 0.3}}}});
+            build["skills"]["active"] = nlohmann::json::array({strike});
+            if (another) build["skills"]["active"].push_back({{"name", "Fire Burst"}});
+            if (sealed)
+                for (const char* aura : {"Precise: Weapon Amplification", "Precise: Frigid Domain"})
+                    build["skills"]["passive"].push_back({{"name", aura}, {"enabled", true}});
+            build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"},
+                                      {"lines", {"Converts 100% of Physical Damage to Cold Damage", "Gains 1 stack of Valkyrie's Hymn for every 2% Max Mana consumed",
+                                                 "Upon reaching Max Valkyrie's Hymn Stacks, +10% Elemental Resistance Penetration"}}});
+            build["config"]["vars"] = vars;
+            return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+        };
+        const double none = dps({{"valkyrie's hymn stacks", 0.0}});
+        REQUIRE(none > 0.0);
+        // One stack short of the max holds the stacks' damage without the Penetration.
+        CHECK(dps({{"valkyrie's hymn stacks", 3.0}}) / none == Approx(std::pow(1.04, 3.0)));
+        return dps(nlohmann::json::object()) / none;
+    };
+    const double full = hymn(false, false, false);
+    CHECK(full > std::pow(1.04, 4.0) * 1.05);
+    CHECK(hymn(true, false, false) == Approx(1.0));   // two auras seal all Mana: none to consume
+    CHECK(hymn(true, false, true) == Approx(1.0));
+    CHECK(hymn(false, true, false) == Approx(1.0));   // a triggered cast is free
+    CHECK(hymn(false, true, true) == Approx(full));   // the other skill's casts fill it
+}
+
 TEST_CASE("Focused Slash in another slot gives the main skill Fervor (issue 85)") {
     auto other = [](nlohmann::json slot, std::initializer_list<const char*> lines = {}) {
         nlohmann::json build = attackBuild(false, false);

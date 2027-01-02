@@ -204,6 +204,7 @@ void checkWindow(MainWindow& w, const QString& root, const Check& check) {
     const nlohmann::json ids = saved.value("name_ids", nlohmann::json::object());
     const std::string main = saved["skills"].value("main", "");
     check(ids.contains("skills") && ids["skills"].contains(main), "Save writes the ids of the build's names");
+    check(saved.value("season", "").starts_with("SS"), "Save writes the season of the game data");
     std::string text = saved.dump();
     for (std::size_t at = 0; (at = text.find('"' + main + '"', at)) != std::string::npos; at += 10) text.replace(at, main.size() + 2, "\"Old Name\"");
     QFile renamed(root + "/Renamed.json");

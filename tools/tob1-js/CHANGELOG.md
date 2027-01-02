@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.6
+
+- Types: `Build.season`: the season of the game data the build was last saved with, as `"SS14"`, which builds and codes made
+  by TorchOfBuilding 0.15.3 on carry (docs/build-format.md §3). Read a build without it as SS14. Decoding is unchanged.
+
 ## 0.2.5
 
 - Types: `Build.versions` (`BuildVersion`, `PatchOperation`): the build's earlier releases, oldest first (Build

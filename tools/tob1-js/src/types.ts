@@ -355,6 +355,11 @@ export interface Build extends Open {
   notes?: Notes;
   /** The game's ids of the names this build uses (from the TorchOfBuilding release after 0.14.2). */
   name_ids?: NameIds;
+  /**
+   * The season of the game data the build was last saved with, as "SS14" (TorchOfBuilding 0.15.3 on). A build without it is
+   * from SS14: no earlier version had another season's data.
+   */
+  season?: string;
   /** Only in codes TorchOfBuilding makes (0.11.2 on): its DPS for each loadout then. */
   reported?: Reported;
   _comment?: string;

@@ -7,7 +7,7 @@ This is the one document another planner needs to read and write TorchOfBuilding
 - what a writer must fill in
 - what survives a round trip
 
-It was written for TorchOfBuilding 0.10.x (2026-12-03) and has gained each field added since, up to 0.15.0; a newer
+It was written for TorchOfBuilding 0.10.x (2026-12-03) and has gained each field added since, up to 0.15.3; a newer
 field says which release it came with. The code is the authority: where this page and the app
 disagree, the app is right and this page is the bug.
 
@@ -111,6 +111,7 @@ request is still served.
 | `notes` | object | no | the Notes tab: one note per editing tab, keyed `hero`, `talents`, `slates`, `pactspirits`, `follower`, `skills`, `gear`, `config`; each a small HTML subset (`<p>`, `<ul><li>`, `<b>`, `<i>`, `<u>`, `<br>`, `<span style="color:#rrggbb">` in the tab's own colours). The app reads it through Qt's rich text and writes back only that subset, so anything else (pictures, links, other styles) is dropped on opening. Empty notes are left out |
 | `reported` | object | no | only in share codes the app makes: its DPS for each loadout then ([share-code-format.md](share-code-format.md)); dropped on opening |
 | `name_ids` | object | no | the game's ids of the names the build uses, so it survives a rename (below); from the release after 0.14.2 |
+| `season` | string | no | `"SS14"`: the season of the game data the build was last saved with (below); from 0.15.3 |
 | `_comment` | string | no | free text |
 
 **Empty slots:** in `skills`, an empty skill or support slot is `null`. In `talents` and `pactspirits` the app writes
@@ -140,6 +141,14 @@ the app also writes the game's id (tlidb's) of each name when it saves or shares
 - **What it does not do:** modifier lines are text and stay as written, and an old build is worked out with the current
   season's numbers. Follower skills and affixes have no ids here. The app does this, not the engine: a tool that runs
   the engine alone updates the names itself.
+
+**Season (`season`).** The app writes the season of its own game data, as `"SS14"`, each time it saves or shares a build.
+- **For readers:** the data set to look the build up in. A build without the field is from SS14: no TorchOfBuilding before
+  0.15.3 had any other season's data.
+- **For writers:** optional. The app does not read it, and replaces it with its own season on the next save, when renamed
+  things also get their new names. Modifier lines stay as written, so a build saved in a new season may still hold an
+  older one's numbers.
+- **One per build:** it covers every loadout. Each snapshot in `versions` (§17) has the season it was made in.
 
 ## 4. Hero traits
 
@@ -509,7 +518,7 @@ again; the build file and its share code carry every release:
 - **The first version** holds its whole build in `build` (any later one may too). **Each later one** holds `patch`, an RFC 6902
   JSON Patch from the build of the version before it, with only `add`, `remove` and `replace`. So to read version *n*, take the
   nearest `build` at or before it and apply each `patch` up to it. The app refuses other operations.
-- **A version's build** is a build file of its own, with its `loadouts` and `name_ids`, but no `versions` and no `reported`.
+- **A version's build** is a build file of its own, with its `loadouts`, `name_ids` and `season`, but no `versions` and no `reported`.
 - **Names and notes are plain text.** Never show them as HTML.
 - **Length:** the app reads codes up to 256K characters. When the versions would make one longer, it copies the build alone.
 - **Older apps** open the build as it is now and keep `versions` untouched (§14); after a loadout switch in one they may be in a

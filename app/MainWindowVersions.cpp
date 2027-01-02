@@ -97,7 +97,7 @@ void MainWindow::addVersionsMenu(QMenu* menu) {
 const nlohmann::json& MainWindow::currentBuild() const { return parked_ ? parked_->build : build_; }
 const nlohmann::json& MainWindow::versions() const { return parked_ ? parked_->versions : versions_; }
 
-// The build as it is written to a file: with the ids of its names, and its versions.
+// The build as it is written to a file: with the ids of its names, its season and its versions.
 nlohmann::json MainWindow::fileBuild() { return tob::withVersions(names().withIds(build_), versions_); }
 
 bool MainWindow::changedSinceSave() const { return !parked_ && (build_ != saved_ || versions_ != savedVersions_); }
@@ -137,7 +137,7 @@ void MainWindow::showVersions() {
 // The build is not as its newest version was released.
 bool MainWindow::changedSinceRelease() {
     const auto newest = tob::versionBuild(versions(), static_cast<int>(versions().size()) - 1);
-    return !newest || *newest != names().withIds(currentBuild());
+    return !newest || !nameids::sameButSeason(*newest, names().withIds(currentBuild()));
 }
 
 void MainWindow::setVersions(nlohmann::json versions) {

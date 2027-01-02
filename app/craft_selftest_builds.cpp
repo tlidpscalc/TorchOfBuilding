@@ -449,6 +449,25 @@ void checkRenamed(const Selftest& self) {
           "ids as text, and in a loadout's parts, are read");
 }
 
+// A saved build says the season of the data it was saved with; the open build never does.
+void checkSeason(const Selftest& self) {
+    const std::string season = nameids::seasonOf(self.game.skills);
+    check(season.size() > 2 && season.starts_with("SS") && season.find_first_not_of("0123456789", 2) == std::string::npos, "the data's season: " + season);
+    check(nameids::seasonOf({{"A", {{"season", "SS9Season"}}}, {"B", {{"season", "SS15Season"}}}, {"C", {{"season", ""}}}, {"D", 1}}) == "SS15" && nameids::seasonOf({}).empty(),
+          "the newest season of the cards");
+    const nlohmann::json build = nlohmann::json::parse(R"({"character_level": 90, "loadouts": {"active": 0, "list": [{"name": "A"}, {"name": "B", "parts": {"config": {}}}]}})");
+    const nameids::Names now({}, {}, "SS15");
+    nlohmann::json saved = now.withIds(build), older = saved;
+    check(saved.value("season", "") == "SS15", "a saved build has its season");
+    older["season"] = "SS14";
+    older["loadouts"]["list"][1]["parts"]["season"] = "SS14";   // where an older app's loadout switch leaves it
+    now.update(older);
+    check(older == build && now.withIds(older) == saved, "opening takes the season out, saving writes the data's");
+    nlohmann::json changed = saved;
+    changed["character_level"] = 91;
+    check(nameids::sameButSeason(build, saved) && !nameids::sameButSeason(build, changed), "a snapshot with no season is not a changed build");
+}
+
 } // namespace
 
 // As Qt leaves it on a Linux computer set to a language with decimal commas (a player's report, 2027-01-01: a line's 1.1%
@@ -471,6 +490,7 @@ static void checkDecimalPoints(const Selftest& self) {
 void selftestBuilds(const Selftest& self) {
     checkDecimalPoints(self);
     checkRenamed(self);
+    checkSeason(self);
     checkShareCodes(self);
     checkEveryTab(self);
     checkLoadingTwice(self);

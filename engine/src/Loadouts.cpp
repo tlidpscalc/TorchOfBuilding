@@ -16,7 +16,7 @@ using json = nlohmann::json;
 const std::set<std::string> kShared = {"inventory",      "memory_inventory", "prism_inventory", "inverse_inventory",
                                        "slates",         "character_level",  "dummy_tests",     "_comment",
                                        "schema",         "loadouts",         "notes",
-                                       "name_ids"};
+                                       "name_ids",       "season"};
 // What a slate keeps from where it lies: its place and what the board wrote on it (the Slates tab rewrites these from
 // the board on loading; kept so a loadout's DPS is worked out from its own board while it is not active).
 const char* kPlacement[] = {"cell", "rotation", "flip", "effective_lines", "core_talent_effect", "inactive_lines", "status"};

@@ -1686,7 +1686,7 @@ nlohmann::json MainWindow::sharedNow() { return sharedBuild(data_, craftData_, d
 const nameids::Names& MainWindow::names() {
     if (!names_) {
         const shareids::IdIndex index(data_, craftData_.itemIds, ownerTable(dataDir_, "pactspirit_ids_owner.json").value("servants", nlohmann::json::object()), craftData_.fates);
-        names_ = std::make_unique<nameids::Names>(index.nameTable(), ownerTable(dataDir_, "known_names.json"));
+        names_ = std::make_unique<nameids::Names>(index.nameTable(), ownerTable(dataDir_, "known_names.json"), nameids::seasonOf(data_.skills));
     }
     return *names_;
 }

@@ -1,5 +1,7 @@
 #include "NameIds.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <set>
 
 namespace nameids {
@@ -7,6 +9,7 @@ namespace nameids {
 namespace {
 
 constexpr const char* kField = "name_ids";
+constexpr const char* kSeason = "season";
 
 // A member of an object, or null.
 template <class Json>
@@ -113,7 +116,24 @@ Table readTable(const nlohmann::json& ids) {
     return out;
 }
 
-Names::Names(Table current, const nlohmann::json& known) : current_(std::move(current)), known_(readTable(known)) {
+std::string seasonOf(const nlohmann::json& skills) {
+    int newest = 0;
+    each(&skills, [&](const nlohmann::json* card) {
+        const nlohmann::json* season = at(card, "season");   // tlidb's "SS14Season"
+        if (!season || !season->is_string()) return;
+        const std::string& text = season->get_ref<const std::string&>();
+        if (text.starts_with("SS")) newest = std::max(newest, std::atoi(text.c_str() + 2));
+    });
+    return newest ? "SS" + std::to_string(newest) : std::string();
+}
+
+bool sameButSeason(nlohmann::json a, nlohmann::json b) {
+    for (nlohmann::json* build : {&a, &b})
+        if (build->is_object()) build->erase(kSeason);
+    return a == b;
+}
+
+Names::Names(Table current, const nlohmann::json& known, std::string season) : current_(std::move(current)), known_(readTable(known)), season_(std::move(season)) {
     for (const auto& [kind, names] : current_) {
         std::set<long long> several;
         for (const auto& [name, id] : names)
@@ -147,6 +167,7 @@ nlohmann::json Names::withIds(const nlohmann::json& build) const {
     });
     out.erase(kField);
     if (!ids.empty()) out[kField] = std::move(ids);
+    if (!season_.empty()) out[kSeason] = season_;
     return out;
 }
 
@@ -156,6 +177,7 @@ std::vector<std::pair<std::string, std::string>> Names::update(nlohmann::json& b
     // An older app keeps a field it does not know with each loadout, so the table may be in any of them.
     Table ids;
     eachParts(build, [&](nlohmann::json& parts) {
+        parts.erase(kSeason);
         const auto field = parts.find(kField);
         if (field == parts.end()) return;
         for (auto& [kind, names] : readTable(*field)) ids[kind].merge(names);

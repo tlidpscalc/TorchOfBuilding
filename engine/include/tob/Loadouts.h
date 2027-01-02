@@ -17,7 +17,7 @@ namespace tob {
 // Build-wide (shared by every loadout): the gear, Hero Memory, prism and Inverse Image inventories ("inventory",
 // "memory_inventory", "prism_inventory", "inverse_inventory"), the slates themselves ("slates": their mods and
 // crafting), the character level, the dummy test records, the Notes tab's notes ("notes", owner 2026-12-06), "_comment",
-// "schema" and "name_ids" (app/NameIds.h). Everything else is the loadout's:
+// "schema", "name_ids" and "season" (app/NameIds.h). Everything else is the loadout's:
 // what is worn ("equipped" and its mirror "items", "memory_equipped" and "hero_memories"), the hero and its traits,
 // talent pages (with the prisms installed on them), Pactspirits, follower, skills and Config ("config",
 // "extra_lines"). A loadout's slate board is "slate_board" in its parts: [{"uid", "cell", "rotation", "flip", ...}]

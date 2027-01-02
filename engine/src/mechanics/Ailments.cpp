@@ -20,6 +20,20 @@ double CalcContext::frostbiteEffect(const EvalContext& c) {
 
 // Elemental Fusion (owner): the main skill cannot inflict Ignite, Frostbite (so no Freeze) or Numbed. The same
 // ailments from other sources still count: the follower's, or set in the Config.
+// Hits land evenly, a gap apart, starting anywhere in the first gap.
+double notPutBack(double hitsPerSecond, double chance, double every) {
+    const double gaps = every * hitsPerSecond, whole = std::floor(gaps + 1e-9), part = std::max(0.0, gaps - whole);
+    return std::pow(1.0 - chance, whole) * (1.0 - chance * part);
+}
+
+double putBackShare(double hitsPerSecond, double chance, double every) {
+    if (hitsPerSecond <= 0.0 || chance <= 0.0 || every <= 0.0) return 0.0;
+    const double gaps = every * hitsPerSecond, whole = std::floor(gaps + 1e-9), part = std::max(0.0, gaps - whole);
+    const double left = std::pow(1.0 - chance, whole);   // still off after the whole gaps
+    const double off = (1.0 - chance / 2.0) * (1.0 - left) / chance + left * (part - chance * part * part / 2.0);   // in gaps
+    return std::clamp(1.0 - off / gaps, 0.0, 1.0);
+}
+
 void CalcContext::elementalAilments() {
     noElementalAilments = flagSet("CannotInflictElementalAilments");
     if (noElementalAilments)
@@ -968,6 +982,12 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         // its Ignites are not counted for "when inflicting Ignite" lines, which keep the hits' own.
         const double trail = isIgnite ? base("IgniteTrail") : 0.0;
         if (trail > 0.0) stacks = maxStacks;
+        // Taken off by each shockwave of Origin Tartarus: Safeguard Ring, its stacks build up again from none (owner, 2027-01-02).
+        if (const double every = build.ailmentsClearedEvery; every > 0.0 && std::string_view(a.name) != "trauma") {
+            const double full = trail > 0.0 ? trail * maxStacks : a.duration * durationInc * std::min(1.0, maxStacks / std::max(applied, 1e-9));
+            if (maxStacks <= 1.0 && trail <= 0.0) stacks = std::min(stacks, putBackShare(hitsPerSec, freshChance, every));
+            else stacks *= full <= every ? 1.0 - full / (2.0 * every) : every / (2.0 * full);
+        }
         // For "for each stack of Ignite an enemy has" and "for each stack of Ignite additionally inflicted".
         cfg.vars[std::string(a.name) + " stacks"] = stacks;
         cfg.vars["additional " + std::string(a.name) + " stacks"] = perApplication - 1.0;

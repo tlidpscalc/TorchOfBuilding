@@ -51,6 +51,19 @@ static bool marksEnemy(const GameData& data, const nlohmann::json& f) {
     return (innate != f.end() && marks(*innate)) || std::ranges::any_of(arr(f, "skills"), marks);
 }
 
+// Origin Tartarus: Safeguard Ring: "Removes Ignite, Numbed, Frostbite, and Wilt from all units within Sentry range, inflicting the
+// corresponding Curses" with each shockwave. Owner's clip (2027-01-02_2105, 60 fps): one every 1.054 s over 14, both Sentries at once.
+// ASSUMED: nothing changes that interval. What it does to the DPS: SkillDps.cpp clearedAilments.
+static double clearsAilments(const GameData& data, const nlohmann::json& f) {
+    constexpr double kShockwaveSeconds = 1.054;
+    auto clears = [&](const nlohmann::json& s) {
+        const nlohmann::json* card = s.is_object() ? data.skill(s.value("name", "")) : nullptr;
+        return card && card->dump().find("Removes Ignite, Numbed, Frostbite, and Wilt from all units") != std::string::npos;
+    };
+    const auto innate = f.find("innate");
+    return (innate != f.end() && clears(*innate)) || std::ranges::any_of(arr(f, "skills"), clears) ? kShockwaveSeconds : 0.0;
+}
+
 // Minions are allies too (owner, 2026-12-31): a buff for "allies" is theirs as well as yours. For the mods one line added, from
 // `first` on: a copy for the Minions, a state as their own (CalcContext::minionStates). Debuffs on the enemy reach them already.
 // Fervor and Blessings are theirs too (owner, 2026-12-31); how much they hold is in allyBlessings and minionFervor (Troops.cpp).
@@ -129,6 +142,7 @@ void LoadContext::followerLines() {
             b.config.vars.try_emplace("follower mystic spread chance", circle->value("chance", 0.5));
             b.config.vars.try_emplace("follower spell burst", circle->value("bursts", true) ? 1.0 : 0.0);
         }
+        b.ailmentsClearedEvery = clearsAilments(data, f);
         if (marksEnemy(data, f)) b.externalDebuffs.insert("InflictMark");
         for (const auto& a : arr(f, "ailments")) b.externalAilments.push_back(a.get<std::string>());
     }

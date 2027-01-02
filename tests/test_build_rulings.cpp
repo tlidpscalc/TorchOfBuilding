@@ -1,5 +1,6 @@
 // Build tests: the owner's answer sets and line audits that span several areas.
 #include "build_fixtures.h"
+#include "../engine/src/CalcPasses.h"
 #include "tob/Defence.h"
 
 using namespace tob;
@@ -204,6 +205,72 @@ TEST_CASE("Second round of dropped lines (owner, 2026-11-02): Life/Mana states, 
     CHECK(skillWith("Test Rot", {"+50% Deterioration Chance", "+10% additional Deterioration Damage taken per stack of "
                                  "Deterioration the enemy has. Stacks up to 8 time(s)"},
                     {{"deterioration stacks", 5.0}}).deteriorationDps == Approx(rot.deteriorationDps * 1.5));
+}
+
+TEST_CASE("Origin Tartarus: Safeguard Ring takes your ailments off and leaves Curses") {   // owner's clip and rulings, 2027-01-02
+    const auto run = [](const char* skill, const char* follower, std::vector<std::string> lines = {}, int hex = 0) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = {{{"name", skill}}};
+        if (hex > 0) build["skills"]["active"].push_back({{"name", "Electrocute"}, {"level", hex}});
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        build["follower"] = {{"name", "Test"}, {"skills", {{{"name", follower}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const char *ring = "Origin Tartarus: Safeguard Ring I", *other = "Tartarus: Speed Phantom I", *skill = "Chain Lightning";
+    const std::string numb = "Inflicts Numbed when dealing Hit Lightning Damage";
+    // Without an ailment nothing changes.
+    CHECK(run("Ring of Ice", ring).dps == Approx(run("Ring of Ice", other).dps));
+    // Numbed: +5% Lightning while it is up, then Electrocute's 20% on the enemy and on you.
+    const SkillDpsResult before = run(skill, other, {numb}), none = run(skill, other), after = run(skill, ring, {numb});
+    REQUIRE(before.hitDps == Approx(none.hitDps * 1.05));
+    const double every = 1.054, hits = before.castsPerSecond * before.hitsPerCast * before.tangles;
+    const double up = calc::putBackShare(hits, 1.0, every), there = 1.0 - calc::notPutBack(hits, 1.0, every);
+    const double curse = 1.0 + 0.2 * (1.0 - std::pow(1.0 - there, 5.0 / every));
+    CHECK(after.hitDps == Approx(none.hitDps * (1.0 + 0.05 * up) * curse));
+    CHECK(after.defences.lightningEhp.taken == Approx(before.defences.lightningEhp.taken * curse));
+    CHECK(after.defences.fireEhp.taken == Approx(before.defences.fireEhp.taken));
+    CHECK(run(skill, ring, {numb, "Immune to Curses"}).defences.lightningEhp.taken == Approx(before.defences.lightningEhp.taken));
+    // More hits: closer to always up.
+    CHECK(run(skill, ring, {numb, "+300% Cast Speed"}).hitDps / run(skill, other, {"+300% Cast Speed"}).hitDps > after.hitDps / none.hitDps);
+    // The same Curse of yours: one of them, the stronger.
+    const SkillDpsResult yours = run(skill, ring, {numb, "+300% Skill Effect Duration"}, 20);   // 39%, always up
+    CHECK(yours.hitDps == Approx(run(skill, other, {numb, "+300% Skill Effect Duration"}, 20).hitDps / 1.05 * (1.0 + 0.05 * up)));
+    CHECK(run(skill, ring, {numb, "-98% Skill Effect Duration"}, 20).hitDps == Approx(after.hitDps));   // 0.1 s of every 0.5 s
+}
+
+TEST_CASE("An ailment taken off at an interval: its share of the time up") {
+    // The clip: a Numbing hit every 1.81 s, a shockwave every 1.054 s.
+    CHECK(calc::putBackShare(1.0 / 1.81, 1.0, 1.054) == Approx(1.054 / 1.81 / 2.0));
+    CHECK(calc::putBackShare(10.0, 1.0, 1.0) == Approx(0.95));       // half a gap lost each time
+    CHECK(calc::putBackShare(10.0, 0.5, 1.0) == Approx(0.85).epsilon(0.001));   // 1.5 gaps
+    CHECK(calc::putBackShare(1000.0, 1.0, 1.0) == Approx(0.9995));
+    CHECK(calc::putBackShare(0.0, 1.0, 1.0) == 0.0);
+    CHECK(calc::notPutBack(0.5, 1.0, 1.0) == Approx(0.5));
+}
+
+TEST_CASE("Ignite's and Wilt's damage with Safeguard Ring's shockwaves") {
+    const auto with = [](double every, std::vector<std::string> lines) {
+        lines.push_back("+5000 Max Life");
+        BuildState b = loadBuild(attackData(), [&] {
+            nlohmann::json build = attackBuild(false, false);
+            build["skills"]["main"] = "Test Bolt";
+            build["skills"]["active"] = {{{"name", "Test Bolt"}}};
+            build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+            return build;
+        }());
+        b.ailmentsClearedEvery = every;
+        return calculateMainSkillDps(b);
+    };
+    const std::vector<std::string> ignite{"+100% chance to Ignite targets", "Adds 10 - 10 Base Ignite Damage"};
+    const SkillDpsResult steady = with(0.0, ignite), cleared = with(1.054, ignite);
+    REQUIRE(steady.ailments.size() == 1);
+    const double hits = steady.castsPerSecond * steady.hitsPerCast * steady.tangles;
+    const double scorch = 1.0 + 0.2 * (1.0 - std::pow(calc::notPutBack(hits, 1.0, 1.054), 5.0 / 1.054));
+    CHECK(cleared.ailments[0].dps == Approx(steady.ailments[0].dps * calc::putBackShare(hits, 1.0, 1.054) * scorch));
+    CHECK(with(1e-3, ignite).ailments[0].dps < steady.ailments[0].dps * 0.01);
+    const std::vector<std::string> trauma{"+100% chance to inflict Trauma", "Adds 10 - 10 Base Trauma Damage"};
+    CHECK(with(1.054, trauma).dps == Approx(with(0.0, trauma).dps));   // not one of the four
 }
 
 TEST_CASE("Gear-triggered curses, Grudge's Paralysis, Mystic Spread and the Sage build's other lines") {

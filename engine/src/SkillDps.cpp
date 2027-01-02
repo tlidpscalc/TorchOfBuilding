@@ -901,6 +901,96 @@ TOB_NOINLINE std::optional<SkillDpsResult> curseUptime(const BuildState& build) 
     return std::nullopt;
 }
 
+// Origin Tartarus: Safeguard Ring (owner's clip and ruling, 2027-01-02): each shockwave takes Ignite, Numbed, Frostbite and Wilt off the
+// enemy, and your next hit that inflicts one puts it back, so each is up for the share of the time your hits and chance give
+// (putBackShare; the clip's Numbed, a hit every 1.81 s: 29%, seen 27%). What was taken off leaves its Curse on the enemy and on you, 5 s
+// each time. ASSUMED: the ailments come and go independently; one that only another source inflicts is back at once; the Curses at
+// Lv. 1 (their level is not known), on average over the time they are up, with your Curse Effect as the follower's other Curses. A Curse
+// you inflict too is on the enemy once, the stronger of the two (owner, 2027-01-02): the one that gives more DPS.
+struct ClearedAilment {
+    const char *ailment, *flag, *curse;
+    DamageType type;
+};
+constexpr ClearedAilment kCleared[] = {{"Ignite", "ignited", "Scorch", DamageType::Fire},
+                                       {"Numbed", "numbed", "Electrocute", DamageType::Lightning},
+                                       {"Frostbite", "frostbitten", "Biting Cold", DamageType::Cold},
+                                       {"Wilt", "wilted", "Corruption", DamageType::Erosion}};
+
+double inflictChance(const SkillDpsResult& r, const BuildState& build, std::string_view ailment, double hits) {
+    if (ailment == "Ignite") return hits > 0.0 ? std::min(1.0, r.igniteInflictsPerSecond / hits) : 0.0;
+    if (ailment == "Wilt") return std::min(1.0, r.wiltPerHit);
+    const EvalContext ctx{build.main.tags, 0, &build.config, build.main.name, nullptr};
+    if (ailment == "Numbed" && !build.mods.flag("InflictNumbedOnLightningHit", ctx) && build.mods.flag("InflictNumbedOnCrit", ctx)) return r.critChance;
+    return 1.0;
+}
+
+constexpr double kClearedCurseTaken = 20.0;   // tlidb, each of the four at Lv. 1
+
+void addClearedCurse(BuildState& b, const ClearedAilment& c, double up);
+
+// On you, and on the enemy unless your own copy of it is the stronger.
+void clearedCurse(BuildState& b, const ClearedAilment& c, double up) {
+    const EvalContext you{0, 0, &b.config, "", nullptr};
+    if (!b.mods.flag("ImmuneToCurses", you)) {
+        Mod onYou = calc::builtin("IncomingDamage", ModType::Additional, kClearedCurseTaken * up, std::format("{} (Safeguard Ring)", c.curse));
+        onYou.damageTypes = bit(c.type);
+        b.mods.add(std::move(onYou));
+    }
+    if (std::ranges::find(b.curses, c.curse) == b.curses.end()) return addClearedCurse(b, c, up);
+    BuildState theirs = withoutCurses(b, {c.curse});
+    std::erase_if(theirs.curseTimings, [&](const BuildState::CurseTiming& t) { return t.name == c.curse; });
+    addClearedCurse(theirs, c, up);
+    if (calculateMainOnly(theirs).dps > calculateMainOnly(b).dps) b = std::move(theirs);
+}
+
+void addClearedCurse(BuildState& b, const ClearedAilment& c, double up) {
+    Mod m = calc::builtin("DamageTaken", ModType::Additional, kClearedCurseTaken * up, std::format("{} (Safeguard Ring)", c.curse));
+    m.damageTypes = bit(c.type);
+    m.effectStat = "CurseEffect";
+    m.effectScope = c.curse;
+    b.mods.add(std::move(m));
+    if (const auto count = b.config.vars.find("curses on enemy"); count != b.config.vars.end() && count->second == static_cast<double>(b.curses.size()))
+        count->second += 1.0;
+    b.curses.push_back(c.curse);
+    b.followerCurses.push_back(c.curse);
+    b.config.flags["cursed"] = true;
+}
+
+TOB_NOINLINE std::optional<SkillDpsResult> clearedAilments(const BuildState& build) {
+    constexpr const char* kDone = "cleared ailments worked out";
+    constexpr double kCurseSeconds = 5.0;
+    const double every = build.ailmentsClearedEvery;
+    if (every <= 0.0 || build.config.flags.contains(kDone)) return std::nullopt;
+    BuildState on = build;
+    on.config.flags[kDone] = true;
+    SkillDpsResult r = calculateMainOnly(on);
+    const double hits = r.castsPerSecond * r.hitsPerCast * r.tangles;
+    std::vector<std::pair<const ClearedAilment*, double>> up;
+    for (const ClearedAilment& c : kCleared) {
+        if (std::ranges::find(r.enemyAilments, c.ailment) == r.enemyAilments.end() || hits <= 0.0) continue;
+        const double chance = inflictChance(r, on, c.ailment, hits);
+        up.emplace_back(&c, build.config.flags.contains(c.flag) || chance <= 0.0 ? 1.0 : calc::putBackShare(hits, chance, every));
+        // On the enemy at a shockwave, so its Curse comes: renewed by any of those in the Curse's 5 s.
+        const double there = chance <= 0.0 ? 1.0 : 1.0 - calc::notPutBack(hits, chance, every);
+        clearedCurse(on, c, 1.0 - std::pow(1.0 - there, kCurseSeconds / every));
+    }
+    if (up.empty()) return r;
+    r = calculateMainOnly(on);
+    const SkillDpsResult full = r;
+    for (const auto& [c, share] : up) {
+        if (share < 1.0) {
+            BuildState off = on;
+            off.config.flags[c->flag] = false;
+            SkillDpsResult without = calculateMainOnly(off);
+            // Each ailment's own ratio on what the others left.
+            if (full.dps > 0.0 && r.dps != full.dps) scaleDps(without, r.dps / full.dps);
+            blendResults(r, without, 1.0 - share);
+        }
+        r.breakdown.add("Ailments", std::format("{}: taken off by Safeguard Ring every {:.2f} s, up {:.0f}% of the time", c->ailment, every, share * 100.0));
+    }
+    return r;
+}
+
 // Cat's Night Safari (Erika Wind Stalker's Memory Revival): a stack of Interest a second dealing damage to an Elite, and at 5
 // Hunting Instinct (tlidb): "+1 to Initial Multistrike Count and Max Multistrike Count. +15% additional Attack Damage to
 // attacks that reach max Multistrike Count. Lasts for 30s. Unable to gain Interest during Hunting Instinct". Up 30 s of every
@@ -938,6 +1028,7 @@ TOB_NOINLINE std::optional<SkillDpsResult> huntingInstinct(const BuildState& bui
 } // namespace
 
 SkillDpsResult calc::calculateMainOnly(const BuildState& build) {
+    if (auto cleared = clearedAilments(build)) return std::move(*cleared);
     if (auto hunting = huntingInstinct(build)) return std::move(*hunting);
     if (auto events = mediumEventBuffs(build)) return std::move(*events);
     if (auto frostfire = frostfireBlend(build)) return std::move(*frostfire);
@@ -951,10 +1042,11 @@ SkillDpsResult calc::calculateMainOnly(const BuildState& build) {
     // "You can only cast 1 Curses" (Hekate's Vision, owner, 2026-11-06).
     if (const double cap = build.mods.sum(ModType::Base, {"CurseCap"}, character); cap > 0.0) limit = std::min(limit, static_cast<std::size_t>(cap));
     // Vorax: "Minions can cast 1 additional Curse(s)". ASSUMED: on top of yours, and only a Curse your Minions trigger fills it.
-    // "Followers can inflict 4 additional Curse(s)", the same for the follower's (owner, 2027-01-01: "Only the follower's").
+    // The follower's Curses have a limit of their own, 1 and its "Followers can inflict 4 additional Curse(s)": they never take a place of
+    // yours (owner's test, 2027-01-02: Biting Cold stayed beside the follower's Scorch and Electrocute).
     const std::size_t yours = limit;
     const auto extraPlaces = [&](std::string_view stat) { return static_cast<std::size_t>(std::max(0.0, build.mods.sum(ModType::Base, {stat}, character))); };
-    const std::size_t forMinions = extraPlaces("MinionMaxCurses"), forFollower = extraPlaces("FollowerMaxCurses");
+    const std::size_t forMinions = extraPlaces("MinionMaxCurses"), forFollower = 1 + extraPlaces("FollowerMaxCurses");
     // How many of these curses sit in the extra places; the rest need yours.
     const auto inExtra = [&](const std::vector<std::string>& curses) {
         const auto of = [&](const std::vector<std::string>& whose) {

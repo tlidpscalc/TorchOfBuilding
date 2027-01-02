@@ -8485,6 +8485,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Spell Torrent</source>
         <translation type="unfinished">Каскад чар</translation>
     </message>
+    <message>
+        <source>%1: taken off by Safeguard Ring every %2 s, up %3 of the time</source>
+        <translation type="unfinished">%1: Кольцо-оберег снимает каждые %2 сек., действует %3 времени</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

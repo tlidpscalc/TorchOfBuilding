@@ -129,6 +129,9 @@ SkillDpsResult magusGrowthAveraged(const BuildState& build);   // Magi.cpp
 
 // Free functions of the family files.
 double skillLevelDamage(const MainSkill& s);   // Hit.cpp
+// An ailment taken off every `every` s and put back by a hit at this chance: how often it is not back in time, and its share of the time up.
+double notPutBack(double hitsPerSecond, double chance, double every);   // Ailments.cpp
+double putBackShare(double hitsPerSecond, double chance, double every);   // Ailments.cpp
 std::pair<double, double> trinityHit(const DamageByType& raw, const std::array<double, kDamageTypeCount>& typeHit,
                                      const std::array<double, kDamageTypeCount>& typeCrit, double mult);   // Hit.cpp
 double nourishedShare(double usesPerSecond, double interval, int gain, int maxStacks, double loss, double perStack, double* averageStacks = nullptr);   // Magi.cpp

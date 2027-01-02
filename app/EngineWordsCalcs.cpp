@@ -65,6 +65,7 @@ const char* const kAilments[] = {   // ailments
     QT_TRANSLATE_NOOP("EngineWords", "Barrier: (%1 from Life + %2 from Energy Shield + %3 from Armor) %4 %5 = %6"),
     QT_TRANSLATE_NOOP("EngineWords", "Frostbite (%1 rating): x%2"),
     QT_TRANSLATE_NOOP("EngineWords", "Path of Flames: each Reap counts its damage over time twice"),
+    QT_TRANSLATE_NOOP("EngineWords", "%1: taken off by Safeguard Ring every %2 s, up %3 of the time"),
     QT_TRANSLATE_NOOP("EngineWords", "Scorching Pulse on Reaping: once every %1 s"),
     QT_TRANSLATE_NOOP("EngineWords", "Scorching Pulse on Reaping: once every %1 s, twice with a Flame Core in reach"),
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2 s of %3 DoT/s (after Reaping Duration), %4 reaps/s -> %5 DPS"),

@@ -388,6 +388,7 @@ struct BuildState {
     std::map<std::string, double> stackCaps;
     std::vector<std::string> minionCurses;      // those of them your Minions' damage triggers
     std::vector<std::string> followerCurses;    // those of them your follower inflicts
+    double ailmentsClearedEvery = 0.0;   // s between shockwaves that take your ailments off the enemy (Origin Tartarus: Safeguard Ring); 0: none
     // A Curse's card timing ("Lasts 5s.", "Cooldown: 8 s") and what casts it, for its uptime (SkillDps.cpp curseUptime).
     struct CurseTiming {
         enum class By { Hand, Medium, Trigger };

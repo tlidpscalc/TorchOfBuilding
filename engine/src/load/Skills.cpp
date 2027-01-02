@@ -1656,6 +1656,10 @@ void LoadContext::activeSkillCards() {
             b.mobility = m;
         }
 
+        // Mana another skill of yours consumes, for what a skill that costs none reads (Valkyrie's Hymn, Buffs.cpp).
+        if (name != b.main.name && card && slotUsed(s) && std::atof(obj(*card, "stats").value("Mana Cost", "0").c_str()) > 0.0)
+            b.config.flags.try_emplace("another skill costs mana", true);
+
         ReadLines readLines;   // the main skill's card lines loadMainSkillCard read
         if (name == b.main.name) {
             b.main.tags = tags;

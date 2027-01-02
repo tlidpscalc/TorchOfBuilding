@@ -497,6 +497,7 @@ struct CalcContext {
     void repentanceAndProfane();
     void stackBuffs();
     void leapBuff();
+    bool consumesMana();
     void valkyriesHymn();
     void auraBuffStacks();
     void spellTorrent(double full);

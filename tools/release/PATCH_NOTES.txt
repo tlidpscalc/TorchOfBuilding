@@ -7,6 +7,10 @@ Skills
 - Focused Slash and Focused Shot give you Fervor from any Active Skill slot, cast by hand or by an Activation Medium.
   Before, only the skill itself had it, so your other skills were worked out without Fervor.
 
+Pactspirits
+- Valkyrie's Night Patrol: Valkyrie's Hymn stacks, and the Penetration at max stacks, only count while something consumes
+  Mana. With all Mana sealed, or with every skill you use costing none, there are none.
+
 0.15.3-alpha
 ------------
 Skills

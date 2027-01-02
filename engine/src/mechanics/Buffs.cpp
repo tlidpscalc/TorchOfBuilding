@@ -3,6 +3,7 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "SkillUse.h"
 #include "tob/Defence.h"
 
 #include <algorithm>
@@ -486,19 +487,33 @@ void CalcContext::leapBuff() {
 
 // Valkyrie's Hymn (Valkyrie's Night Patrol; tlidb hover): "+4% additional Elemental Damage to Attack Skills for each stack of
 // Valkyrie's Hymn (multiplies). Stacks up to 4 time(s). Lasts 8s", a stack for every 2% Max Mana consumed. Sustained casts keep
-// it at max (owner, 2026-12-04, for its max-stack bonus); Config "valkyrie's hymn stacks" sets the count.
+// it at max (owner, 2026-12-04, for its max-stack bonus), but only while something consumes Mana (issue 86: all Mana sealed):
+// with none unsealed, or every skill you use free, it has no stacks. Config "valkyrie's hymn stacks" sets the count.
+bool CalcContext::consumesMana() {
+    if (const auto set = build.config.var("mana consumed recently")) return *set > 0.0;
+    if (unsealedMana() <= 0.0) return false;
+    if (flagSet("MysticMercurySource")) {   // Rosa's Mercury cycle: known from the first pass
+        const auto spent = cfg.var("mana consumed per second");
+        if (!spent || *spent > 0.0) return true;
+    } else if ((skillUsed(s) && skillCostPerCast() > 0.0) || currentManaSpentPerSecond(1.0) > 0.0) {
+        return true;
+    }
+    return cfg.flag("another skill costs mana") && !flagSet("NoManaCost") && lifeCostShare() < 1.0;
+}
+
 void CalcContext::valkyriesHymn() {
     if (base("ValkyriesHymnSource") <= 0.0 && !cfg.var("valkyrie's hymn stacks")) return;
     constexpr double kHymnMax = 4.0, kHymnDamage = 4.0;
     const double most = kHymnMax + base("MaxValkyriesHymn");
-    const double held = std::clamp(cfg.varOr("valkyrie's hymn stacks", most), 0.0, most);
+    const double held = std::clamp(cfg.varOr("valkyrie's hymn stacks", consumesMana() ? most : 0.0), 0.0, most);
     cfg.vars["valkyrie's hymn stacks"] = held;
+    cfg.flags["having max valkyrie's hymn"] = held >= most;   // "Upon reaching Max Valkyrie's Hymn Stacks" (ModParserPreprocess.cpp)
+    r.breakdown.add("Buffs", std::format("Valkyrie's Hymn: {:g} of {:g} stacks", held, most));
     if (held <= 0.0) return;
     Mod m = builtin("Damage", ModType::Additional, (std::pow(1.0 + kHymnDamage / 100.0, held) - 1.0) * 100.0, "Valkyrie's Hymn");
     m.damageTypes = bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning);
     m.requiredTags = bit(SkillTag::Attack);
     db.add(std::move(m));
-    r.breakdown.add("Buffs", std::format("Valkyrie's Hymn: {:g} of {:g} stacks", held, most));
 }
 
 // Buffs by turns (Kaleidoscope) for the Dummy, which steps through them; the calculation averages them (ModDB::more).

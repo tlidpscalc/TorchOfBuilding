@@ -8493,6 +8493,26 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>%1 Blessing: taken off by Safeguard Ring every %2 s, %3 stacks held on average</source>
         <translation type="unfinished">%1：绝境阵每 %2 秒将其移除，平均保有 %3 层</translation>
     </message>
+    <message>
+        <source>Ignite DPS</source>
+        <translation type="unfinished">点燃 DPS</translation>
+    </message>
+    <message>
+        <source>Base Ignite Damage a second, on average</source>
+        <translation type="unfinished">每秒基础点燃伤害（平均）</translation>
+    </message>
+    <message>
+        <source>Bonuses, additional bonuses and skill level</source>
+        <translation type="unfinished">加成、额外加成和技能等级</translation>
+    </message>
+    <message>
+        <source>One Ignite all the time</source>
+        <translation type="unfinished">始终有一层点燃</translation>
+    </message>
+    <message>
+        <source>before the enemy</source>
+        <translation type="unfinished">未计敌人</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

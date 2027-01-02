@@ -239,6 +239,66 @@ TEST_CASE("Origin Tartarus: Safeguard Ring takes your ailments off and leaves Cu
     CHECK(run(skill, ring, {numb, "-98% Skill Effect Duration"}, 20).hitDps == Approx(after.hitDps));   // 0.1 s of every 0.5 s
 }
 
+TEST_CASE("Attack, Melee and Projectile Damage raise hits only, ailments neither way") {   // owner's clips, 2027-01-02
+    const auto run = [](std::vector<std::string> lines) {
+        for (const char* l : {"+100% chance to Ignite targets", "Adds 100 - 100 Base Ignite Damage"}) lines.push_back(l);
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Berserking Blade";
+        build["skills"]["active"] = {{{"name", "Berserking Blade"}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const SkillDpsResult plain = run({});
+    const double ignite = ailmentDps(plain, "ignite");
+    REQUIRE(ignite > 0.0);
+    // Great Strength reaches them by its Ailment Damage line.
+    const SkillDpsResult strength = run({"+30% additional Attack Damage", "+30% additional Ailment Damage dealt by attacks"});
+    CHECK(ailmentDps(strength, "ignite") / ignite == Approx(1.3));
+    CHECK(strength.hitDps == Approx(plain.hitDps * 1.3));
+    for (const char* line : {"+25% additional Attack Damage", "+25% additional Melee Damage", "+25% additional Melee Physical Damage"}) {
+        INFO(line);
+        CHECK(ailmentDps(run({line}), "ignite") == Approx(ignite));
+        CHECK(run({line}).hitDps == Approx(plain.hitDps * 1.25));
+    }
+    // 81% of either left the dummy's Ignite as it was; 81% generic damage raises it, and so the Sheet's row.
+    for (const char* line : {"+81% Attack Damage", "+81% Melee Damage"}) {
+        INFO(line);
+        CHECK(ailmentDps(run({line}), "ignite") == Approx(ignite));
+        CHECK(run({line}).hitDps == Approx(plain.hitDps * 1.81));
+    }
+    const SkillDpsResult generic = run({"+81% damage", "+81% Attack Damage"});
+    CHECK(ailmentDps(generic, "ignite") == Approx(ignite * 1.81));
+    const auto row = std::ranges::find(generic.sheet, "Ignite DPS", &SheetStat::name);
+    REQUIRE(row != generic.sheet.end());
+    CHECK(row->value == "181");
+    // Still reach them: plain damage, the skill's whole damage, and one bonus that names both.
+    for (const char* line : {"+25% additional damage", "+25% additional Melee Skill Damage", "+25% additional Attack Damage and Ailment Damage dealt by attacks",
+                             "+25% additional Area Damage and Ailment Damage dealt by Area Skills", "+25% additional Attack and Ailment Damage"}) {
+        INFO(line);
+        CHECK(ailmentDps(run({line}), "ignite") == Approx(ignite * 1.25));
+    }
+    const ParseResult projectile = parseModLine("+25% additional Projectile Damage");
+    REQUIRE(projectile.mods.at(0).conditions.size() == 1);
+    CHECK(projectile.mods[0].conditions[0].flag == "ailment damage");
+    CHECK(projectile.mods[0].conditions[0].negate);
+}
+
+TEST_CASE("A skill's level below 20 and its card's number leave its ailments alone") {   // owner's clips, 2027-01-02
+    const auto ignite = [](const char* skill, int level) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = {{{"name", skill}, {"level", level}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"+100% chance to Ignite targets", "Adds 1000 - 1000 Base Ignite Damage"}}});
+        const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), build));
+        for (const AilmentDps& a : r.ailments)
+            if (a.name == "ignite") return a.oneStack;
+        return 0.0;
+    };
+    for (const int level : {1, 16, 20}) CHECK(ignite("Berserking Blade", level) == Approx(1000.0));
+    CHECK(ignite("Thunder Slash", 1) == Approx(1000.0));
+    CHECK(ignite("Berserking Blade", 21) == Approx(1100.0));   // above 20 as hits
+}
+
 TEST_CASE("Origin Tartarus: Safeguard Ring takes your Tenacity Blessing off and leaves Timid") {
     const auto run = [](const char* follower, std::vector<std::string> lines, nlohmann::json vars = nlohmann::json::object()) {
         nlohmann::json build = attackBuild(false, false);

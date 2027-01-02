@@ -627,6 +627,27 @@ void needsYourHit(const std::string& text, ParseResult& result) {
         if (mod.stat.starts_with("Inflict")) mod.conditions.push_back({kYouHitFlag});
 }
 
+// Attack, Melee and Projectile Damage raise the hits, not the ailments, "additional" or not: 81% Attack Damage or Melee Damage left
+// Berserking Blade's Ignite on the dummy as it was (owner's clips, 2027-01-02: 365 a second without, 345 and 305 with; the in-game
+// sheet's Ignite DPS counts them, and the skill's level and number, and is wrong). Ailments take "Ailment Damage dealt by attacks".
+// 81% Projectile Damage left Lightning Shot's Wilt at 30 a second too (same day). ASSUMED: Trauma as those two.
+// "Attack Damage and Ailment Damage dealt by attacks" in one bonus reaches both, "Attack and Ailment Damage" is one bonus to each.
+// "Melee Skill Damage" is the skill's whole damage.
+void missesAilments(const std::string& text, ParseResult& result) {
+    static const Re kHitDamage = re(R"(\b(?:attack|melee|projectile)(?: (?:physical|fire|cold|lightning|erosion|elemental)| and ailment)? damage\b)");
+    constexpr TagMask kTags = bit(SkillTag::Attack) | bit(SkillTag::Melee) | bit(SkillTag::Projectile);
+    const auto already = [](const Condition& c) { return c.flag == "ailment damage"; };
+    const bool ailmentOwn = std::ranges::any_of(result.mods, [](const Mod& m) { return m.stat == "AilmentDamage"; });
+    if (!ailmentOwn && text.find("damage and ailment damage dealt by") != std::string::npos) {
+        for (Mod& mod : result.mods) std::erase_if(mod.conditions, already);
+        return;
+    }
+    if (std::smatch m; !rxSearch(text, m, kHitDamage)) return;
+    for (Mod& mod : result.mods)
+        if (mod.stat == "Damage" && (mod.requiredTags & kTags) && std::ranges::none_of(mod.conditions, already))
+            mod.conditions.push_back({"ailment damage", true});
+}
+
 } // namespace
 
 bool commentLine(std::string_view line) {
@@ -762,6 +783,7 @@ ParseResult parseModLine(std::string_view line, const std::string& source) {
             if (moved.ok) result = moved;
         }
         needsYourHit(text, result);
+        missesAilments(text, result);
         std::lock_guard lock(mutex);
         cache.emplace(key, result);
     }

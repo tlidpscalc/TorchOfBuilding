@@ -909,8 +909,9 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
     // A "full Affliction" Reap that waits for it lands with all 100 (the card's own condition), not the average the damage
     // over time runs at. ASSUMED: it deals its damage before it takes the Affliction away.
     const double fullAffliction = reapRefill > 0.0 ? (1.0 + 100.0 * perAffliction) / afflictionFactor : 1.0;
-    // Skill level and main stats scale ailment damage like hits (confirmed). The flat-damage share
-    // is not scaled by added damage effectiveness (owner's best guess, untested).
+    // Main stats and the levels above 20 scale ailments like hits (owner, 2026-10-23; to be measured at level 25+). The card's
+    // effectiveness of added damage and its growth up to level 20 do not: Berserking Blade's Ignite was the same on the dummy at
+    // levels 1 and 16 (owner's clips, 2027-01-02).
     const double mainStatSum = mainStatPoints(s.mainStats);
     const double skillFactor =
         skillLevelDamage(s) * (1.0 + mainStatPerPoint * mainStatSum / 100.0);
@@ -1015,6 +1016,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         double toSteady = maxStacks > 1.0 && applied > 0.0 ? a.duration * durationInc * std::min(1.0, maxStacks / applied) : 0.0;
         if (trail > 0.0) toSteady = std::min(toSteady, trail * maxStacks);
         r.ailments.push_back({a.name, v, stacks, ailmentBaseAvg, toSteady});
+        r.ailments.back().oneStack = ailmentBaseAvg * skillFactor * bonusFactor(ailmentIncreased) * more;
         if (flagSet("AilmentsReflected") && enemyTakes > 0.0 && !keptOff(a.name)) r.ailments.back().onYou = 1.0 / enemyTakes;
         r.breakdown.add("Ailments", std::format("{}: base {:.4g}/s, {:.2f} stacks, +{:.0f}% inc, x{:.3f} additional, "
                                                 "affliction x{:.2f} -> {:.4g} DPS",

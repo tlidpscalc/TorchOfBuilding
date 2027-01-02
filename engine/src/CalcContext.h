@@ -822,6 +822,7 @@ struct CalcContext {
     void spellSheetRanges();   // r.sheetRanges for a spell
     // fillSheet's sections, each at its place in the in-game sheet's order; each writes only what the build uses.
     void sheetBreakpoint(SheetRows& w);    // Damage, after the speed rows: a skill cast on whole frames
+    void sheetIgnite(const std::function<std::string(double)>& compact);   // Damage, after the damage ranges
     void sheetMultistrike(SheetRows& w);   // Damage, after the speed rows
     void sheetAdventure(SheetRows& w, bool readsSealedMana);   // Other: Movement Speed, Duration, CDR, Skill Area, Sealed Mana
     void sheetBattle(SheetRows& w);        // Other: ailment chances, Max Sentry Quantity

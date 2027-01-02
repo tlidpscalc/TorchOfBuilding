@@ -8493,6 +8493,26 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>%1 Blessing: taken off by Safeguard Ring every %2 s, %3 stacks held on average</source>
         <translation type="unfinished">%1: Кольцо-оберег снимает каждые %2 сек., в среднем остается слоев: %3</translation>
     </message>
+    <message>
+        <source>Ignite DPS</source>
+        <translation type="unfinished">DPS поджога</translation>
+    </message>
+    <message>
+        <source>Base Ignite Damage a second, on average</source>
+        <translation type="unfinished">Базовый урон поджога в секунду, в среднем</translation>
+    </message>
+    <message>
+        <source>Bonuses, additional bonuses and skill level</source>
+        <translation type="unfinished">Бонусы, доп. бонусы и уровень умения</translation>
+    </message>
+    <message>
+        <source>One Ignite all the time</source>
+        <translation type="unfinished">Один поджог всё время</translation>
+    </message>
+    <message>
+        <source>before the enemy</source>
+        <translation type="unfinished">без учёта врага</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

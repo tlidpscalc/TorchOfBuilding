@@ -2341,6 +2341,8 @@ TEST_CASE("A support that gives or takes a tag changes the skill's tags and its 
     CHECK(supportTagChange(skills["Focused Slash: Behead (Noble)"]).remove == bit(SkillTag::Area));
     CHECK(supportTagChange(skills["Sparkle: Magnetic Field (Magnificent)"]).add == bit(SkillTag::Chain));
     CHECK(supportTagChange(skills["Shadow Shot: Eradicate (Magnificent)"]).add == bit(SkillTag::Empower));
+    CHECK(supportFits(skills, "Shadow Shot", "Well-Fought Battle", nullptr, {"Shadow Shot: Eradicate (Magnificent)"}) == SupportFit::Fits);
+    CHECK(supportFits(skills, "Shadow Shot", "Well-Fought Battle", nullptr, {}) == SupportFit::DoesNotFit);
     CHECK(supportTagChange(skills["Wind Projectiles"]).add == 0);
     CHECK(supportTagChange(skills["Flame Focus: Flint (Magnificent)"]).add == bit(SkillTag::Persistent));
     CHECK(parseModLine("The supported skill now has the Hit, Persistent, and Damage Over Time tags").inert);
@@ -3409,7 +3411,11 @@ TEST_CASE("Shadow Shot: Eradicate, its debuff makes the dummy take more Erosion 
                                          {"lines", {"+130% additional Empower Effect for the supported skill"}}}}}}});
     const SkillDpsResult plain = quickSupport("Corrosive Throw", nullptr, 0, {});
     const SkillDpsResult debuffed = quickSupport("Corrosive Throw", nullptr, 0, {}, {}, nlohmann::json::object(), shadow);
-    CHECK(debuffed.hitDps == Approx(plain.hitDps * 1.1));
+    CHECK(debuffed.hitDps == Approx(plain.hitDps * 1.23));   // 10%, scaled by its +130% Empower Effect (a player's report, 2027-01-02)
+    // Well-Fought Battle on it: +10% Effect a cast, 3 stacks.
+    nlohmann::json fought = shadow;
+    fought[0]["supports"][0] = {{"name", "Well-Fought Battle"}, {"level", 20}};
+    CHECK(quickSupport("Corrosive Throw", nullptr, 0, {}, {}, nlohmann::json::object(), fought).hitDps == Approx(plain.hitDps * 1.299));
 
     // The cooldown it gives Shadow Shot keeps Spell Burst from casting it (owner, tested in game 2026-12-30): one cast every 2 s.
     auto cast = [](bool eradicate) {
@@ -5648,6 +5654,18 @@ TEST_CASE("Non-crits, Wilt inflicted, Jumps and links left: counts the build set
     // Shadowmaster: only with a chance to Wilt.
     const char* wilt = "1.2% Erosion Damage per stack of Wilt inflicted, stacking up to 60 times";
     CHECK(run("Wilt Spike", {"+200% Attack Speed", wilt, "+100% Wilt Chance"}).dps > run("Wilt Spike", {"+200% Attack Speed", "+100% Wilt Chance"}).dps * 1.05);
+    // Another skill's Wilt counts once it is ticked for Full DPS (a player's report, 2027-01-02).
+    const auto beside = [&](bool counts, bool ticked) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"] = {{"main", "Shadow Shot"},
+                           {"active", {{{"name", "Shadow Shot"}, {"level", 20}},
+                                       {{"name", "Wilt Spike"}, {"level", 20}, {"full_dps", ticked},
+                                        {"supports", {{{"name", "Improved Corrosion"}, {"level", 20}}}}}}}};
+        if (counts) build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {wilt}}});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).hitDps;
+    };
+    CHECK(beside(true, false) == Approx(beside(false, false)));
+    CHECK(beside(true, true) > beside(false, true) * 1.01);
     // Chain Lightning: 2 Jumps still to come when it hits the one dummy.
     CHECK(run("Chain Lightning", {"+5% additional damage for every 1 Jump(s) remaining of the supported skill (multiplies)"}).dps ==
           Approx(run("Chain Lightning", {}).dps * 1.05 * 1.05));

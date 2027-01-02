@@ -8,6 +8,14 @@ Skills
   that Reap with it read higher. Running in wide circles only about half of the Reaps do: Config has a switch to turn it off.
 - Frost Terra and other Cold damage over time: the enemy's Frostbite Rating now raises it, as it does Cold hits.
 
+Debuffs on the enemy
+- Shadow Shot: Eradicate's Erosion debuff now scales with Empower Effect: its tier's roll, Well-Fought Battle and the like. It
+  always read 10%. Blizzard: Freezing Point already did.
+- High Voltage and other "inflicts Numbed when ... deals Hit Lightning Damage" lines now work on any skill with some Lightning in
+  its hits: flat Lightning or Elemental Damage, the weapon's, or damage gained as Lightning. Only Lightning skills counted.
+- "Erosion Damage per stack of Wilt inflicted" also counts the Wilt of your other skills ticked for Full DPS.
+- Thea: Sacrificial Pawn now scales with Crowd Control Effects.
+
 Erika: Vendetta's Sting
 - Vendetta now swings at your weapon's speed, as in game: gear Attack Speed on the weapon raises its DPS too. So far it ran at
   1 a second with your bonuses only, so builds that live off Vendetta (Leisurely Stroll, Swift Stalk) read higher.

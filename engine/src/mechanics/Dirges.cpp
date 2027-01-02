@@ -25,6 +25,7 @@ void CalcContext::damageTypesDealt() {
     std::array<bool, kAllDamageTypeList.size()> deals{};
     for (const DamagePortion& p : withGained(applyConversions(dealt, trinity > 0.0 ? std::vector<Conversion>{} : conversions)))
         if (p.damage.max > 0.0) deals[index(p.type)] = true;
+    hitsLightning = deals[index(DamageType::Lightning)];
     const bool physical = deals[index(DamageType::Physical)], erosion = deals[index(DamageType::Erosion)];
     const int elementalTypes = static_cast<int>(deals[index(DamageType::Fire)]) + static_cast<int>(deals[index(DamageType::Cold)]) +
                                static_cast<int>(deals[index(DamageType::Lightning)]);

@@ -1466,9 +1466,43 @@ static void ownEuphoria(BuildState& b, nlohmann::json& text, const std::string& 
     }
 }
 
+// Whether another skill's hits have some of a damage type in them: its weapons' or its card's own, flat added damage that
+// reaches it, its conversions and what it gains, as damageTypesDealt (Dirges.cpp) for the skill worked out.
+static bool hitsHave(const BuildState& b, const std::vector<Mod>& cardMods, const std::string& name, TagMask tags, DamageType type) {
+    EvalContext ctx{tags, 0, &b.config, name, nullptr};
+    DamageByType dealt{};
+    for (DamageType t : kAllDamageTypeList) {
+        ctx.damageTypes = bit(t);
+        double max = b.mods.sum(ModType::Base, {"AddedDamageMax"}, ctx);
+        if (tags & bit(SkillTag::Attack))
+            for (const WeaponStats& w : b.weapons) max += w.damage[index(t)].max;
+        else if (const auto own = skillTagFromString(std::string(toString(t))); own && (tags & bit(*own)))
+            max += 1.0;
+        dealt[index(t)] = {0.0, max};
+    }
+    ctx.damageTypes = 0;
+    std::vector<Conversion> conversions, gains;
+    auto take = [&](const Mod& m) {
+        if (m.stat != "ConvertDamage" && m.stat != "GainAs") return;
+        const auto sep = m.group.find('>');
+        const auto from = damageTypeMaskFromString(m.group.substr(0, sep)), to = damageTypeMaskFromString(m.group.substr(sep + 1));
+        if (!from || !to) return;
+        for (DamageType f : kAllDamageTypeList)
+            for (DamageType t : kAllDamageTypeList)
+                if ((*from & bit(f)) && *to == bit(t)) (m.stat == "GainAs" ? gains : conversions).push_back({f, t, m.value});
+    };
+    for (const Mod& m : cardMods) take(m);
+    for (const Mod& m : b.mods.mods())
+        if (b.mods.applies(m, ctx)) take(m);
+    std::vector<DamagePortion> portions = applyConversions(dealt, conversions);
+    const std::size_t original = portions.size();
+    for (const Conversion& g : gains) addGainedDamage(portions, original, bit(g.from), g.to, g.pct / 100.0);
+    return std::ranges::any_of(portions, [&](const DamagePortion& p) { return p.type == type && p.damage.max > 0.0; });
+}
+
 // Another active skill's ailments stay on the dummy for the skill being worked out (owner, 2026-10-31: Thunder
 // Spike's Numbed and its Glacial Freeze's Frostbite count for Berserking Blade), from its card and its supports.
-// As for a main skill, Numbed needs Lightning hits (a Lightning card) and Frostbite is taken as inflicted. Its
+// As for a main skill, Numbed needs some Lightning in its hits (hitsHave) and Frostbite is taken as inflicted. Its
 // other debuffs count too (owner, 2026-11-01: every source of an enemy debuff, not only the main skill's), and its
 // Ignite, Wilt and Trauma when it has the chance and base damage for them (its own, or the build's).
 // A Spirit Magus' the same, in a passive slot too, where most are (a player's High Voltage on a Thunder Magus, 2026-12-30);
@@ -1478,6 +1512,7 @@ void LoadContext::leavesOnEnemy(const nlohmann::json& card, const std::string& n
     const bool passiveMagus = (tags & bit(SkillTag::SpiritMagus)) && (tags & bit(SkillTag::Passive));
     bool numbs = false, frosts = false, noElemental = false;
     std::set<std::string> chance, baseDamage;
+    std::vector<Mod> cardMods;
     auto note = [&](const Mod& m) {
         numbs = numbs || m.stat == "InflictNumbedOnLightningHit";
         frosts = frosts || m.stat == "InflictFrostbite";
@@ -1489,7 +1524,10 @@ void LoadContext::leavesOnEnemy(const nlohmann::json& card, const std::string& n
         if ((m.stat == "AilmentBaseMin" || m.stat == "AilmentFromFlatMin") && m.value > 0.0) baseDamage.insert(m.group);
     };
     for (const auto& l : levelText(card, level))
-        for (const Mod& m : parseModLine(l.get<std::string>(), source).mods) note(m);
+        for (const Mod& m : parseModLine(l.get<std::string>(), source).mods) {
+            note(m);
+            cardMods.push_back(m);
+        }
     for (const Mod& m : b.mods.mods()) {
         if (m.skillScope == name) note(m);
         else if (!passiveMagus && m.skillScope.empty() && (m.stat == "AilmentBaseMin" || m.stat == "AilmentFromFlatMin") && m.value > 0.0)
@@ -1497,7 +1535,9 @@ void LoadContext::leavesOnEnemy(const nlohmann::json& card, const std::string& n
     }
     // Two Blizzards' "+10% additional Cold Damage taken" applies once (owner, 2026-12-22: "Two blizzards apply once").
     if (!effectsElsewhere(name)) inflictedDebuffs(b, card, levelText(card, level), name, source);
-    if (!noElemental && numbs && (tags & bit(SkillTag::Lightning))) b.externalAilments.push_back("Numbed");
+    if (!noElemental && numbs && ((tags & bit(SkillTag::Lightning)) ||
+                                  (!(tags & bit(SkillTag::Summon)) && hitsHave(b, cardMods, name, tags, DamageType::Lightning))))
+        b.externalAilments.push_back("Numbed");
     if (!noElemental && frosts) b.externalAilments.push_back("Frostbite");
     for (const auto& [ailment, label] : {std::pair{"ignite", "Ignite"}, {"wilt", "Wilt"}, {"trauma", "Trauma"}})
         if (chance.contains(ailment) && baseDamage.contains(ailment) && !(noElemental && label == std::string("Ignite")))
@@ -2651,6 +2691,7 @@ void LoadContext::focusStrikeSkills() {
 // Other skills' own Numbing (owner, 2026-11-11): each skill ticked for Full DPS (and the build's main skill, in another
 // skill's pass) gets its own calculation, and publishes the Numbed stacks its own lines keep up with their strength.
 // Only skills with lines of their own that Numb or raise Numbed Effect are worked out. Not in those passes themselves.
+// With a "per stack of Wilt inflicted" line, every one of them is, for the Wilt its hits inflict.
 void LoadContext::fullDpsNumbed() {
     if (skills.value("debuffs_only", false) || skills.value("uses_only", false)) return;
     // Thunder Focus: Tremor's, which the skill feeding it found (FullDps.cpp focusNumbed); that skill works them out itself.
@@ -2668,12 +2709,17 @@ void LoadContext::fullDpsNumbed() {
     }
     static const std::set<std::string> kOwnNumbing = {"NumbedOwnStacks", "ShadowNumbChance", "NumbedPerInterval", "NumbedPerFocus"};
     NumbedPasses* passes = tNumbedPasses;   // what the build's other parts found: the same for this one
-    const std::string slots = "|" + std::to_string(arr(skills, "active").size());
+    const bool countsWilt = std::ranges::any_of(b.mods.mods(), [](const Mod& m) {
+        return (m.per && m.per->var == "wilt inflicted recently") ||
+               std::ranges::any_of(m.conditions, [](const Condition& c) { return c.var == "wilt inflicted recently"; });
+    });
+    const std::string slots = "|" + std::to_string(arr(skills, "active").size()) + (countsWilt ? "|wilt" : "");
     for (const std::string& name : others) {
         if (passes) {
             const std::lock_guard lock(passes->mutex);
             if (const auto it = passes->known.find(name + slots); it != passes->known.end()) {
                 if (it->second.found) b.fullDpsNumbed.push_back(*it->second.found);
+                b.otherWiltPerSecond += it->second.wiltPerSecond;
                 ConfigReadLog::add(it->second.reads);
                 continue;
             }
@@ -2688,10 +2734,15 @@ void LoadContext::fullDpsNumbed() {
         other["skills"]["real_main"] = buildMain;
         other["skills"]["debuffs_only"] = true;
         const BuildState state = loadBuild(data, other);
-        if (std::ranges::any_of(state.mods.mods(), [&](const Mod& m) { return m.skillScope == name && kOwnNumbing.contains(m.stat); }))
-            if (const SkillDpsResult r = calculateMainSkillDps(state); r.ownNumbStacks > 0.0)
+        const bool numbs = std::ranges::any_of(state.mods.mods(), [&](const Mod& m) { return m.skillScope == name && kOwnNumbing.contains(m.stat); });
+        if (numbs || countsWilt) {
+            const SkillDpsResult r = calculateMainSkillDps(state);
+            pass.wiltPerSecond = r.castsPerSecond * r.hitsPerCast * r.wiltPerHit;
+            if (numbs && r.ownNumbStacks > 0.0)
                 found = {name, r.ownNumbStacks, r.ownNumbPerStack, r.ownNumbHitStacks, r.ownNumbLightningOnly, r.ownNumbInflictsPerSecond, r.ownNumbCycle};
+        }
         if (found) b.fullDpsNumbed.push_back(*found);
+        b.otherWiltPerSecond += pass.wiltPerSecond;
         if (!passes) continue;
         log.reset();
         ConfigReadLog::add(pass.reads);

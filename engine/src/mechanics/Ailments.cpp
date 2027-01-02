@@ -180,6 +180,10 @@ void CalcContext::ailmentsOnEnemy() {
                                  (flagSet("InflictNumbedOnCrit") && cfg.varOr("crit chance", 1.0) > 0.0))) {
         bool lightning = s.damageType == DamageType::Lightning;
         for (const Conversion& c : conversions) lightning = lightning || c.to == DamageType::Lightning;
+        // Any Lightning in the hit Numbs: the weapon's, flat added or gained (a player's report, 2027-01-02: High Voltage on Ice
+        // Shot with flat Elemental Damage). A skill that only deals Damage Over Time has no hit.
+        const bool hits = (s.tags & bit(SkillTag::Attack)) || s.baseMax > 0.0 || !s.spellParts.empty() || s.dotPerSecond <= 0.0;
+        if (hits && !(s.tags & bit(SkillTag::Summon))) lightning = lightning || (saints ? skillDeals(DamageType::Lightning) : hitsLightning);
         // Minions' hits are their own skills', of their summon's type (Thunder Magus: "Converts 100% ... to Lightning Damage").
         lightning = lightning || ((s.tags & bit(SkillTag::Summon)) && (s.tags & bit(SkillTag::Lightning)));
         if (lightning) ailments.insert("Numbed");

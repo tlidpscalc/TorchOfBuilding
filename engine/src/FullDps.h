@@ -20,6 +20,7 @@ inline constexpr const char* kMediumEventsVar = "medium events per second: ";
 struct NumbedPasses {
     struct Pass {
         std::optional<BuildState::PublishedNumbed> found;
+        double wiltPerSecond = 0.0;   // worked out only when the build counts it
         ConfigReadLog::Reads reads;   // empty when nothing is logged
     };
     std::mutex mutex;

@@ -2269,6 +2269,8 @@ TEST_CASE("Blasphemer: Sacrificial Pawn, Mountain of Sins, Tarnished Sage, Onset
     }
     const double desecrated = run({erosion, desecrate}).hitDps;
     CHECK(run({erosion, desecrate, pawn}).hitDps == Approx(desecrated * 1.1));
+    // A crowd control effect, so Crowd Control Effects scale it (a player's report, 2027-01-02).
+    CHECK(run({erosion, desecrate, pawn, "+50% Crowd Control Effects"}).hitDps == Approx(desecrated * 1.15));
     // Mountain of Sins needs a crowd control effect: none without Sacrificial Pawn here; with it, a 20% cut.
     CHECK(run({erosion, desecrate, mountain}).hitDps == Approx(desecrated));
     CHECK(run({erosion, desecrate, pawn, mountain}).hitDps ==

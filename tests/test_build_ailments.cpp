@@ -108,6 +108,34 @@ TEST_CASE("The Config tab's ailment switches show what the build puts on the ene
     }
 }
 
+TEST_CASE("High Voltage Numbs with any Lightning in the hit: flat, the weapon's or gained (2027-01-02)") {
+    // A player's report: Ice Shot with flat Elemental Damage. Its own Physical is all Cold.
+    auto numbs = [](bool main, const char* line, const char* weaponLine = nullptr, bool support = true) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"][0]["type"] = "Bow";
+        if (weaponLine) build["items"][0]["lines"].push_back(weaponLine);
+        nlohmann::json shot = {{"name", "Ice Shot"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        if (support) shot["supports"].push_back({{"name", "High Voltage"}, {"level", 20}});
+        build["skills"]["active"] = nlohmann::json::array();
+        if (!main) build["skills"]["active"].push_back({{"name", "Shadow Shot"}, {"level", 20}});
+        build["skills"]["active"].push_back(shot);
+        build["skills"]["main"] = main ? "Ice Shot" : "Shadow Shot";
+        if (line) build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {line}}});
+        const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), build));
+        return std::ranges::find(r.enemyAilments, "Numbed") != r.enemyAilments.end();
+    };
+    for (const bool main : {true, false}) {
+        INFO("main: " << main);
+        CHECK_FALSE(numbs(main, nullptr));
+        CHECK(numbs(main, "Adds 5 - 5 Lightning Damage to Attacks"));
+        CHECK_FALSE(numbs(main, "Adds 5 - 5 Lightning Damage to Spells"));
+        CHECK_FALSE(numbs(main, "Adds 5 - 5 Fire Damage to Attacks"));
+        CHECK(numbs(main, nullptr, "Adds 5 - 5 Lightning Damage to the gear"));
+        CHECK(numbs(main, "Adds 10% of Physical Damage as Lightning Damage"));
+        CHECK_FALSE(numbs(main, "Adds 5 - 5 Lightning Damage to Attacks", nullptr, false));
+    }
+}
+
 TEST_CASE("High Voltage on a Thunder Magus puts Numbed on the dummy") {
     // A player's report, 2026-12-30: "Inflicts Numbed when the supported skill deals Hit Lightning Damage", with the Magus in
     // a passive slot and another main skill, and with the Magus' own damage worked out.

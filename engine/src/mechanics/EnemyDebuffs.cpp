@@ -13,7 +13,8 @@ bool CalcContext::enemyGets(std::string_view stat) {
 // Shadow Shot: Eradicate (owner, 2026-12-08): "inflicts a debuff on hit for 4 s" and "+10% additional Erosion Hit Damage taken
 // while the debuff is active", on the dummy whichever skill is being worked out: up for its seconds out of each of the
 // supported skill's cooldowns (its Empower uptime's), the whole time when it is the main skill with no cooldown known.
-// ASSUMED: each cast hits the dummy.
+// Scaled by the skill's own Empower Effect (its tier's roll, Well-Fought Battle; a player's report, 2027-01-02), as Freezing
+// Point's. ASSUMED: each cast hits the dummy.
 void CalcContext::eradicateDebuff() {
     for (const Mod& m : db.mods()) {
         if (m.stat != "DebuffHitDamageTaken" || m.value <= 0.0) continue;
@@ -32,6 +33,8 @@ void CalcContext::eradicateDebuff() {
         if (uptime <= 0.0) continue;
         Mod taken = builtin("HitDamageTaken", ModType::Additional, m.value * uptime, m.source);
         taken.damageTypes = m.damageTypes;
+        taken.effectStat = "EmpowerEffect";
+        taken.effectScope = m.skillScope;
         const std::string from = m.skillScope;   // db.add may move the mods `m` points into
         db.add(taken);
         r.breakdown.add("Enemy debuffs", std::format("{} debuff: up {:.0f}% of the fight", from.empty() ? "Skill" : from, uptime * 100.0));

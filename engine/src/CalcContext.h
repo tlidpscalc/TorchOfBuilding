@@ -414,6 +414,7 @@ struct CalcContext {
     double felineNumbStacks{};
     double ownNumbStacks{};        // the stacks this skill's own lines keep up (otherNumbStacks)     // Feline Figure's own stacks held, with Charging Equation
     bool dealsLightning{};         // the skill's damage is or becomes Lightning
+    bool hitsLightning{};          // or has some Lightning in it: the weapon's, flat added, gained (damageTypesDealt)
     double otherNumbStacks();
     void countNumbInflicts();
     double trueBodyNumbStacks(double stacks, double interval, double seconds);

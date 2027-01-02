@@ -474,7 +474,7 @@ void CalcContext::multistrikeMaxSpeed() {
 // stacks"). Each cast of the Trait Skill inflicts a third of the max, rounded up: on its 5 s cooldown (Cooldown Recovery
 // Speed counts), and with Blasphemer's line again on every Blessing gained, at most once an interval (0.3 s). That only
 // sets the Dummy's Cold Start build-up. Disgraced Minister: Sacrificial Pawn on the lone dummy, +10% additional Erosion
-// Damage taken and a Crowd Control Effect (crowdControl, EnemyDebuffs.cpp). ASSUMED: every Blessing gained counts, the
+// Damage taken and a Crowd Control Effect (crowdControl, EnemyDebuffs.cpp), so scaled by Crowd Control Effects as Paralysis is. ASSUMED: every Blessing gained counts, the
 // Divine Blessing every 2 s among them, whatever its max.
 void CalcContext::desecration() {
     const double stacks = std::clamp(cfg.varOr("desecration stacks", desecrationMax), 0.0, desecrationMax);
@@ -488,6 +488,7 @@ void CalcContext::desecration() {
         if (cfg.flag("sacrificial pawn")) {
             Mod pawn = builtin("DamageTaken", ModType::Additional, 10.0, "Sacrificial Pawn");
             pawn.damageTypes = bit(DamageType::Erosion);
+            pawn.effectStat = "CrowdControlEffect";
             db.add(pawn);
         }
     }

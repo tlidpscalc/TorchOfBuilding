@@ -528,6 +528,7 @@ struct BuildState {
         NumbedCycle cycle;       // its stacks over time, when its trigger's beat leaves gaps (Ailments.cpp numbCycle)
     };
     std::vector<PublishedNumbed> fullDpsNumbed;
+    double otherWiltPerSecond = 0.0;   // stacks of Wilt the other Full DPS skills inflict, for "per stack of Wilt inflicted"
     // The tags of the other skills you use, all together: those ticked for Full DPS, and the build's main skill when another
     // part is worked out. Not a Summon's, which its minions use.
     TagMask otherUsedTags = 0;

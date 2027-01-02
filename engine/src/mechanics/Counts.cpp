@@ -114,7 +114,7 @@ void primeCounts(BuildState& again, const SkillDpsResult& prev) {
     again.config.vars.try_emplace(kCombosRecently, prev.comboFinishersPerSecond * constants::kRecentlySeconds);
     const double hits = prev.castsPerSecond * prev.hitsPerCast * constants::kRecentlySeconds;
     again.config.vars.try_emplace("non-critical strikes recently", hits * (1.0 - std::clamp(prev.critChance, 0.0, 1.0)));
-    again.config.vars.try_emplace("wilt inflicted recently", hits * prev.wiltPerHit);
+    again.config.vars.try_emplace("wilt inflicted recently", hits * prev.wiltPerHit + again.otherWiltPerSecond * constants::kRecentlySeconds);
     again.config.vars.try_emplace("numbed inflicted recently", prev.numbInflictsPerSecond * constants::kRecentlySeconds);
     again.config.flags.try_emplace("inflicted numbed recently", prev.numbInflictsPerSecond > 0.0);
     again.config.vars.try_emplace("ignite inflicted recently", prev.igniteInflictsPerSecond * constants::kRecentlySeconds);

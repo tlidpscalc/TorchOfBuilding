@@ -91,6 +91,7 @@ namespace {
     QT_TRANSLATE_NOOP("ConfigPage", "Enemy affected by this skill. last %1s"),
     QT_TRANSLATE_NOOP("ConfigPage", "Enemy on a frost terra"),
     QT_TRANSLATE_NOOP("ConfigPage", "Energy shield charge is active"),
+    QT_TRANSLATE_NOOP("ConfigPage", "Enemy is outside the safeguard field"),
     QT_TRANSLATE_NOOP("ConfigPage", "Energy shield currently"),
     QT_TRANSLATE_NOOP("ConfigPage", "Energy shield is charging"),
     QT_TRANSLATE_NOOP("ConfigPage", "Energy shield lost"),

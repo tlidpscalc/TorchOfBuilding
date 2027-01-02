@@ -33,6 +33,9 @@ struct AilmentDps {
     // From none, the seconds its stacks take to reach `stacks` (independent stacks build up over one duration, or sooner
     // at their cap); 0 when it is whole from the first hit. The Dummy's Cold Start builds it up (owner, 2026-11-09, ruling 5).
     double rampSeconds = 0.0;
+    // What of `dps` is not the enemy's own (its resistance, damage taken and Affliction), for an ailment reflected onto you
+    // (mechanics/Reflected.cpp): dps x this meets your defences instead. 0: it is not.
+    double onYou = 0.0;
 };
 
 // One row of the character sheet: a total as the in-game sheet shows it, and every source behind it.

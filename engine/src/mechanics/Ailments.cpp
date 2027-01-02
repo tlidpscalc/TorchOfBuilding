@@ -986,6 +986,8 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
                                         base("AilmentDamagePerChance") * groupSum("AilmentChance", a.name);
         const double more = db.more({"Damage", "DotDamage", "AilmentDamage", a.damageStat}, dotCtx);
         cfg.flags.erase("ailment damage");
+        const double enemyTakes = db.more({"DamageTaken", "DotDamageTaken"}, dotCtx) * afflictionFactor *
+                                  (a.type != DamageType::Physical ? 1.0 - enemyRes(db, dotCtx) / 100.0 : 1.0);
         double v = ailmentBaseAvg * stacks * skillFactor * bonusFactor(ailmentIncreased) * more * db.more({"DamageTaken", "DotDamageTaken"}, dotCtx) *
                    afflictionFactor * (std::string_view(a.name) == "wilt" ? shotgunShare : 1.0) * ailmentRollFactor(a.name, r.critChance) * quicker;
         if (a.type != DamageType::Physical)
@@ -993,6 +995,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         double toSteady = maxStacks > 1.0 && applied > 0.0 ? a.duration * durationInc * std::min(1.0, maxStacks / applied) : 0.0;
         if (trail > 0.0) toSteady = std::min(toSteady, trail * maxStacks);
         r.ailments.push_back({a.name, v, stacks, ailmentBaseAvg, toSteady});
+        if (flagSet("AilmentsReflected") && enemyTakes > 0.0 && !keptOff(a.name)) r.ailments.back().onYou = 1.0 / enemyTakes;
         r.breakdown.add("Ailments", std::format("{}: base {:.4g}/s, {:.2f} stacks, +{:.0f}% inc, x{:.3f} additional, "
                                                 "affliction x{:.2f} -> {:.4g} DPS",
                                                 a.name, ailmentBaseAvg, stacks, ailmentIncreased, more, afflictionFactor, v));

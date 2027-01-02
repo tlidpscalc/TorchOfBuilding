@@ -171,6 +171,7 @@ TOB_NOINLINE void CalcContext::blockRows(SheetRows& w, const Defences& d, const 
     }
     w.add(kDefense, "Bulwark", num(d.bulwark));
     w.add(kDefense, "Stoneskin", num(d.stoneskin));
+    w.add(kDefense, "Elemental Shield", num(d.elementalShield));
     w.add(kDefense, "Temporary Life", num(d.temporaryLife));
 }
 

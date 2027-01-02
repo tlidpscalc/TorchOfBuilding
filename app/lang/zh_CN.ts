@@ -2858,6 +2858,10 @@
         <source>Path of Flames: Reaps count it twice (staying on the enemy)</source>
         <translation type="unfinished">烈焰之径：收割时计算两次（停留在敌人身上）</translation>
     </message>
+    <message>
+        <source>Enemy is outside the safeguard field</source>
+        <translation type="unfinished">敌人在绝境阵外</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -8473,6 +8477,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>One attack: the weapon&apos;s Attack Speed with your bonuses</source>
         <translation type="unfinished">一次攻击：武器的攻击速度，加上你的加成</translation>
     </message>
+    <message>
+        <source>Elemental Shield</source>
+        <translation>元素护盾</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -11724,6 +11732,14 @@ Your %1 build is kept as a snapshot, and nothing is saved until you save.</sourc
     <message>
         <source>Shows the build as it would be with new drops. In the game, items you already have keep their %1 numbers.</source>
         <translation type="unfinished">显示此构筑使用新掉落物品时的样子。游戏中你已有的物品会保留 %1 的数值。</translation>
+    </message>
+    <message>
+        <source>Elemental Shield</source>
+        <translation>元素护盾</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(absorbs %3 of Elemental Damage)&lt;/span&gt;</source>
+        <translation>%1 &lt;span style=&apos;color:%2&apos;&gt;（吸收 %3 的元素伤害）&lt;/span&gt;</translation>
     </message>
 </context>
 <context>

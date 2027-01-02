@@ -160,7 +160,7 @@ const std::vector<Re>& inertPatterns() {
            R"(^when (?:the supported skill )?consumes demolisher charge, -[\d.]+ ?s? fissure spread time$|)"
            R"(^this skill's demolisher charge restoration speed bonuses are also applied to the speed at which the fissure spreads\.?$|)"
            R"(^-[\d.]+% all max resistances for [\d.]+ ?s$|)"
-           R"(^-[\d.]+% additional damage dealt by enemies (?:outside the circle(?: as the buff lasts)?|within [\d.]+ ?m nearby)$|)"
+           R"(^-[\d.]+% additional damage dealt by enemies within [\d.]+ ?m nearby$|)"
            R"(^\+?[\d.]+% reaping duration for the follower and allies$|)"
            R"(^marked rain of arrows' explosion deals a small amount of attack fire damage to you\. each skill can only hit once$|)"
            // Marked Rain of Arrows' card facts the loader reads (the Marked Arrow ignores Projectile Quantity, the Explosive
@@ -372,8 +372,6 @@ const std::vector<Re>& inertPatterns() {
         re(R"(^[+-]?[\d.]+% physique\b|^enlarges physique\b)"),
         // Damage reflected onto attackers, and defence against enemy crits.
         re(R"(^[+-]?\d+(?:\.\d+)? (?:[a-z]+ )?damage reflection$|critical strike damage mitigation$)"),
-        // Goddess of Deception's Divinity: your ailments also land on you (issue #11); the enemy keeps its own.
-        re(R"(^ailments inflicted are reflected back onto you$)"),
         // The damage enemies deal to you ("-15% additional damage dealt by Blinded enemies"), curses on you, and gear
         // binding.
         re(R"(^[+-]?\d+(?:\.\d+)?% (?:additional )?damage dealt by (?:[a-z]+ )?enemies$|^does not render this gear bound|)"
@@ -661,8 +659,7 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"((?:the supported skill )?cannot change directions|)"
         // Defence.
         R"(gains immunity to (?:elemental ailment|wilt and trauma) for [\d.]+ ?s after casting the supported skill|)"
-        R"(elemental shield absorption rate: [\d.]+%|elemental shield is restored [\d.]+ ?s after it is broken|)"
-        R"(you gain an elemental shield that absorbs up to [\d.]+ elemental damage|)"
+        R"(elemental shield is restored [\d.]+ ?s after it is broken|)"
         R"(creates a bastion centered on you\. you take [+-]?[\d.]+% additional damage from enemies outside the bastion|)"
         R"(affected allies take [+-]?[\d.]+% additional elemental damage\b.*|)"
         R"([+-]?[\d.]+% max elemental and erosion resistances to affected allies\b.*|)"

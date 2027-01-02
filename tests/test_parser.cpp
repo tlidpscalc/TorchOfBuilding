@@ -1752,10 +1752,8 @@ TEST_CASE("Skill Area for a kind of skill: Raging Warcry's Attack Skill Area for
 // spread do nothing on one target, Penetrate / Jump / Return do nothing on one dummy, fought standing), defence and
 // Pactspirit farming events.
 TEST_CASE("Lines shared builds showed as unread though they are settled (2026-12-31)") {
-    // The follower's own damage is not counted; you stand inside Safeguard Ring's field.
-    for (const char* line : {"Generates three Frost Shields orbiting around you while this skill lasts, dealing 50-50 Spell Cold Damage",
-                             "-20% additional damage dealt by enemies outside the circle",
-                             "-20% additional damage dealt by enemies outside the circle as the buff lasts"}) {
+    // The follower's own damage is not counted.
+    for (const char* line : {"Generates three Frost Shields orbiting around you while this skill lasts, dealing 50-50 Spell Cold Damage"}) {
         INFO(line);
         const ParseResult r = parseModLine(line);
         CHECK(r.ok);
@@ -1837,9 +1835,7 @@ TEST_CASE("Lines the dummy rules settle have no DPS effect") {
           "After being teleported, all Spirit Magus will switch targets to the enemies with the highest Rarity within 5m.",
           "Moves in the target direction when casting Dark Gate",
           "The supported skill cannot change directions",
-          "Elemental Shield Absorption Rate: 100%",
           "Elemental Shield is restored 8s after it is broken",
-          "You gain an Elemental Shield that absorbs up to 2500 Elemental Damage",
           "Creates a bastion centered on you. You take -20% additional damage from enemies outside the bastion",
           "Affected allies take -5% additional Elemental Damage while this skill lasts",
           "Blocking is not guaranteed",
@@ -2512,12 +2508,24 @@ TEST_CASE("Support and skill card lines with no DPS effect on the dummy are reco
     for (const char* line : {"#skillstone, 1894, affix#", "Click it again while casting to interrupt.",
                              "Cooldown cannot be reduced below 0.2s", "Thundercloud attacks up to 3 targets.",
                              "The supported skill can now only hit 1 enemy", "Summon Trog 2nd General:",
-                             "-20% additional damage dealt by enemies outside the circle as the buff lasts",
                              "When there are no enemies within 8 m, the supported skill cannot consume Demolisher Charge"}) {
         const ParseResult r = parseModLine(line);
         INFO(line << ": " << r.error);
         CHECK(r.ok);
         CHECK(r.inert);
+    }
+}
+
+TEST_CASE("Safeguard Ring's enemies outside the circle are a Config switch") {   // owner, 2027-01-02
+    for (const char* line : {"-20% additional damage dealt by enemies outside the circle",
+                             "-20% additional damage dealt by enemies outside the circle as the buff lasts"}) {
+        INFO(line);
+        const ParseResult r = parseModLine(line);
+        REQUIRE(r.ok);
+        REQUIRE(r.mods.size() == 1);
+        CHECK(r.mods[0].value == -20.0);
+        REQUIRE_FALSE(r.mods[0].conditions.empty());
+        CHECK(r.mods[0].conditions.back().flag == "enemy is outside the safeguard field");
     }
 }
 

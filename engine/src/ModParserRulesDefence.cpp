@@ -293,10 +293,16 @@ void addDefenceRules(std::vector<Rule>& r) {
     // Damage", "... of Physical Damage and Elemental Damage taken to Erosion Damage", "... to random Elemental
     // Damage". group = "<from>><to>", one mod per type converted from.
     r.push_back(Rule{re(std::string("^converts ") + kNum +
-                        R"(% of ((?:physical|fire|cold|lightning|erosion|elemental)(?: damage)?(?:(?:,| and|, and) (?:physical|fire|cold|lightning|erosion|elemental)(?: damage)?)*) damage taken to (physical|fire|cold|lightning|erosion|random elemental) damage$)"),
+                        R"(% of ((?:non-(?:fire|cold|lightning)|physical|fire|cold|lightning|erosion|elemental)(?: damage)?(?:(?:,| and|, and) (?:physical|fire|cold|lightning|erosion|elemental)(?: damage)?)*) damage taken to (physical|fire|cold|lightning|erosion|random elemental) damage$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          static const std::regex kType(R"(physical|fire|cold|lightning|erosion|elemental)");
-                         const std::string from = m[2].str();
+                         std::string from = m[2].str();
+                         if (from.starts_with("non-")) {   // every other type
+                             const std::string not_ = from.substr(4, from.find(' ') - 4);
+                             from.clear();
+                             for (const char* one : {"physical", "fire", "cold", "lightning", "erosion"})
+                                 if (not_ != one) from += std::string(one) + " ";
+                         }
                          for (auto it = std::sregex_iterator(from.begin(), from.end(), kType); it != std::sregex_iterator(); ++it) {
                              const std::string f = it->str();
                              for (const char* one : {"fire", "cold", "lightning"}) {

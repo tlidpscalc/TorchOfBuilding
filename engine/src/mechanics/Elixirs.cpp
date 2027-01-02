@@ -20,8 +20,11 @@ static double restoringCooldown(double cooldown, bool restores, const ModDB& db,
 // Read by Elixir of Immortality only (Defence.cpp, DefenceStates.cpp).
 static void tonicExcess(const BuildState::ElixirSkill& e, double casts, const ModDB& db, const EvalContext& ectx, double effect, double seconds,
                         std::vector<Mod>& out) {
-    if (casts <= 0.0 || !db.flag("RestorationSticky", ectx) || db.flag("NoRestorationSkills", ectx)) return;
+    if (casts <= 0.0 || db.flag("NoRestorationSkills", ectx)) return;
     const double perSecond = effect / std::max(1.0 / casts, seconds);
+    for (const auto& [stat, amount] : {std::pair{"TonicMana", e.restoresMana / 100.0}, {"TonicManaFlat", e.restoresManaFlat}})
+        if (amount > 0.0) out.push_back(builtin(stat, ModType::Base, amount * perSecond, e.name));
+    if (!db.flag("RestorationSticky", ectx)) return;
     for (const auto& [stat, amount] : {std::pair{"TonicExcessLife", e.restoresLife}, {"TonicExcessMana", e.restoresMana}, {"TonicExcessManaFlat", e.restoresManaFlat}})
         if (amount > 0.0) out.push_back(builtin(stat, ModType::Base, amount * perSecond, e.name));
 }

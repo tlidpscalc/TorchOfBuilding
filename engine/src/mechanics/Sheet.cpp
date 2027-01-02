@@ -37,7 +37,8 @@ TOB_NOINLINE void CalcContext::spellSheetRanges() {
 
 CalcContext::ManaRates CalcContext::manaRates(const Defences& d, double uses, double hits) {
     // Base flat Mana regeneration: the in-game Mana help.
-    const double speed = std::max(0.0, 1.0 + db.sum(ModType::Increased, {"ManaRegenSpeed"}, character) / 100.0) * db.more({"ManaRegenSpeed"}, character);
+    const double speed = db.flag("CannotRegenMana", character) ? 0.0   // Tide of the Styx: restores still come
+                                                               : std::max(0.0, 1.0 + db.sum(ModType::Increased, {"ManaRegenSpeed"}, character) / 100.0) * db.more({"ManaRegenSpeed"}, character);
     ManaRates out{(7.0 + db.sum(ModType::Base, {"ManaRegenFlat"}, character)) * speed, (1.75 + db.sum(ModType::Base, {"ManaRegenPct"}, character)) * speed};
     // A cap from the event rate and each source's interval. For compound skills the Config can supply eligible player events.
     const bool spellSkill = (s.tags & bit(SkillTag::Spell)) != 0;

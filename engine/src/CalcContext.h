@@ -469,6 +469,10 @@ struct CalcContext {
     void followerDebuffs();
     void synergyShift();
     double controlInTurn();
+    double controlTurnShare = 0.0;   // of the time Paralysis is up by it, and Weaken as long
+    // Reflected.cpp
+    void reflectedOnYou();
+    bool keptOff(const char* ailment) const;
     bool dealsInfiltrationType(DamageType type);
     void hasInfiltration(DamageType type, double up);
     void inflictInfiltration(DamageType type, double share, const std::string& source);

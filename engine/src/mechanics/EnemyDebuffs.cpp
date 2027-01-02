@@ -244,6 +244,7 @@ double CalcContext::controlInTurn() {
     const double cooldown = base("ControlInTurn");
     if (cooldown <= 0.0) return 0.0;
     const double share = std::min(1.0, kLasts / (2.0 * cooldown));
+    controlTurnShare = share;
     double types = 0.0;
     if (!cfg.flags.contains("paralyzed")) {
         Mod m = builtin("DamageTaken", ModType::Additional, 15.0 * share, "Paralysis");

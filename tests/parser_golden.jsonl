@@ -2684,7 +2684,7 @@
 {"in":"After this skill reaches 100 Focus Pts, if the Corrosion Orb no longer exists, using an Active Skill will trigger this skill on an enemy","inert":true,"ok":true}
 {"in":"After this skill reaches 100 Focus Pts, the next Melee hit consumes 100 Focus Pts and triggers this skill on up to 4 enemies within 5m of the target hit. Generates Spikes within a rectangular area, dealing Physical Attack Damage","inert":true,"ok":true}
 {"in":"After this skill reaches 100 Focus Pts, using a non-Mobility Attack Skill will consume 100 Focus Pts and trigger this skill in front of you","inert":true,"ok":true}
-{"in":"Ailments inflicted are reflected back onto you(Max Active Divinity: 1)","inert":true,"ok":true}
+{"in":"Ailments inflicted are reflected back onto you(Max Active Divinity: 1)","mods":[{"stat":"AilmentsReflected","type":"Flag","value":1.0}],"ok":true}
 {"in":"Aimed Shot:","inert":true,"ok":true}
 {"in":"All Medium Talent within the area can ignore prerequisite point requirements","inert":true,"ok":true}
 {"in":"All Spirit Magi +80 initial Growth, +10% Physique, and gain immunity to damage while Reconjuring","mods":[{"requiredTags":36283883716608,"stat":"MagusGrowth","type":"Base","value":80.0}],"ok":true}
@@ -2987,7 +2987,7 @@
 {"in":"Electric Field:","inert":true,"ok":true}
 {"in":"Electric spear forks up to 2 time(s)","inert":true,"ok":true}
 {"in":"Elemental Intensification : +12% Elemental Damage for this unit and nearby allies for 4s when this skill hits","mods":[{"damageTypes":14,"stat":"Damage","type":"Increased","value":12.0}],"ok":true}
-{"in":"Elemental Shield Absorption Rate: 100%","inert":true,"ok":true}
+{"in":"Elemental Shield Absorption Rate: 100%","mods":[{"stat":"ElementalShieldAbsorption","type":"Base","value":100.0}],"ok":true}
 {"in":"Elemental Shield is restored 8s after it is broken","inert":true,"ok":true}
 {"in":"Elite enemies within 15m have at least 4 stack(s) of Ill Omen","mods":[{"stat":"IllOmenMinStacks","type":"Base","value":4.0}],"ok":true}
 {"in":"Elixir Skills from Basic Scent Bottle can be equipped with 2 Ingredients to gain their corresponding additional Base Effects","ok":true}
@@ -4092,7 +4092,7 @@
 {"in":"You can pass through enemies while channeling this skill","inert":true,"ok":true}
 {"in":"You cannot deal Fire Damage unless you are Ignited","mods":[{"conditions":[{"atLeast":0.0,"flag":"you are ignited","negate":true,"var":""}],"damageTypes":2,"stat":"Damage","type":"Additional","value":-100.0}],"ok":true}
 {"in":"You gain Storm while inside the windfield","mods":[{"stat":"StormSource","type":"Flag","value":1.0}],"ok":true}
-{"in":"You gain an Elemental Shield that absorbs up to 2500 Elemental Damage","inert":true,"ok":true}
+{"in":"You gain an Elemental Shield that absorbs up to 2500 Elemental Damage","mods":[{"stat":"ElementalShield","type":"Base","value":2500.0}],"ok":true}
 {"in":"You have a Lv. 15 Test Wrath","mods":[{"group":"test wrath","stat":"GrantSkill","type":"Flag","value":15.0}],"ok":true}
 {"in":"You have a Lv. 20 Precise Cruelty.","mods":[{"group":"precise cruelty","stat":"GrantSkill","type":"Flag","value":20.0}],"ok":true}
 {"in":"You have a Lv. 20 Precise Spell Amplification.","mods":[{"group":"precise spell amplification","stat":"GrantSkill","type":"Flag","value":20.0}],"ok":true}

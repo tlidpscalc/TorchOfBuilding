@@ -332,12 +332,13 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
         out.push_back(make("LifeRegain", ModType::Base, std::stod(m[1].str())));
         out.push_back(make("ShieldRegain", ModType::Base, std::stod(m[1].str())));
     });
-    escapist(R"(^(if only 1 ring is equipped, )?([+-]?[\d.]+)% additional (life |energy shield |shield )?regain interval$)",
+    escapist(R"(^(if only 1 ring is equipped, )?([+-]?[\d.]+)% additional (life |energy shield |shield )?regain interval( if you haven't used a main skill recently)?$)",
              [](const std::smatch& m, std::vector<Mod>& out) {
         const std::string kind = m[3].str();
         Mod mod = make(kind.empty() ? "RegainInterval" : kind == "life " ? "LifeRegainInterval" : "ShieldRegainInterval",
                        ModType::Additional, std::stod(m[2].str()));
         if (m[1].matched) mod.conditions.push_back({"only 1 ring equipped"});
+        if (m[4].matched) mod.conditions.push_back({"used main skill recently", true});   // Throat-Slasher
         out.push_back(std::move(mod));
     });
     // Leisurely Stroll: with Hasten (only from a line that grants it; owner), Vendetta has no cooldown and its own

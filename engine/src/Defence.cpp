@@ -225,6 +225,13 @@ static void addOwnDamage(Defences& d, const ModDB& db, const EvalContext& ctx) {
 
 bool damagesYou(const ModDB& db, EvalContext ctx) {
     for (const Mod& m : db.mods()) {
+        // Reflected ailments: one that has damage and that you are not immune to. ASSUMED: with its base damage the build inflicts it.
+        if (m.stat == "AilmentsReflected" && db.applies(m, ctx) &&
+            std::ranges::any_of(std::array{"Ignite", "Trauma", "Wilt"}, [&](const std::string& a) {
+                return std::ranges::any_of(db.mods(), [&](const Mod& base) {
+                           return base.stat.starts_with("AilmentBaseM") && base.value > 0.0 && normalizeText(a) == base.group && db.applies(base, ctx);
+                       }) && !db.flag("ImmuneTo" + a, ctx) && !db.flag("ImmuneTo" + a + "Damage", ctx) && !(a == "Ignite" && db.flag("ImmuneToElementalAilments", ctx));
+            })) return true;
         const bool own = m.stat == "SelfDamageCurrentLife" || m.stat == "OwnTrauma" || m.stat == "OwnWilt" || m.stat == "OwnVoidOrbs";
         const bool terra = m.stat == "PoolLoss" && m.group.starts_with("damage|") && m.group.find("|Terra|") != std::string::npos;
         if (!own && !terra && !(m.stat == "PoolLoss" && m.group.starts_with("damage|") &&
@@ -353,6 +360,10 @@ void setShieldCharge(Defences& d, const ModDB& db, const EvalContext& ctx) {
         if (m.stat == "ShieldChargeStart" && db.applies(m, ctx)) c.starts.push_back({m.group, m.value});
     }
     c.startsOnBlock = db.flag("ShieldChargeOnBlock", ctx);
+    if (db.flag("CannotChargeShield", ctx)) {   // Tide of the Styx: Regain and restores still fill it
+        c = {};
+        c.speed = d.energyShieldChargeSpeedMultiplier = 0.0;
+    }
 }
 
 double shieldFromMana(double maxMana, const Mod& line, double percent) {
@@ -368,7 +379,7 @@ static double fullShieldEvery(const ModDB& db, const EvalContext& ctx) {
         if (m.stat == "PoolLoss" && m.group.starts_with("shield|max|Full") && db.applies(m, ctx)) lost = std::max(lost, m.value / 100.0);
     Defences d;
     setShieldCharge(d, db, ctx);
-    return lost > 0.0 ? lost / (kShieldChargePerSecond * std::max(1e-9, d.shieldCharge.speedAt(1.0 - lost / 2.0))) : 0.0;
+    return lost > 0.0 && d.shieldCharge.speed > 0.0 ? lost / (kShieldChargePerSecond * std::max(1e-9, d.shieldCharge.speedAt(1.0 - lost / 2.0))) : 0.0;
 }
 
 // "-36% Ignite Effect received", and Numbed, Paralysis, Slow and Weaken alike: that much weaker on you, Ignite's Scorch too, and at
@@ -460,6 +471,14 @@ static void setStoneskin(Defences& d, const ModDB& db, const EvalContext& ctx) {
         if (m.stat == "StoneskinAbsorption" && db.applies(m, ctx)) d.stoneskinAbsorption = std::clamp(std::stod(m.group) / 100.0, 0.0, 1.0);
 }
 
+// Scion of Light (a follower): "You gain an Elemental Shield that absorbs up to 2500 Elemental Damage", "Absorption Rate: 100%", "restored 8s
+// after it is broken". ASSUMED: it meets Elemental Damage after your mitigation, before everything else of yours, damage over time too
+// (Stoneskin's card says not, this one says nothing); once for a run of hits, as a Barrier. Hits of no named type (HitSurvival.cpp) leave it out.
+static void setElementalShield(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    d.elementalShield = std::max(0.0, db.sum(ModType::Base, {"ElementalShield"}, ctx));
+    d.elementalShieldAbsorption = std::clamp(db.sum(ModType::Base, {"ElementalShieldAbsorption"}, ctx) / 100.0, 0.0, 1.0);
+}
+
 static std::vector<double> numbers(const std::string& group) {   // "1|2.5|..."
     std::vector<double> out;
     std::istringstream in(group);
@@ -468,6 +487,7 @@ static std::vector<double> numbers(const std::string& group) {   // "1|2.5|..."
 }
 
 static void setRestorationSkills(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    d.tonicMana = db.sum(ModType::Base, {"TonicMana"}, ctx) * d.maxMana + db.sum(ModType::Base, {"TonicManaFlat"}, ctx);
     for (const Mod& m : db.mods()) {
         if (m.stat != "RestorationHeal" || !db.applies(m, ctx)) continue;
         const std::size_t last = m.group.rfind('|');   // then the Activation Medium's name
@@ -574,16 +594,44 @@ struct Deflection {
     double keeps = 0.0;    // Into the Night: the share of it still there at the next hit
     double without = 1.0;  // Born in the Breeze's "-24% additional damage taken when without Deflection"
     double every = 0.0;    // s between two enemy hits; 0: unset
+    double lingers = 0.0;  // Master Escapist: s from the hit that uses it up until it is gone
 
     // The stacks a hit that lands meets on average, and the chance that it meets any.
     std::pair<double, double> met(double evade) const {
         const double landed = every > 0.0 ? (1.0 - evade) / every : 0.0;
         const double stays = std::max(keeps, landed > 0.0 ? std::min(1.0, kept / landed) : 0.0);
-        double stacks = 0.0, any = 0.0;
+        // "Not consumed immediately when hit, but after 0.5 s": every hit within that time of the first one meets the stacks, then all
+        // are gone (owner, 2027-01-02), what came in meanwhile too (ASSUMED). at[k]: k hits since that one, 0 with none running; the
+        // chance to be there, the stacks and the chance of any, both times that chance.
+        struct At { double here = 0.0, stacks = 0.0, any = 0.0; };
+        const std::size_t within = lingers > 0.0 && every > 0.0 ? static_cast<std::size_t>(std::ceil(lingers / every - 1e-9)) : 1;
+        std::vector<At> at(std::clamp<std::size_t>(within, 1, 50));
+        at[0].here = 1.0;
         for (int hit = 0; hit < 400; ++hit) {
-            stacks = std::min(max, evade * (onEvade ? max : stacks) + (1.0 - evade) * stays * stacks + gain);
-            any = std::min(1.0, evade * (onEvade ? 1.0 : any) + (1.0 - evade) * stays * any + std::min(1.0, gain));
+            std::vector<At> next(at.size());
+            auto go = [&](std::size_t to, double here, double stacks, double any) {
+                next[to].here += here;
+                next[to].stacks += std::min(max * here, stacks + gain * here);
+                next[to].any += std::min(here, any + std::min(1.0, gain) * here);
+            };
+            for (std::size_t k = 0; k < at.size(); ++k) {
+                const At& a = at[k];
+                const double hitShare = (1.0 - evade) * (1.0 - stays), rest = 1.0 - hitShare;
+                const double kept = evade * (onEvade ? max * a.here : a.stacks) + (1.0 - evade) * stays * a.stacks;
+                const double keptAny = evade * (onEvade ? a.here : a.any) + (1.0 - evade) * stays * a.any;
+                if (k > 0) {   // running
+                    if (k + 1 < at.size()) go(k + 1, a.here, kept + hitShare * a.stacks, keptAny + hitShare * a.any);
+                    else go(0, a.here, 0.0, 0.0);
+                    continue;
+                }
+                const double used = at.size() > 1 ? hitShare * a.any : 0.0;   // it starts with a hit that meets any
+                if (used > 0.0) go(1, used, hitShare * a.stacks, used);
+                go(0, rest * a.here + hitShare * a.here - used, kept, keptAny);
+            }
+            at = std::move(next);
         }
+        double stacks = 0.0, any = 0.0;
+        for (const At& a : at) stacks += a.stacks, any += a.any;
         return {stacks, any};
     }
     // What it leaves of a hit that `without` is already in.
@@ -602,6 +650,8 @@ static Deflection deflectionOf(const ModDB& db, const EvalContext& ctx, double e
     if (every <= 0.0) return out;
     out.gain = every * db.sum(ModType::Base, {"DeflectionGain"}, ctx);   // mechanics/DefenceUses.cpp
     out.kept = db.sum(ModType::Base, {"DeflectionKept"}, ctx);
+    for (const Mod& m : db.mods())
+        if (m.stat == "DeflectionLingers" && db.applies(m, ctx)) out.lingers = std::max(out.lingers, m.value);
     if (every > constants::kRecentlySeconds && db.flag("DeflectionWhenCalm", ctx)) out.gain = out.max;
     for (const Mod& m : db.mods()) {
         if (m.stat != "DeflectionWhenHit" && m.stat != "DeflectionLasts") continue;
@@ -905,6 +955,7 @@ static Defences defencesHolding(const BuildState& build, double temporaryLife, d
     setEnemyCrits(d, db, ectx);
     setBarrier(d, db, build.config, ectx);
     setStoneskin(d, db, ectx);
+    setElementalShield(d, db, ectx);
     setFatalSaves(d, db, ectx);
     setRestorationSkills(d, db, ectx);
     setTransfers(d, build, ectx);
@@ -982,12 +1033,17 @@ static Defences defencesHolding(const BuildState& build, double temporaryLife, d
         to[t] += std::max(0.0, 1.0 - moved);
         return to;
     };
-    auto taken = [&](int t, bool hit, bool average) {
+    auto taken = [&](int t, bool hit, bool average, bool elementalOnly = false) {
         const auto to = shares(t);
         double sum = 0.0;
         for (int u = 0; u < kTypes; ++u)
-            if (to[u] > 0.0) sum += to[u] * mitigated(u, hit, average);
+            if (to[u] > 0.0 && (!elementalOnly || u == Fire || u == Cold || u == Lightning)) sum += to[u] * mitigated(u, hit, average);
         return sum;
+    };
+    // `pool` with the Elemental Shield in front, which takes only the Elemental part of what a hit of type t is when it lands.
+    auto behindElemental = [&](double pool, int t, bool hit) {
+        const double all = taken(t, hit, false);
+        return d.elementalShield > 0.0 && all > 0.0 ? Defences::behind(pool, d.elementalShield, d.elementalShieldAbsorption * taken(t, hit, false, true) / all) : pool;
     };
     auto blocked = [](double percent, bool lucky) {   // the chance a hit is blocked
         const double miss = 1.0 - percent / 100.0;
@@ -1000,16 +1056,16 @@ static Defences defencesHolding(const BuildState& build, double temporaryLife, d
     // several blocks' side by side; "mitigated" is not said to be more.
     const double back = std::clamp(db.sum(ModType::Base, {"BlockedTakenBack"}, ectx) / 100.0, 0.0, 1.0);
     auto blockTakes = [&](double percent) { return (1.0 - (1.0 - percent / 100.0) * (1.0 - d.blockedAvoidChance)) * (1.0 - back); };
-    // Master Escapist's 0.5 s longer is not counted.
     const Deflection deflection = deflectionOf(db, ectx, d.enemyHitEvery);
     d.deflectionMax = deflection.max;
     if (deflection.onEvade) d.deflectionLess = std::min(1.0, kDeflectionPerStack * deflection.max);
     d.deflectionHeld = deflection.met(d.evadeChance).first;
-    d.deflectedHits = d.enemyHitEvery > 0.0 ? deflection.leaves(0.0) : 1.0;
     const double attackAvoid = (1.0 - d.evadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.attackBlock, d.attackBlockLucky) * blockTakes(d.blockRatio)) *
                                deflection.leaves(d.evadeChance);
     const double spellAvoid = (1.0 - d.spellEvadeChance) * (1.0 - d.spellAvoidChance) *
                               (1.0 - blocked(d.spellBlock, d.spellBlockLucky) * blockTakes(d.spellBlockRatio)) * deflection.leaves(d.spellEvadeChance);
+    // Many hits: each as big as it is on average (owner, 2027-01-02). ASSUMED: of the two kinds, the one you avoid less.
+    d.averagedHits = d.enemyHitEvery > 0.0 ? std::max(attackAvoid, spellAvoid) : 1.0;
     // The biggest normal hit and the biggest one that crits, whatever the chance (the Main tab's button picks, owner
     // 2026-12-22); many hits take the average.
     const double critAverage = 1.0 + d.enemyCritChance * (d.enemyCritMultiplier - 1.0);
@@ -1017,13 +1073,13 @@ static Defences defencesHolding(const BuildState& build, double temporaryLife, d
         Defences::TypeEhp e;
         e.taken = taken(t, true, false);
         const double usual = e.taken > 0.0 ? taken(t, true, true) / e.taken : 1.0;   // an average hit against the biggest one's
-        e.maxHit = e.taken > 0.0 ? d.withBarrier(d.ehpPool) / e.taken : std::numeric_limits<double>::infinity();
+        e.maxHit = e.taken > 0.0 ? behindElemental(d.withBarrier(d.ehpPool), t, true) / e.taken : std::numeric_limits<double>::infinity();
         e.maxCritHit = e.maxHit / d.enemyCritMultiplier;
         e.averageHit = e.maxHit / critAverage;
         e.attackEhp = attackAvoid * usual > 0.0 ? e.maxHit / critAverage / (attackAvoid * usual) : std::numeric_limits<double>::infinity();
         e.spellEhp = spellAvoid * usual > 0.0 ? e.maxHit / critAverage / (spellAvoid * usual) : std::numeric_limits<double>::infinity();
         const double dot = taken(t, false, true);
-        e.dotEhp = dot > 0.0 ? d.ehpPool / dot : std::numeric_limits<double>::infinity();
+        e.dotEhp = dot > 0.0 ? behindElemental(d.ehpPool, t, false) / dot : std::numeric_limits<double>::infinity();
         return e;
     };
     d.physicalEhp = ehp(Physical);

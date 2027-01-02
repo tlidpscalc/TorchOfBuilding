@@ -179,7 +179,7 @@ void CalcContext::defenceDamage() {
 // each time a line takes it at full, and after each enemy hit (Config "seconds between enemy hits") that leaves it time to.
 double CalcContext::shieldChargeStartsEvery() {
     const Defences& d = r.defences;
-    if (d.maxEnergyShield <= 0.0) return 0.0;
+    if (d.maxEnergyShield <= 0.0 || d.shieldCharge.speed <= 0.0) return 0.0;
     double every = d.shieldFullEvery;
     constexpr double kDelay = 2.0;   // tlidb Shield, as HitSurvival.cpp plays it
     if (d.enemyHitEvery > 0.0 && (d.shieldCharge.startEvery > 0.0 || d.enemyHitEvery > kDelay * d.energyShieldChargeIntervalMultiplier))
@@ -226,6 +226,15 @@ static void ownCosts(SkillDpsResult& r, TagMask tags) {
 void chargeStartRates(SkillDpsResult& r, const BuildState& build) {
     const TagMask tags = build.main.tags;
     ownCosts(r, tags);
+    for (const AilmentDps& a : r.ailments) {   // reflected onto you (Reflected.cpp), in ticks of 0.1 s as your own lines' (Defence.cpp addOwnDamage)
+        if (a.onYou <= 0.0 || a.dps <= 0.0) continue;
+        constexpr double kTick = 0.1;
+        const Defences& d = r.defences;
+        double lasts = (a.name == "ignite" ? d.fireEhp : a.name == "wilt" ? d.erosionEhp : d.physicalEhp).dotEhp;
+        for (const auto& [name, ehp] : d.ailmentEhp)
+            if (normalizeText(name) == a.name) lasts = ehp;
+        if (lasts > 0.0) r.defences.losses.push_back({Defences::Loss::Pool::Damage, Defences::Loss::Of::Flat, a.dps * a.onYou * kTick * d.ehpPool / lasts, "Time", kTick, 0.0});
+    }
     if (r.defences.shieldCharge.starts.empty() && r.defences.restores.empty() && r.defences.losses.empty()) return;
     const double hits = r.castsPerSecond * r.hitsPerCast;
     const double restored = r.defences.manaRestored(), lost = r.defences.manaLoss();   // those already in the Mana rows (Sheet.cpp)

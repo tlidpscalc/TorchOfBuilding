@@ -54,6 +54,7 @@ void LoadContext::extraLines() {
 
 // A line reading "you are Ignited" gets the Config switch (owner, 2026-11-05), off unless a line Ignites you.
 void LoadContext::ignitedSelf() {
+    if (std::ranges::any_of(b.mods.mods(), [](const Mod& m) { return m.stat == "AilmentsReflected"; })) return;   // the calculation knows (Reflected.cpp)
     for (const Mod& m : b.mods.mods())
         if (std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "you are ignited"; }))
             b.config.flags.try_emplace("you are ignited", false);

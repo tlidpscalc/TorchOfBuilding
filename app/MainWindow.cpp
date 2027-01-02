@@ -2340,6 +2340,8 @@ void MainWindow::showDefenceRows() {
     if (d.bulwark > 0) defRow(tr("Bulwark"), tr("%1 <span style='color:%2'>every %3 s</span>").arg(QString::number(std::llround(d.bulwark)), muted, QString::number(d.bulwarkEvery, 'g', 3)));
     if (d.stoneskin > 0.0)
         defRow(tr("Stoneskin"), tr("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.stoneskin)), muted, pct(d.stoneskinAbsorption * 100.0, 0)));
+    if (d.elementalShield > 0.0)
+        defRow(tr("Elemental Shield"), tr("%1 <span style='color:%2'>(absorbs %3 of Elemental Damage)</span>").arg(QString::number(std::llround(d.elementalShield)), muted, pct(d.elementalShieldAbsorption * 100.0, 0)));
     if (d.barrierShield > 0.0)
         defRow(tr("Barrier"), tr("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.barrierShield)), muted, pct(d.barrierAbsorption * 100.0, 0)));
     if (d.temporaryMana >= 0.5) defRow(tr("Temporary Mana"), QString::number(std::llround(d.temporaryMana)));

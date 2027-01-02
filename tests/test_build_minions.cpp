@@ -99,6 +99,27 @@ TEST_CASE("Hyper Metabolism and Follower Paralysis and Affliction lines") {
     CHECK(affliction.mods[0].type == ModType::Additional);
 }
 
+TEST_CASE("Groundslam's buff protects you and your Minions, on average over its cooldown") {   // owner, 2027-01-02
+    auto run = [](const char* module, std::vector<std::string> lines = {}) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Berserking Blade";
+        build["skills"]["active"] = {{{"name", "Berserking Blade"}}, {{"name", module}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        const BuildState b = loadBuild(gameData(), build);
+        const SkillDpsResult r = calculateMainSkillDps(b);
+        return std::tuple{r.defences.physicalEhp.taken, minionDefences(b, r.defences).at(0).types[0].taken, r.dps};
+    };
+    const auto [you, minion, dps] = run("Module: Huge Ember Automaton");
+    const auto [youLess, minionLess, sameDps] = run("Module: Medium Ember Automaton");
+    CHECK(youLess == Approx(you * 0.875));   // 25% for 5 s of each 10 s
+    CHECK(minionLess == Approx(minion * 0.875));
+    CHECK(sameDps == Approx(dps));
+    // Their own Cooldown Recovery Speed, not yours.
+    CHECK(std::get<0>(run("Module: Medium Ember Automaton", {"+50% additional Cooldown Recovery Speed for Minions"})) == Approx(you * (1 - 0.25 * 0.75)));
+    CHECK(std::get<0>(run("Module: Medium Ember Automaton", {"+300% additional Cooldown Recovery Speed for Minions"})) == Approx(you * 0.75));
+    CHECK(std::get<0>(run("Module: Medium Ember Automaton", {"+50% Cooldown Recovery Speed"})) == Approx(youLess));
+}
+
 TEST_CASE("Synthetic Troop Modules can be picked for an active skill slot") {
     // Alpha feedback (Mia, 2026-11-01): a Module could not be set as a skill. tlidb's Active and Passive Skill pages
     // leave Modules out, so the scraper's skilltypes step marks them active (they sit in an active slot in game).

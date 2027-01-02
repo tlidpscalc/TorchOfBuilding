@@ -948,9 +948,24 @@ void addDefenceLineRules(std::vector<Rule>& r) {
     // Evade and Block.
     r.push_back(valueRule(R"(^([+-]) ?)" + kValue + "% evade upper limit", "MaxEvade"));
     r.push_back(flagRule("^unable to evade", {"CannotEvade"}));
+    r.push_back(flagRule("^cannot charge energy shield", {"CannotChargeShield"}));   // Tide of the Styx
+    r.push_back(flagRule("^cannot regenerate mana", {"CannotRegenMana"}));
+    // Scion of Light's Elemental Shield (Defence.cpp setElementalShield).
+    r.push_back(valueRule("^you gain an elemental shield that absorbs up to " + kValue + " elemental damage", "ElementalShield"));
+    r.push_back(valueRule("^elemental shield absorption rate: " + kValue + "%", "ElementalShieldAbsorption"));
     r.push_back(flagRule("^cannot block attacks", {"CannotBlockAttacks"}));
     r.push_back(valueRule(R"(^(?:\[[^\]]+\] ?)?\+?)" + kValue + " (?:to )?max deflection(?: stacks?)?", "MaxDeflection"));
     r.push_back(flagRule("^gains max stacks of deflection on evade", {"DeflectionOnEvade"}));
+    r.push_back(valueRule("^deflection is not consumed immediately when hit, but after " + kValue + " ?s instead", "DeflectionLingers"));
+    // mechanics/Reflected.cpp
+    r.push_back(flagRule("^crowd control effects inflicted are reflected back onto you", {"ControlReflected"}));
+    r.push_back(flagRule("^ailments inflicted are reflected back onto you", {"AilmentsReflected"}));
+    // Safeguard Ring: you stand in its field, and so does the enemy unless the Config says not (owner, 2027-01-02).
+    r.push_back(Rule{re("^-" + kValue + "% additional damage dealt by enemies outside the circle(?: as the buff lasts)?" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("IncomingDamage", ModType::Additional, -std::stod(m[1].str())));
+                         out.back().conditions.push_back({"enemy is outside the safeguard field"});
+                         return true;
+                     }});
     r.push_back(valueRule(R"(^\+?)" + kValue + "% defense from shield", "GearDefenseFor:Off Hand", ModType::Increased));
     r.push_back(Rule{re(kStart + R"(\+(\d{1,3}),(\d{3}) (evasion|armor))" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make(m[3].str() == "armor" ? "Armor" : "Evasion", ModType::Base, std::stod(m[1].str() + m[2].str())));

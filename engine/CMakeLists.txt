@@ -77,6 +77,7 @@ add_library(tob_engine_objects OBJECT
     src/mechanics/Magazine.cpp
     src/mechanics/Magi.cpp
     src/mechanics/Projectiles.cpp
+    src/mechanics/Reflected.cpp
     src/mechanics/Rosa.cpp
     src/mechanics/Sentries.cpp
     src/mechanics/ShadowStrike.cpp

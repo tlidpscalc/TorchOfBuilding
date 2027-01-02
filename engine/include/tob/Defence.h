@@ -97,9 +97,9 @@ struct Defences {
     double spellAvoidChance = 0.0;            // against spells: "avoid Spell Damage" added
     double blockedAvoidChance = 0.0;          // "chance to avoid Blocked damage", 0-1
     double deflectionLess = 0.0;              // max Deflection after an evade: this share less of the next hit
-    // With Config "seconds between enemy hits": the stacks an attack that lands meets on average, of how many, and what they
-    // leave of each of hitSurvival's many hits (which all land: no evade gives any there).
-    double deflectionHeld = 0.0, deflectionMax = 0.0, deflectedHits = 1.0;
+    // With Config "seconds between enemy hits": the stacks an attack that lands meets on average, of how many, and what Evade,
+    // Avoid, Block and Deflection leave on average of each of hitSurvival's many hits.
+    double deflectionHeld = 0.0, deflectionMax = 0.0, averagedHits = 1.0;
     double ailmentAvoidance = 0.0;            // chance to avoid Elemental Ailments, %
     double excessAilmentAvoidance = 0.0;      // the lines' total past 100%
     // {"Slow", 0.45}: "-55% Slow Effect received", every crowd control effect's lines added in (0: immune). `own`: a line names it.
@@ -155,6 +155,7 @@ struct Defences {
     double shieldRecovery(double missing) const;
     // Mana regenerated and restored a second against what the main skill spends (Sheet.cpp manaRecoverySheet); 0: not known.
     double manaRecovery = 0.0, manaSpent = 0.0;
+    double tonicMana = 0.0;   // a second from Mana Tonics, beside manaRecovery
     // Injury Buffer (rules and sources: HitSurvival.cpp): this % of each hit taken is deducted over the next 4 s. The sum
     // of the lines, at most 80. The EHP below does not read it: all of the damage still comes.
     double injuryBuffer = 0.0;
@@ -235,6 +236,7 @@ struct Defences {
     double barrierEvery = 0.0, barrierBreaks = 0.0, barrierBreaksBelow = 0.0;
     // Stoneskin: the same with 70%, in front of the Barrier, whole again every stoneskinEvery seconds (Defence.cpp).
     double stoneskin = 0.0, stoneskinAbsorption = 0.0, stoneskinEvery = 0.0;
+    double elementalShield = 0.0, elementalShieldAbsorption = 0.0;   // Scion of Light's, for Elemental Damage alone (Defence.cpp)
     // The Hit Damage taken that empties `pool` behind a shield, and behind both.
     static double behind(double pool, double shield, double absorption) {
         return absorption >= 1.0 ? pool + shield : std::min(pool / (1.0 - absorption), pool + shield);

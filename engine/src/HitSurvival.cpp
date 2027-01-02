@@ -17,7 +17,9 @@
 // 35%, as Low Life is.
 // "Cannot be interrupted" protects only a charge that is already running, for the time its line gives from the start,
 // whether the charge started by itself or was made to (owner, 2026-12-25).
-// Every hit lands: Evade, Block and Avoid are the averages in Defences::TypeEhp. A Barrier
+// Over many hits Evade, Block, Avoid and Deflection make each one smaller, as they do on average (Defences::averagedHits; owner,
+// 2027-01-02); one alone lands in full, so many are never said to be survived at a size that one is not. ASSUMED: each still counts as a
+// hit, for the charge it stops and what it sets off. A Barrier
 // (Defences::withBarrier) absorbs its share before Injury Buffer splits the rest, once for the whole fight (ASSUMED) but for one gained by itself; Stoneskin
 // before it, renewed by each cast.
 //
@@ -37,8 +39,8 @@
 // those "when taking Hit Damage", on a Severe Injury (over half of Max Life and Energy Shield at once, tlidb) and on Block;
 // those at Low Life (under 35%, tlidb) as you get there. Missing Life counts sealed Life (tlidb Life Regain). ASSUMED: a
 // Block's comes in the Block Chance's share at each hit, and "starts to Charge when Blocking" needs every hit blocked;
-// restores of a % are of Max Life, and Missing Life is the same for them as for Regain. Left out: Mana's restores (what
-// your skills spend is not played), and Restores of Mana.
+// restores of a % are of Max Life, and Missing Life is the same for them as for Regain. Mana comes back evenly, what it
+// gains a second less what your skills and lines spend, if any is over (owner, 2027-01-02), Mana Tonics at their average (ASSUMED).
 //
 // Your own costs (Defences::losses), over many hits only: Life and Energy Shield lost are not damage, so they leave Energy Shield's
 // charge alone, and never take the last point of Life (as in mechanics/LifeSwing.cpp). True Damage you take from your own lines is
@@ -142,7 +144,7 @@ private:
             shield -= absorbed;
             hit -= absorbed;
         };
-        if (saves_) hit *= d_.deflectedHits;
+        if (saves_) hit *= d_.averagedHits;
         absorb(stoneskin_, d_.stoneskinAbsorption);
         if (const bool up = barrier_ > 0.0; up) {
             absorb(barrier_, d_.barrierAbsorption);
@@ -332,6 +334,7 @@ private:
         if (d_.stoneskinEvery > 0.0 && step % toSteps(d_.stoneskinEvery) == 0) stoneskin_ = d_.stoneskin;
         if (d_.bulwarkEvery > 0.0 && step % toSteps(d_.bulwarkEvery) == 0) bulwark_ = d_.bulwark;
         if (d_.temporaryLifeEvery > 0.0 && step % toSteps(d_.temporaryLifeEvery) == 0) temporary_ = std::max(temporary_, d_.temporaryLife);
+        mana_ = std::min(std::max(mana_, d_.unsealedMana), mana_ + std::max(0.0, d_.manaRecovery + d_.tonicMana - d_.manaSpent) / kStepsPerSecond);
         lose(due(losing_, step));
         if (saves_) pay(step);
         for (const Defences::Restore& r : d_.restores)

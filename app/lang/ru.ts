@@ -2858,6 +2858,10 @@
         <source>Path of Flames: Reaps count it twice (staying on the enemy)</source>
         <translation type="unfinished">Путь пламени: жатва учитывает его дважды (стоя на враге)</translation>
     </message>
+    <message>
+        <source>Enemy is outside the safeguard field</source>
+        <translation type="unfinished">Враг за пределами кольца-оберега</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -8473,6 +8477,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>One attack: the weapon&apos;s Attack Speed with your bonuses</source>
         <translation type="unfinished">Одна атака: скорость атаки оружия с вашими бонусами</translation>
     </message>
+    <message>
+        <source>Elemental Shield</source>
+        <translation>Стихийный энергощит</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -11724,6 +11732,14 @@ Your %1 build is kept as a snapshot, and nothing is saved until you save.</sourc
     <message>
         <source>Shows the build as it would be with new drops. In the game, items you already have keep their %1 numbers.</source>
         <translation type="unfinished">Показывает, какой была бы сборка с новой добычей. В игре уже имеющиеся предметы сохраняют числа из %1.</translation>
+    </message>
+    <message>
+        <source>Elemental Shield</source>
+        <translation>Стихийный энергощит</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(absorbs %3 of Elemental Damage)&lt;/span&gt;</source>
+        <translation>%1 &lt;span style=&apos;color:%2&apos;&gt;(поглощает %3 стихийного урона)&lt;/span&gt;</translation>
     </message>
 </context>
 <context>

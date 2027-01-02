@@ -759,6 +759,44 @@ void LoadContext::syntheticTroops() {
     }
 }
 
+// Groundslam (Medium Ember Automaton): "Gains a buff when casting this skill: -25% additional damage dealt by enemies within 10m
+// nearby. Lasts for 5 s" protects you as well as your Minions (owner, 2027-01-02), on average over its cooldown. ASSUMED: cast
+// whenever ready, its Automatons together (copies never add up), everyone in reach. Charge Calling's troops use no skills.
+static void minionGuardBuffs(BuildState& b, const nlohmann::json& minions, const BuildState::Summon& s) {
+    static const Re kGuard(R"(^gains a buff when casting this skill: -([\d.]+)% additional damage dealt by enemies within [\d.]+ ?m nearby\. lasts (?:for )?([\d.]+) ?s\.?$)");
+    if (b.mods.flag("ChargeCalling", EvalContext{0, 0, &b.config, "", nullptr})) return;
+    const nlohmann::json& troops = obj(minions, "troops");
+    const nlohmann::json& skills = obj(minions, "skills");
+    const auto troop = troops.find(s.name);
+    if (troop == troops.end()) return;
+    for (const auto& n : arr(*troop, "minion_skills")) {
+        const auto card = skills.find(n.get<std::string>());
+        if (card == skills.end() || !obj(*card, "stats").contains("Cooldown")) continue;
+        for (const auto& block : arr(*card, "description"))
+            for (const auto& l : block) {
+                std::smatch sm;
+                const std::string text = l.is_string() ? normalizeText(l.get<std::string>()) : "";
+                if (!rxMatch(text, sm, kGuard)) continue;
+                const EvalContext ctx{s.tags | cardTags(*card) | bit(SkillTag::Minion), 0, &b.config, s.name, nullptr};
+                double increased = 0.0, more = 1.0;   // the Minions' own Cooldown Recovery Speed, as Troops.cpp
+                for (const Mod& m : b.mods.mods()) {
+                    if (m.stat != "CooldownRecoverySpeed" || !(m.requiredTags & bit(SkillTag::Minion)) || !b.mods.applies(m, ctx)) continue;
+                    if (m.type == ModType::Increased) increased += b.mods.effectiveValue(m, ctx);
+                    else if (m.type == ModType::Additional) more *= 1.0 + b.mods.effectiveValue(m, ctx) / 100.0;
+                }
+                const double cooldown = std::atof((*card)["stats"]["Cooldown"].get<std::string>().c_str()) / std::max(0.01, (1.0 + increased / 100.0) * more);
+                Mod guard;
+                guard.stat = "IncomingDamage";
+                guard.type = ModType::Additional;
+                guard.value = -std::stod(sm[1].str()) * std::min(1.0, cooldown > 0.0 ? std::stod(sm[2].str()) / cooldown : 1.0);
+                guard.source = "Minion skill: " + n.get<std::string>();
+                b.mods.add(guard);
+                guard.requiredTags = bit(SkillTag::Minion);
+                b.mods.add(std::move(guard));
+            }
+    }
+}
+
 // Each summon skill's Minion stats from tlidb's table, and what damage lines read of them. The nearest troop's Max Life and Energy
 // Shield (Spell Tangle, Self-Destruct) are the main skill's troop's, else the first troop skill's; Config "synthetic troop max life"
 // and "... max energy shield" set them.
@@ -788,7 +826,10 @@ void LoadContext::minionStats() {
                 }
             out.shield = obj(table, "fixed").value("shield", 0.0);
             out.resistance = obj(table, "fixed").value("Fire Resistance", 0.0);
-            if (out.life > 0.0 && out.count > 0) b.summons.push_back(std::move(out));
+            if (out.life > 0.0 && out.count > 0) {
+                if (!out.magus) minionGuardBuffs(b, data.minions, out);
+                b.summons.push_back(std::move(out));
+            }
         }
     // Mind Control: Enthrall links to your Minions. ASSUMED: to all of them, within its own limit of 6.
     double linked = 0.0;

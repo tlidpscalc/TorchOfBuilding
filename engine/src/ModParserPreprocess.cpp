@@ -952,9 +952,10 @@ TOB_NOINLINE void rewriteWordings(std::string& s, ParseResult& result) {
     }
     // Gear: "Origin of Thunder gains an additional effect: +12% additional Lightning Damage for you and your Minions" (and
     // Fire, Ice, Rock, Erosion): one more line of that Origin, so only while you have it (originFlag, load/Skills.cpp).
-    // Scaled as the Origin is, like Plague Source's (owner, 2026-12-25).
+    // Scaled as the Origin is, like Plague Source's (owner, 2026-12-25). ASSUMED the same for Verdant Steps' "Converts 13% of
+    // Non-Fire Damage taken to Fire Damage".
     static const Re kNamedOriginExtra =
-        re(R"(^origin of (thunder|fire|ice|rock|erosion) gains an additional effect: (\+?[\d.]+% additional [a-z]+ damage)$)");
+        re(R"(^origin of (thunder|fire|ice|rock|erosion) gains an additional effect: (\+?[\d.]+% additional [a-z]+ damage|converts [\d.]+% of non-[a-z]+ damage taken to [a-z]+ damage)$)");
     if (std::smatch om; rxMatch(s, om, kNamedOriginExtra)) {
         s = om[2].str() + " while affected by origin of " + om[1].str();
         result.playerBuff = true;

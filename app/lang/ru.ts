@@ -11570,6 +11570,142 @@ Recover them?</source>
         <source>TorchOfBuilding %1 is out (you have %2). Click to see what is new and to update.</source>
         <translation type="unfinished">Вышла версия TorchOfBuilding %1 (у вас %2). Нажмите, чтобы узнать, что нового, и обновиться.</translation>
     </message>
+    <message>
+        <source>The game is in %1 now: convert this build to %1 to read from it.</source>
+        <translation type="unfinished">Игра сейчас в сезоне %1: преобразуйте сборку в %1, чтобы читать из неё данные.</translation>
+    </message>
+    <message>
+        <source>Import from Game</source>
+        <translation type="unfinished">Импорт из игры</translation>
+    </message>
+    <message>
+        <source>Skills and supports</source>
+        <translation type="unfinished">Навыки и поддержки</translation>
+    </message>
+    <message>
+        <source>Heroes</source>
+        <translation type="unfinished">Герои</translation>
+    </message>
+    <message>
+        <source>Hero traits</source>
+        <translation type="unfinished">Черты героя</translation>
+    </message>
+    <message>
+        <source>Talent boards</source>
+        <translation type="unfinished">Доски талантов</translation>
+    </message>
+    <message>
+        <source>Core talents</source>
+        <translation type="unfinished">Основные таланты</translation>
+    </message>
+    <message>
+        <source>Fates</source>
+        <translation type="unfinished">Кармы</translation>
+    </message>
+    <message>
+        <source>Legendary gear</source>
+        <translation type="unfinished">Легендарное снаряжение</translation>
+    </message>
+    <message>
+        <source>Gear bases</source>
+        <translation type="unfinished">Основы снаряжения</translation>
+    </message>
+    <message>
+        <source>Everything this build uses is still in %1.</source>
+        <translation type="unfinished">Всё, что использует эта сборка, есть и в %1.</translation>
+    </message>
+    <message>
+        <source>Not in %1 any more</source>
+        <translation type="unfinished">Больше нет в %1</translation>
+    </message>
+    <message>
+        <source>They are still in the build, but do nothing until you replace them.</source>
+        <translation type="unfinished">Они остались в сборке, но не действуют, пока вы их не замените.</translation>
+    </message>
+    <message>
+        <source>Talents that changed</source>
+        <translation type="unfinished">Изменившиеся таланты</translation>
+    </message>
+    <message>
+        <source>Points stay at their place on the board, and these places give something else now.</source>
+        <translation type="unfinished">Очки остаются на своих местах на доске, а эти места теперь дают другое.</translation>
+    </message>
+    <message>
+        <source>nothing</source>
+        <translation type="unfinished">ничего</translation>
+    </message>
+    <message>
+        <source>%1 is now %2</source>
+        <translation type="unfinished">%1 — теперь %2</translation>
+    </message>
+    <message>
+        <source>Renamed</source>
+        <translation type="unfinished">Переименовано</translation>
+    </message>
+    <message>
+        <source>Gear, memories, slates and Pactspirits keep the lines they had in %1. Edit one to give it %2&apos;s numbers.</source>
+        <translation type="unfinished">Снаряжение, флешбэки, скрижали и духи контракта сохраняют строки из %1. Измените предмет, чтобы он получил числа из %2.</translation>
+    </message>
+    <message>
+        <source>Season</source>
+        <translation type="unfinished">Сезон</translation>
+    </message>
+    <message>
+        <source>Convert to %1</source>
+        <translation type="unfinished">Преобразовать в %1</translation>
+    </message>
+    <message>
+        <source>Moves this build to the current season&apos;s data. The build as it is now is kept as a snapshot.</source>
+        <translation type="unfinished">Переносит сборку на данные текущего сезона. Нынешняя сборка сохраняется как снимок.</translation>
+    </message>
+    <message>
+        <source>This build is from %1, which this version of TorchOfBuilding does not have yet. Update the app to open it with %1&apos;s data.</source>
+        <translation type="unfinished">Эта сборка из сезона %1, которого в этой версии TorchOfBuilding ещё нет. Обновите приложение, чтобы открыть её с данными %1.</translation>
+    </message>
+    <message>
+        <source>%1 Build: %1 data and items. Calculations use %2 engine</source>
+        <translation type="unfinished">Сборка %1: данные и предметы %1. Расчёты выполняет движок %2</translation>
+    </message>
+    <message>
+        <source>TorchOfBuilding has to restart to use that season&apos;s data, and could not. Your build is still open here.</source>
+        <translation type="unfinished">Чтобы использовать данные того сезона, TorchOfBuilding нужно перезапустить, но это не удалось. Ваша сборка по-прежнему открыта здесь.</translation>
+    </message>
+    <message>
+        <source>This moves the build to %2&apos;s skills, talents and items, and shows what needs a look. TorchOfBuilding restarts for it.
+
+Your %1 build is kept as a snapshot, and nothing is saved until you save.</source>
+        <translation type="unfinished">Сборка перейдёт на навыки, таланты и предметы %2, и вы увидите, что нужно проверить. TorchOfBuilding для этого перезапустится.
+
+Ваша сборка %1 останется как снимок, и ничего не сохранится, пока вы не сохраните сами.</translation>
+    </message>
+    <message>
+        <source>Convert</source>
+        <translation type="unfinished">Преобразовать</translation>
+    </message>
+    <message>
+        <source>%1 build</source>
+        <translation type="unfinished">Сборка %1</translation>
+    </message>
+    <message>
+        <source>As it was before it moved to %1</source>
+        <translation type="unfinished">Какой она была до перехода в %1</translation>
+    </message>
+    <message>
+        <source>Converted to %1</source>
+        <translation type="unfinished">Преобразовано в %1</translation>
+    </message>
+    <message>
+        <source>Snapshot from %1</source>
+        <translation type="unfinished">Снимок из %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is from %2, so it opens as a build of its own, with %2&apos;s data. TorchOfBuilding restarts for it.</source>
+        <translation type="unfinished">«%1» из сезона %2, поэтому откроется как отдельная сборка с данными %2. TorchOfBuilding для этого перезапустится.</translation>
+    </message>
+    <message>
+        <source>%1 is gone: %2 points taken out</source>
+        <translation type="unfinished">%1 — больше нет, снято очков: %2</translation>
+    </message>
 </context>
 <context>
     <name>MobTable</name>

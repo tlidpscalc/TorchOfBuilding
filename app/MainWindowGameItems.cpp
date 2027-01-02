@@ -22,9 +22,20 @@
 #include <QStatusBar>
 #include <QTimeZone>
 
+// The game shows the current season's items and maps, which an older season's data would read wrongly.
+bool MainWindow::readsGameLog() const { return prefs::watchGameLog() && season_ == seasons_.current; }
+
+QString MainWindow::pastSeason() const {
+    return tr("The game is in %1 now: convert this build to %1 to read from it.").arg(QString::fromStdString(seasons_.current));
+}
+
 void MainWindow::setUpGameItems() {
+    if (season_ != seasons_.current) {
+        gameImport_->setEnabled(false);
+        gameImport_->setToolTip(pastSeason());
+    }
     gameItems_ = new std::vector<PriceCheckedItem>;
-    gameLog_ = new GameLogWatcher([this] { return gameLogPath(false); }, prefs::watchGameLog(), this);
+    gameLog_ = new GameLogWatcher([this] { return gameLogPath(false); }, readsGameLog(), this);
     connect(gameLog_, &GameLogWatcher::priceChecked, this, &MainWindow::priceChecked);
     auto showMap = [this] {
         if (gameLog_->map()) netherrealm_->mapEntered(*gameLog_->map(), gameLog_->onMap());
@@ -32,6 +43,7 @@ void MainWindow::setUpGameItems() {
     connect(gameLog_, &GameLogWatcher::areaEntered, this, showMap);
     connect(gameLog_, &GameLogWatcher::loginsRead, this, [this] { netherrealm_->loginsRead(gameLog_->logins()); });
     netherrealm_->logState = [this]() -> QString {
+        if (season_ != seasons_.current) return pastSeason();
         if (!prefs::watchGameLog()) return tr("Reading the game's log is off (Settings, General)");
         return gameLogPath(false).isEmpty() ? tr("Game folder not set (Settings, General)") : QString();
     };
@@ -139,6 +151,7 @@ GameItemsShelf MainWindow::gameItemsShelf(gamelog::CheckKind kind) {
 
 void MainWindow::openGameItems(gamelog::CheckKind kind) {
     if (!gameItems_) return;
+    if (season_ != seasons_.current) return void(QMessageBox::information(this, tr("Import from Game"), pastSeason()));
     gameLog_->poll();   // a check made just now
     auto logState = [this]() -> QString {
         if (!prefs::watchGameLog())

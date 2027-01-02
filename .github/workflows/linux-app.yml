@@ -212,7 +212,7 @@ jobs:
           mv "dist/$name/tob_app_linkcheck" .
           rm "dist/$name/tob_craft_selftest"
           mv release/*/data "dist/$name/data"
-          [[ -n $TAG ]] || cp -r data/json data/builds "dist/$name/data/"   # a branch: its own data
+          [[ -n $TAG ]] || cp -r data/json data/builds $([[ -d data/seasons ]] && echo data/seasons) "dist/$name/data/"   # a branch: its own data
           cp tools/release/linux/README.txt tools/release/PATCH_NOTES.txt "dist/$name/"
           cp LICENSE "dist/$name/LICENSE.txt"
           tar czf "dist/$name.tar.gz" -C dist "$name"

@@ -49,8 +49,6 @@ private:
 // "name_ids" read: whole numbers, or text of digits; anything else is left out.
 Table readTable(const nlohmann::json& ids);
 
-// The newest season the skill cards (skills.json) name, as "SS14"; empty when none does.
-std::string seasonOf(const nlohmann::json& skills);
 // The same build, whatever season either was saved in (a snapshot made before builds carried one has none).
 bool sameButSeason(nlohmann::json a, nlohmann::json b);
 

@@ -11570,6 +11570,142 @@ Recover them?</source>
         <source>TorchOfBuilding %1 is out (you have %2). Click to see what is new and to update.</source>
         <translation type="unfinished">TorchOfBuilding %1 已发布（当前为 %2）。点击查看更新内容并更新。</translation>
     </message>
+    <message>
+        <source>The game is in %1 now: convert this build to %1 to read from it.</source>
+        <translation type="unfinished">游戏目前处于 %1 赛季：将此构筑转换到 %1 后才能从游戏读取。</translation>
+    </message>
+    <message>
+        <source>Import from Game</source>
+        <translation type="unfinished">从游戏导入</translation>
+    </message>
+    <message>
+        <source>Skills and supports</source>
+        <translation type="unfinished">技能与辅助</translation>
+    </message>
+    <message>
+        <source>Heroes</source>
+        <translation type="unfinished">英雄</translation>
+    </message>
+    <message>
+        <source>Hero traits</source>
+        <translation type="unfinished">英雄特性</translation>
+    </message>
+    <message>
+        <source>Talent boards</source>
+        <translation type="unfinished">天赋盘</translation>
+    </message>
+    <message>
+        <source>Core talents</source>
+        <translation type="unfinished">核心天赋</translation>
+    </message>
+    <message>
+        <source>Fates</source>
+        <translation type="unfinished">宿命</translation>
+    </message>
+    <message>
+        <source>Legendary gear</source>
+        <translation type="unfinished">传奇装备</translation>
+    </message>
+    <message>
+        <source>Gear bases</source>
+        <translation type="unfinished">装备基底</translation>
+    </message>
+    <message>
+        <source>Everything this build uses is still in %1.</source>
+        <translation type="unfinished">此构筑使用的所有内容在 %1 中仍然存在。</translation>
+    </message>
+    <message>
+        <source>Not in %1 any more</source>
+        <translation type="unfinished">%1 中已不存在</translation>
+    </message>
+    <message>
+        <source>They are still in the build, but do nothing until you replace them.</source>
+        <translation type="unfinished">它们仍保留在构筑中，但在替换之前不会生效。</translation>
+    </message>
+    <message>
+        <source>Talents that changed</source>
+        <translation type="unfinished">发生变化的天赋</translation>
+    </message>
+    <message>
+        <source>Points stay at their place on the board, and these places give something else now.</source>
+        <translation type="unfinished">天赋点保留在天赋盘上的原位置，而这些位置现在提供不同的效果。</translation>
+    </message>
+    <message>
+        <source>nothing</source>
+        <translation type="unfinished">无</translation>
+    </message>
+    <message>
+        <source>%1 is now %2</source>
+        <translation type="unfinished">%1 现在是 %2</translation>
+    </message>
+    <message>
+        <source>Renamed</source>
+        <translation type="unfinished">已更名</translation>
+    </message>
+    <message>
+        <source>Gear, memories, slates and Pactspirits keep the lines they had in %1. Edit one to give it %2&apos;s numbers.</source>
+        <translation type="unfinished">装备、追忆、石板和契灵保留 %1 中的词条。编辑后即可使用 %2 的数值。</translation>
+    </message>
+    <message>
+        <source>Season</source>
+        <translation type="unfinished">赛季</translation>
+    </message>
+    <message>
+        <source>Convert to %1</source>
+        <translation type="unfinished">转换到 %1</translation>
+    </message>
+    <message>
+        <source>Moves this build to the current season&apos;s data. The build as it is now is kept as a snapshot.</source>
+        <translation type="unfinished">将此构筑转移到当前赛季的数据。现在的构筑会保留为快照。</translation>
+    </message>
+    <message>
+        <source>This build is from %1, which this version of TorchOfBuilding does not have yet. Update the app to open it with %1&apos;s data.</source>
+        <translation type="unfinished">此构筑来自 %1，当前版本的 TorchOfBuilding 尚无该赛季数据。请更新应用，以使用 %1 的数据打开。</translation>
+    </message>
+    <message>
+        <source>%1 Build: %1 data and items. Calculations use %2 engine</source>
+        <translation type="unfinished">%1 构筑：使用 %1 的数据和物品。计算使用 %2 引擎</translation>
+    </message>
+    <message>
+        <source>TorchOfBuilding has to restart to use that season&apos;s data, and could not. Your build is still open here.</source>
+        <translation type="unfinished">TorchOfBuilding 需要重启才能使用该赛季的数据，但重启失败。你的构筑仍在此处打开。</translation>
+    </message>
+    <message>
+        <source>This moves the build to %2&apos;s skills, talents and items, and shows what needs a look. TorchOfBuilding restarts for it.
+
+Your %1 build is kept as a snapshot, and nothing is saved until you save.</source>
+        <translation type="unfinished">这会将构筑转移到 %2 的技能、天赋和物品，并列出需要检查的内容。TorchOfBuilding 将为此重启。
+
+你的 %1 构筑会保留为快照，在你保存之前不会写入任何内容。</translation>
+    </message>
+    <message>
+        <source>Convert</source>
+        <translation type="unfinished">转换</translation>
+    </message>
+    <message>
+        <source>%1 build</source>
+        <translation type="unfinished">%1 构筑</translation>
+    </message>
+    <message>
+        <source>As it was before it moved to %1</source>
+        <translation type="unfinished">转移到 %1 之前的样子</translation>
+    </message>
+    <message>
+        <source>Converted to %1</source>
+        <translation type="unfinished">已转换到 %1</translation>
+    </message>
+    <message>
+        <source>Snapshot from %1</source>
+        <translation type="unfinished">来自 %1 的快照</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is from %2, so it opens as a build of its own, with %2&apos;s data. TorchOfBuilding restarts for it.</source>
+        <translation type="unfinished">“%1”来自 %2，因此会作为独立构筑以 %2 的数据打开。TorchOfBuilding 将为此重启。</translation>
+    </message>
+    <message>
+        <source>%1 is gone: %2 points taken out</source>
+        <translation type="unfinished">%1 已移除：收回 %2 点</translation>
+    </message>
 </context>
 <context>
     <name>MobTable</name>

@@ -2,6 +2,7 @@
 
 #include "CraftDialog.h"
 #include "NameIds.h"
+#include "SeasonData.h"
 #include "Theme.h"
 #include "Updater.h"
 #include "tob/GameData.h"
@@ -112,6 +113,8 @@ private:
     QString gameLogPath(bool ask);   // empty when not set (ask: let the owner pick the folder first)
     // The price-check reader and "Import from Game" (MainWindowGameItems.cpp).
     void setUpGameItems();
+    bool readsGameLog() const;
+    QString pastSeason() const;
     void priceChecked(const gamelog::PriceCheck& check);
     nlohmann::json gameItemOf(const gamelog::PriceCheck& check, QStringList& notes);
     GameItemsShelf gameItemsShelf(gamelog::CheckKind kind);
@@ -136,6 +139,7 @@ private:
     bool saveBuildAs();
     bool confirmDiscard();
     void loadBuildPath(const QString& path);
+    QString startBuildPath() const;   // empty: a fresh one
     void openStartBuild();   // the build the window opens on: a fresh new one, the package's, or a dev hook's
     QString packageStartBuild() const;   // data/start_build.txt's build, empty when none
     // A build into the editors. A new document (open, new, reload) starts a fresh undo history and is clean; with
@@ -269,7 +273,27 @@ private:
     updater::Window updateWindow();
     QAction* updateNotice_ = nullptr;
     bool closeForUpdate();
-    bool writeResume();         // the build, its file and the open tabs, for the next start
+    nlohmann::json resumeNow();   // the build, its file and the open tabs, for the next start
+    bool writeResume() { return writeResume(resumeNow()); }
+    static bool writeResume(const nlohmann::json& resume);
+    static QString resumePath();
+    bool closeWith(const nlohmann::json& resume);
+    // Seasons (MainWindowSeason.cpp, SeasonData.h): the window runs on the data of one, its build's. A build of another
+    // restarts the app there; every place that opens a build asks opensInItsSeason first.
+    void pickSeason();
+    void addSeasonBar();
+    void showSeasonBar(const nlohmann::json& build);
+    bool opensInItsSeason(const nlohmann::json& build, const QString& path, bool unsaved, const QString& said);
+    bool viewsInItsSeason(const nlohmann::json& build, const QString& name);
+    bool startAgainWith(const nlohmann::json& resume);
+    void convertSeason();
+    seasondata::Conversion convertHere(nlohmann::json& build);   // to the running season, from the one it says
+    void showConversion(const seasondata::Conversion& c, const std::string& from);
+    friend void checkSeasonStarts(MainWindow& w, const std::function<void(bool, const QString&)>& check, QStringList& lines);   // window_check_season.cpp
+    seasondata::Seasons seasons_;
+    std::string season_;   // the running one
+    QToolBar* seasonBar_ = nullptr;
+    QLabel* seasonText_ = nullptr;
     friend void checkUpdates(QWidget& w, const std::function<void(bool, const QString&)>& check, QStringList& lines);
     bool resumeAfterUpdate();   // true when it reopened a build an update left
     // Where builds are saved and opened: the folder set in Settings > Builds, else Documents\TorchOfBuilding in a packaged copy (an update replaces
@@ -285,7 +309,7 @@ private:
     tob::GameData data_;
     CraftData craftData_;
     std::unique_ptr<nameids::Names> names_;
-    QString dataDir_;
+    QString dataDir_;   // the running season's: its "json"; pictures and builds are in seasons_.root
     QString dataError_;   // why the game data could not be read, empty when it was
     QString buildPath_;
     nlohmann::json build_;

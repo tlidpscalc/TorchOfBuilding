@@ -17,7 +17,7 @@
 
 std::unique_ptr<BuildBrowser> MainWindow::buildBrowser(bool saving, QWidget* parent) {
     using Kind = BuildBrowser::Place::Kind;
-    const QString mine = buildsFolder(), examples = QDir(dataDir_).filePath("builds");
+    const QString mine = buildsFolder(), examples = QDir(seasons_.root).filePath("builds");
     std::vector<BuildBrowser::Place> places{{Kind::Mine, mine}};
     if (!saving) {
         if (!buildfiles::isIn(examples, mine)) places.push_back({Kind::Examples, examples});

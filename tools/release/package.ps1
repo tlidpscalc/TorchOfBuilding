@@ -21,6 +21,8 @@ Copy-Item "$root\build\msvc\app\Release\TorchOfBuilding.map" "$root\dist\symbols
 # Game data (scrape failure logs are not needed) and the example build.
 Get-ChildItem "$root\data\json\*.json" | Where-Object { $_.Name -notlike "*_failures.json" } | Copy-Item -Destination "$out\data\json"
 Copy-Item "$root\data\json\lang" "$out\data\json" -Recurse   # the game's text in other languages (app\Lang.h)
+# Each older season's data, for the builds made in it (app\SeasonData.h).
+if (Test-Path "$root\data\seasons") { Copy-Item "$root\data\seasons" "$out\data" -Recurse }
 # Only the builds kept in git: other files in data\builds are the owner's own and stay out of the package.
 git -C $root ls-files "data/builds/*.json" | ForEach-Object { Copy-Item (Join-Path $root $_) "$out\data\builds" }
 if ($StartBuild) {

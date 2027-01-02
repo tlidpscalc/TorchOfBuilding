@@ -44,6 +44,7 @@
 
 #include <cmath>
 #include <limits>
+#include <optional>
 
 void MainWindow::addVersionsMenu(QMenu* menu) {
     menu->setToolTipsVisible(true);
@@ -92,6 +93,7 @@ void MainWindow::addVersionsMenu(QMenu* menu) {
     button("versionBarBack", tr("Back to the current build"), tr("Your build as you left it"), [this] { leaveVersion(); });
     versionBar_->addWidget(box);
     versionBar_->hide();
+    addSeasonBar();
 }
 
 const nlohmann::json& MainWindow::currentBuild() const { return parked_ ? parked_->build : build_; }
@@ -192,7 +194,8 @@ void MainWindow::openVersionHistory() {
                                               .release = [this] { releaseVersion(); },
                                               .view = [this](int i) { if (viewVersion(i)) versionHistory_->accept(); },
                                               .restore = [this](int i) { if (continueFromVersion(i)) versionHistory_->accept(); },
-                                              .setVersions = [this](nlohmann::json v) { setVersions(std::move(v)); }},
+                                              .setVersions = [this](nlohmann::json v) { setVersions(std::move(v)); },
+                                              .season = [this](const nlohmann::json& b) { return seasondata::of(b) == season_ ? QString() : QString::fromStdString(seasondata::of(b)); }},
                                              this);
     else versionHistory_->refresh();
     if (auto* release = versionHistory_->findChild<QPushButton*>("versionRelease")) release->setEnabled(!parked_);
@@ -213,6 +216,7 @@ bool MainWindow::viewVersion(int index) {
     if (!build) return false;
     commitEdit();
     const QString name = QString::fromStdString(tob::versionList(versions())[index].name).simplified();
+    if (viewsInItsSeason(*build, name)) return showVersions(), false;
     if (parked_) {   // from one version to another: the build waits on
         if (parked_->index == index) return true;
         parked_->index = index;
@@ -287,10 +291,14 @@ void MainWindow::saveVersionFile() {
 }
 
 bool MainWindow::continueFromVersion(int index) {
-    const auto build = tob::versionBuild(versions(), index);
+    auto build = tob::versionBuild(versions(), index);
     if (!build || !leaveVersion()) return false;
+    const std::string from = seasondata::of(*build);
+    std::optional<seasondata::Conversion> converted;
+    if (seasons_.openIn(from) != season_) converted = convertHere(*build);
     const QString name = QString::fromStdString(tob::versionList(versions_)[index].name).simplified();
     applyLoadoutChange(*build);   // one Undo step
+    if (converted) showConversion(*converted, from);
     statusBar()->showMessage(tr("The build is as \"%1\" was; Undo brings yours back").arg(name), 15000);
     return true;
 }
@@ -298,7 +306,7 @@ bool MainWindow::continueFromVersion(int index) {
 void MainWindow::showVersionBar() {
     versionBar_->setVisible(parked_ != nullptr);
     releaseAction_->setEnabled(!parked_);
-    gameImport_->setEnabled(!parked_);
+    gameImport_->setEnabled(!parked_ && season_ == seasons_.current);
     if (readOnly_ && parked_) readOnly_->setActive(true);
     if (parked_) versionText_->setText(parked_->version);
     setDirty(dirty_);   // the title

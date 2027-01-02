@@ -10,6 +10,7 @@
 #include "Preferences.h"
 #include "ShareCode.h"
 #include "ShareIds.h"
+#include "SeasonData.h"
 #include "SlateEditor.h"
 #include "TalentEditor.h"
 #include "Theme.h"
@@ -449,11 +450,16 @@ void checkRenamed(const Selftest& self) {
           "ids as text, and in a loadout's parts, are read");
 }
 
+QByteArray bytesOf(const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    return QByteArray::fromStdString({std::istreambuf_iterator<char>(in), {}});
+}
+
 // A saved build says the season of the data it was saved with; the open build never does.
 void checkSeason(const Selftest& self) {
-    const std::string season = nameids::seasonOf(self.game.skills);
+    const std::string season = seasondata::newestIn(bytesOf(self.json / "skills.json"));
     check(season.size() > 2 && season.starts_with("SS") && season.find_first_not_of("0123456789", 2) == std::string::npos, "the data's season: " + season);
-    check(nameids::seasonOf({{"A", {{"season", "SS9Season"}}}, {"B", {{"season", "SS15Season"}}}, {"C", {{"season", ""}}}, {"D", 1}}) == "SS15" && nameids::seasonOf({}).empty(),
+    check(seasondata::newestIn(R"({"A": {"season": "SS9Season"}, "B": {"season": "SS15Season"}, "C": {"season": ""}})") == "SS15" && seasondata::newestIn("{}").empty(),
           "the newest season of the cards");
     const nlohmann::json build = nlohmann::json::parse(R"({"character_level": 90, "loadouts": {"active": 0, "list": [{"name": "A"}, {"name": "B", "parts": {"config": {}}}]}})");
     const nameids::Names now({}, {}, "SS15");

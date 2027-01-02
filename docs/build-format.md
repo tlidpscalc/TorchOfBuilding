@@ -145,9 +145,11 @@ the app also writes the game's id (tlidb's) of each name when it saves or shares
 **Season (`season`).** The app writes the season of its own game data, as `"SS14"`, each time it saves or shares a build.
 - **For readers:** the data set to look the build up in. A build without the field is from SS14: no TorchOfBuilding before
   0.15.3 had any other season's data.
-- **For writers:** optional. The app does not read it, and replaces it with its own season on the next save, when renamed
-  things also get their new names. Modifier lines stay as written, so a build saved in a new season may still hold an
-  older one's numbers.
+- **In the app:** once it has the data of several seasons, a build opens with its own season's (the next newer one it has
+  when that is gone) and is saved with that season again, until the player converts it. The calculation rules are the app's current
+  ones for every season. Converting gives renamed things their new names; modifier lines stay as written, so a converted
+  build may still hold an older season's numbers.
+- **For writers:** write it from SS15 on. A new build without it opens as an SS14 one.
 - **One per build:** it covers every loadout. Each snapshot in `versions` (§17) has the season it was made in.
 
 ## 4. Hero traits

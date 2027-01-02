@@ -154,18 +154,6 @@ QString shortNumber(double v) {
     return QString::number(v, 'f', i == 0 ? 1 : 3) + kSuffix[i];
 }
 
-// Walks up from the executable and the working directory to the repository's data folder.
-QString findDataDir() {
-    for (QString start : {QCoreApplication::applicationDirPath(), QDir::currentPath()}) {
-        QDir dir(start);
-        for (int i = 0; i < 8; ++i) {
-            if (QFileInfo::exists(dir.filePath("data/json/skills.json"))) return dir.filePath("data");
-            if (!dir.cdUp()) break;
-        }
-    }
-    return {};
-}
-
 QString autosavePath() { return QDir(prefs::dataFolder()).filePath("autosave.json"); }   // where unsaved changes go
 
 nlohmann::json readJsonFile(const QString& path) {
@@ -772,7 +760,7 @@ MainWindow::~MainWindow() {
 }
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_unique<tob::BuildState>()) {
-    dataDir_ = findDataDir();
+    pickSeason();   // dataDir_ (MainWindowSeason.cpp)
     DataFiles files = startReading(dataDir_);
     // The toolbar: File, Undo and Redo, then Import / Share, View and Help as drop-downs (the build's name is in the
     // window title).
@@ -842,7 +830,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_
     connect(importCode, &QAction::triggered, this, [this] {
         if (!confirmDiscard()) return;
         const auto build = buildlinks::importDialog(this);   // a code, or a link fetched first
-        if (!build) return;
+        if (!build || opensInItsSeason(*build, {}, true, {})) return;
         buildPath_.clear();
         setBuild(*build);
         setDirty(true);   // not saved anywhere yet
@@ -1028,7 +1016,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_
         data_ = files.engine.get();
         craftData_ = files.editors.get();
         // Dev: TOB_ICON_DIR=<folder> reads the pictures there instead (a git worktree has none), as the Crafter self-check does.
-        const QString icons = qEnvironmentVariable("TOB_ICON_DIR", QDir(dataDir_).filePath("icons"));
+        const QString icons = qEnvironmentVariable("TOB_ICON_DIR", QDir(seasons_.root).filePath("icons"));
         setSkillIconDir(icons);
         loadGameImages(dataDir_, icons);
         keywords::load(dataDir_, gameNames(data_, craftData_, dataDir_));
@@ -1115,7 +1103,7 @@ void MainWindow::showTextFile(const QString& file, const QString& title) {
     // The package has the file next to the exe; a checkout keeps it in tools/release (the read-me as ALPHA_README.txt).
     QString path = QDir(QCoreApplication::applicationDirPath()).filePath(file);
     if (!QFileInfo::exists(path))
-        path = QDir(dataDir_).filePath(QString("../tools/release/") + (file == "README.txt" ? "ALPHA_README.txt" : file));
+        path = QDir(seasons_.root).filePath(QString("../tools/release/") + (file == "README.txt" ? "ALPHA_README.txt" : file));
     QFile in(path);
     if (!in.open(QIODevice::ReadOnly | QIODevice::Text)) {
         QMessageBox::information(this, title, tr("%1 was not found next to TorchOfBuilding.exe.").arg(file));
@@ -1174,20 +1162,23 @@ bool MainWindow::confirmDiscard() {
 // Dev: TOB_OPEN=<build.json> opens that build instead. The TOB_SHOT and TOB_UITEST hooks open Mia_Sage_2 (else the
 // owner's Youga) unless TOB_OPEN says otherwise: their checks are written against a full build. TOB_UITEST_FRESH checks
 // the plain start, so it opens as the app does.
-void MainWindow::openStartBuild() {
+QString MainWindow::startBuildPath() const {
     const QString openPath = qEnvironmentVariable("TOB_OPEN");
     const bool devHook = (!qEnvironmentVariableIsEmpty("TOB_SHOT") || !qEnvironmentVariableIsEmpty("TOB_UITEST")) &&
                          !qEnvironmentVariableIsSet("TOB_UITEST_FRESH");
-    const QString example = QDir(dataDir_).filePath("builds/Mia_Sage_2.json");
-    const QString youga = QDir(dataDir_).filePath("builds/youga_ultimate_one.json");
-    const QString shipped = packageStartBuild();
-    if (!openPath.isEmpty() && QFileInfo::exists(openPath)) loadBuildPath(openPath);
-    else if (devHook && QFileInfo::exists(example)) loadBuildPath(example);
-    else if (devHook && QFileInfo::exists(youga)) loadBuildPath(youga);
-    else if (const QString last = lastBuild(); !devHook && prefs::reopenLast() && !last.isEmpty()) loadBuildPath(last);
-    else if (!devHook && !shipped.isEmpty()) {
-        loadBuildPath(shipped);
-        setProperty("startBuild", QFileInfo(shipped).fileName());   // the window check reads it
+    const QString example = QDir(seasons_.root).filePath("builds/Mia_Sage_2.json");
+    const QString youga = QDir(seasons_.root).filePath("builds/youga_ultimate_one.json");
+    if (!openPath.isEmpty() && QFileInfo::exists(openPath)) return openPath;
+    if (devHook && QFileInfo::exists(example)) return example;
+    if (devHook && QFileInfo::exists(youga)) return youga;
+    if (const QString last = lastBuild(); !devHook && prefs::reopenLast() && !last.isEmpty()) return last;
+    return devHook ? QString() : packageStartBuild();
+}
+
+void MainWindow::openStartBuild() {
+    if (const QString path = startBuildPath(); !path.isEmpty()) {
+        loadBuildPath(path);
+        if (path == packageStartBuild()) setProperty("startBuild", QFileInfo(path).fileName());   // the window check reads it
     }
     if (!loaded_) newBuild();   // also when the last build could not be read
 }
@@ -1196,17 +1187,20 @@ void MainWindow::openStartBuild() {
 // data/start_build.txt holds a file name in data/builds (tools/release/package.ps1 -StartBuild writes it). The
 // project's own data folder has none, so the app starts on a fresh build there.
 QString MainWindow::packageStartBuild() const {
-    QFile file(QDir(dataDir_).filePath("start_build.txt"));
+    QFile file(QDir(seasons_.root).filePath("start_build.txt"));
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return {};
     const QString name = QString::fromUtf8(file.readAll()).trimmed();
-    const QString path = QDir(dataDir_).filePath("builds/" + name);
+    const QString path = QDir(seasons_.root).filePath("builds/" + name);
     return !name.isEmpty() && QFileInfo::exists(path) ? path : QString();
 }
 
 void MainWindow::newBuild() {
     if (!confirmDiscard()) return;
+    nlohmann::json build = emptyBuild();
+    build["season"] = seasons_.current;
+    if (opensInItsSeason(build, {}, false, {})) return;
     buildPath_.clear();
-    setBuild(emptyBuild());
+    setBuild(std::move(build));
 }
 
 // The game's log: UE_game.log in the folder set in Settings (the game's install folder, or its Logs folder).
@@ -1670,12 +1664,14 @@ void MainWindow::loadBuildPath(const QString& path) {
         return;
     }
     if (buildfiles::isBackup(path)) {   // a build of its own: Save must not write into the backups
+        if (opensInItsSeason(build, {}, true, tr("Opened a backup as an unsaved build: Save asks where to put it"))) return;
         buildPath_.clear();
         setBuild(std::move(build));
         setDirty(true);
         statusBar()->showMessage(tr("Opened a backup as an unsaved build: Save asks where to put it"), 15000);
         return;
     }
+    if (opensInItsSeason(build, path, false, {})) return addRecent(path);
     buildPath_ = path;
     setBuild(std::move(build));
     addRecent(path);
@@ -1686,7 +1682,7 @@ nlohmann::json MainWindow::sharedNow() { return sharedBuild(data_, craftData_, d
 const nameids::Names& MainWindow::names() {
     if (!names_) {
         const shareids::IdIndex index(data_, craftData_.itemIds, ownerTable(dataDir_, "pactspirit_ids_owner.json").value("servants", nlohmann::json::object()), craftData_.fates);
-        names_ = std::make_unique<nameids::Names>(index.nameTable(), ownerTable(dataDir_, "known_names.json"), nameids::seasonOf(data_.skills));
+        names_ = std::make_unique<nameids::Names>(index.nameTable(), ownerTable(dataDir_, "known_names.json"), season_);
     }
     return *names_;
 }
@@ -1719,6 +1715,7 @@ bool MainWindow::saveBuild() {
 
 void MainWindow::setBuild(nlohmann::json build, bool keepHistory) {
     if (nlohmann::json own = tob::takeVersions(build); !keepHistory) savedVersions_ = versions_ = std::move(own);
+    if (!keepHistory) showSeasonBar(build);
     updateNames(build);
     fillNullEntries(build);   // another tool's empty slots: the tabs read every entry as an object
     if (keepHistory && parked_ && !onlyLooksAt(build)) return sayReadOnly();
@@ -1897,6 +1894,7 @@ void MainWindow::offerRecovery(const nlohmann::json& autosave) {
             .arg(name, time.isValid() ? QLocale().toString(time, QLocale::ShortFormat) : tr("earlier")),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
     if (answer != QMessageBox::Yes) return;   // opening the start build (a clean one) already removed the file
+    if (opensInItsSeason(autosave["build"], path, true, {})) return;
     buildPath_ = path;
     setBuild(autosave["build"]);
     setDirty(true);
@@ -2090,7 +2088,7 @@ void MainWindow::addAnalysisTabs(QTabWidget* tabs) {
     upgrades_->setObjectName("upgradesPage");
     upgrades_->setItemCards([this](const nlohmann::json& item) { return gearEditor_ ? gearEditor_->cardForItem(item) : ItemCard{}; },
                             [this] { return gearEditor_ && gearEditor_->detailsView(); });
-    if (buildlinks::enabled()) {
+    if (buildlinks::enabled() && season_ == seasons_.current) {   // today's prices
         upgrades_->offerPrices();
         connect(upgrades_, &UpgradesPage::pricesWanted, this, [this] {
             buildlinks::fetchPrices(upgrades_, [this](bool, const std::map<int, double>& prices, const QString& error) { upgrades_->setPrices(prices, error); });

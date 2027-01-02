@@ -222,7 +222,9 @@ void VersionHistory::refresh() {
         for (int i = 0; i < static_cast<int>(list.size()); ++i) {
             const int row = static_cast<int>(list.size()) - i;
             cell(row, 0, nameOf(i))->setData(Qt::UserRole, i);
-            cell(row, 1, dateShown(list[i].date));
+            const auto build = tob::versionBuild(window_.versions(), i);
+            const QString season = build ? window_.season(*build) : QString();
+            cell(row, 1, dateShown(list[i].date) + (season.isEmpty() ? QString() : " (" + season + ")"));
             cell(row, 2, list[i].level > 0 ? QString::number(list[i].level) : QString());
             cell(row, 3, list[i].dps && *list[i].dps > 0 ? shortDps(*list[i].dps) : QString());
         }

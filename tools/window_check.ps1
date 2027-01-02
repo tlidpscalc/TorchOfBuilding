@@ -3,7 +3,7 @@
 #   tools\window_check.ps1 dummy notes     only these areas or runs, the ones a change touches
 #   tools\window_check.ps1 -List           their names
 # Runs: fresh (the plain start), recover (after a crash), reopen (the last build), restart (Settings' Restart now: the app it
-# starts writes the report), crash (each way the app can crash leaves its record), exit (closing while the Config tab's passes run, issue #3), language
+# starts writes the report), season (builds of an older season, with a made-up new one; five restarts), crash (each way the app can crash leaves its record), exit (closing while the Config tab's passes run, issue #3), language
 # (Simplified Chinese: the menus and their windows, Settings, the Main panel, the Gear and Skills tabs, the New item window
 # and the Crafter), language_tabs (the Hero and Talents tabs), language_slates (Slates and Pactspirits), language_follower (Follower and Config), language_results
 # (the Summary tab and the results beside the build), language_ru, language_ru_tabs and so on (the same in Russian) and
@@ -24,7 +24,7 @@ $started = Get-Date
 # The areas, from the app's own list (kAreas).
 $source = [IO.File]::ReadAllText((Join-Path $root "app\window_check.cpp"))
 $areas = @([regex]::Matches($source.Substring($source.IndexOf("kAreas[]")), '(?m)^    \{"(\w+)", ') | ForEach-Object { $_.Groups[1].Value })
-$starts = @("fresh", "recover", "reopen", "restart", "crash", "exit", "language", "language_tabs", "language_slates", "language_follower", "language_results", "language_ru", "language_ru_tabs", "language_ru_slates", "language_ru_follower", "language_ru_results", "themeswitch")
+$starts = @("fresh", "recover", "reopen", "restart", "season", "crash", "exit", "language", "language_tabs", "language_slates", "language_follower", "language_results", "language_ru", "language_ru_tabs", "language_ru_slates", "language_ru_follower", "language_ru_results", "themeswitch")
 if ($List) { Write-Host "areas: $($areas -join ' ')"; Write-Host "runs:  $($starts -join ' ')"; exit 0 }
 $Names = @($Names | ForEach-Object { $_ -split "[,\s]+" } | Where-Object { $_ })
 foreach ($n in $Names) {
@@ -56,12 +56,13 @@ else {
     foreach ($g in $groups) { $runs += @{ name = $g -join ", "; env = @{ TOB_UITEST_AREAS = $g -join "," } } }
     $named = @($groups | ForEach-Object { $_ }) + "upgrades"
     $runs += @{ name = "the other areas"; env = @{ TOB_UITEST_AREAS = ($named | ForEach-Object { "-$_" }) -join "," } }
-    $Names = @("fresh", "recover", "reopen", "restart", "crash", "exit", "language", "language_tabs", "language_slates", "language_follower", "language_results", "language_ru", "language_ru_tabs", "language_ru_slates", "language_ru_follower", "language_ru_results")
+    $Names = @("fresh", "recover", "reopen", "restart", "season", "crash", "exit", "language", "language_tabs", "language_slates", "language_follower", "language_results", "language_ru", "language_ru_tabs", "language_ru_slates", "language_ru_follower", "language_ru_results")
 }
 if ($Names -contains "fresh") { $runs += @{ name = "fresh"; env = @{ TOB_UITEST_FRESH = "1" } } }
 if ($Names -contains "recover") { $runs += @{ name = "recover"; env = @{ TOB_UITEST_RECOVER = "1" } } }
 if ($Names -contains "reopen") { $runs += @{ name = "reopen"; env = @{ TOB_UITEST_REOPEN = "1"; TOB_UITEST_FRESH = "1" } } }
 if ($Names -contains "crash") { $runs += @{ name = "crash"; env = @{ TOB_UITEST_CRASH = "1"; TOB_UITEST_FRESH = "1"; TOB_CRASH_SHOT = $env:TOB_CRASH_SHOT } } }
+if ($Names -contains "season") { $runs += @{ name = "season"; env = @{ TOB_UITEST_SEASON = "1"; TOB_UITEST_FRESH = "1" } } }
 if ($Names -contains "restart") { $runs += @{ name = "restart"; env = @{ TOB_UITEST_RESTART = "1"; TOB_UITEST_FRESH = "1" } } }
 foreach ($l in @("language", "zh_CN"), @("language_ru", "ru")) {   # each in parts, side by side
     foreach ($half in @("", "1"), @("_tabs", "tabs"), @("_slates", "slates"), @("_follower", "follower"), @("_results", "results")) {
@@ -130,7 +131,7 @@ function Start-Run($r) {
 $waiting = New-Object Collections.Queue (, $runs)
 while ($running -or $waiting.Count) {
     while ($waiting.Count -and @($running).Count -lt $(if ($waiting.Peek().last) { $lastWith + 1 } else { $atOnce })) { Start-Run $waiting.Dequeue() }
-    foreach ($r in @($running | Where-Object { ($_.process.HasExited -and ($_.name -ne "restart" -or (Test-Path $_.report))) -or ((Get-Date) - $_.since).TotalSeconds -gt $timeoutSecs })) {
+    foreach ($r in @($running | Where-Object { ($_.process.HasExited -and (@("restart", "season") -notcontains $_.name -or (Test-Path $_.report))) -or ((Get-Date) - $_.since).TotalSeconds -gt $timeoutSecs })) {
         $secs = [int]((Get-Date) - $r.since).TotalSeconds
         $problem = ""
         if (-not $r.process.HasExited) { $r.process.Kill(); $problem = "still running after $timeoutSecs s, stopped" }

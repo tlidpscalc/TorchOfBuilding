@@ -1,7 +1,5 @@
 #include "NameIds.h"
 
-#include <algorithm>
-#include <cstdlib>
 #include <set>
 
 namespace nameids {
@@ -114,17 +112,6 @@ Table readTable(const nlohmann::json& ids) {
                 }
             }
     return out;
-}
-
-std::string seasonOf(const nlohmann::json& skills) {
-    int newest = 0;
-    each(&skills, [&](const nlohmann::json* card) {
-        const nlohmann::json* season = at(card, "season");   // tlidb's "SS14Season"
-        if (!season || !season->is_string()) return;
-        const std::string& text = season->get_ref<const std::string&>();
-        if (text.starts_with("SS")) newest = std::max(newest, std::atoi(text.c_str() + 2));
-    });
-    return newest ? "SS" + std::to_string(newest) : std::string();
 }
 
 bool sameButSeason(nlohmann::json a, nlohmann::json b) {

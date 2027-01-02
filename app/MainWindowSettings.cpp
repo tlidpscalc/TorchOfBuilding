@@ -38,7 +38,7 @@ void MainWindow::openSettings() {
                                         .buildsFolder = [this] { return buildsFolder(); },
                                         .openBackups = [this] { return browseBuilds(true, settings_); },
                                         .autosaveChanged = [this] { setAutosaveInterval(); },
-                                        .watchChanged = [this] { if (gameLog_) gameLog_->setWatching(prefs::watchGameLog()); },
+                                        .watchChanged = [this] { if (gameLog_) gameLog_->setWatching(readsGameLog()); },
                                         .dummyChanged = [this](const prefs::Dummy& before) {
                                             for (DummyPage* page : {dummy_, advancedDummy_})
                                                 if (page) page->takeDefaults(before, prefs::dummy());

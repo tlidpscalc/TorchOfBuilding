@@ -36,6 +36,7 @@ void MainWindow::openLink(const QString& link) {
     auto open = [this, failed](const QString& code) {
         const auto build = sharecode::decode(code);
         if (!build) return failed(tr("The link did not hold a TorchOfBuilding build this version can read."));
+        if (opensInItsSeason(*build, {}, true, tr("Opened the build from the link (not saved yet)"))) return;
         buildPath_.clear();
         setBuild(*build);
         setDirty(true);   // not saved anywhere yet

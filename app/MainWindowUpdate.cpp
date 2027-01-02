@@ -18,17 +18,14 @@
 #include <QToolButton>
 
 #include <fstream>
-
-namespace {
+#include <optional>
 
 // Next to the autosave: the app's data folder, or TOB_SETTINGS_DIR (dev runs and the window check).
-QString resumePath() {
+QString MainWindow::resumePath() {
     const QString dir = prefs::dataFolder();
     QDir().mkpath(dir);
     return QDir(dir).filePath("resume_after_update.json");
 }
-
-} // namespace
 
 void MainWindow::addUpdateMenus(QMenu* help) {
     QAction* now = help->addAction(tr("Check for updates..."));
@@ -72,8 +69,11 @@ void MainWindow::startUpdateCheck() {
 }
 
 bool MainWindow::closeForUpdate() {
-    if (!leaveVersion()) return false;
-    if (!writeResume()) return false;   // nothing written: the window stays, nothing is lost
+    return leaveVersion() && closeWith(resumeNow());
+}
+
+bool MainWindow::closeWith(const nlohmann::json& resume) {
+    if (!writeResume(resume)) return false;   // nothing written: the window stays, nothing is lost
     closingForUpdate_ = true;
     if (close()) return true;
     closingForUpdate_ = false;
@@ -81,7 +81,7 @@ bool MainWindow::closeForUpdate() {
     return false;
 }
 
-bool MainWindow::writeResume() {
+nlohmann::json MainWindow::resumeNow() {
     commitEdit();   // an edit still waiting for the recalculation pause
     nlohmann::json resume = {
         {"build", loaded_ ? fileBuild() : nlohmann::json()},
@@ -92,6 +92,10 @@ bool MainWindow::writeResume() {
     };
     if (auto* tabs = findChild<QTabWidget*>("editTabs")) resume["editTab"] = tabs->currentIndex();
     if (auto* tabs = findChild<QTabWidget*>("resultTabs")) resume["resultTab"] = tabs->currentIndex();
+    return resume;
+}
+
+bool MainWindow::writeResume(const nlohmann::json& resume) {
     std::ofstream out(std::filesystem::path(resumePath().toStdWString()));
     out << resume.dump();
     out.close();
@@ -101,10 +105,14 @@ bool MainWindow::writeResume() {
 bool MainWindow::resumeAfterUpdate() {
     QFile in(resumePath());
     if (!in.open(QIODevice::ReadOnly)) return false;
-    const nlohmann::json resume = nlohmann::json::parse(in.readAll().toStdString(), nullptr, false);
+    nlohmann::json resume = nlohmann::json::parse(in.readAll().toStdString(), nullptr, false);
     in.close();
     QFile::remove(resumePath());   // one try only: a file the new version cannot read must not come back every start
     if (!resume.is_object() || !resume.contains("build") || !resume["build"].is_object()) return false;
+    const std::string from = seasondata::of(resume["build"]);
+    std::optional<seasondata::Conversion> converted;
+    if (resume.value("convert", false)) converted = convertHere(resume["build"]);
+    if (converted) resume["build"]["season"] = season_;
     setBuild(resume["build"]);
     buildPath_ = QString::fromStdString(resume.value("path", std::string()));
     if (resume.contains("saved") && resume["saved"].is_object()) {
@@ -116,6 +124,8 @@ bool MainWindow::resumeAfterUpdate() {
     removeAutosave();   // the same unsaved changes: no recovery offer on top
     if (auto* tabs = findChild<QTabWidget*>("editTabs")) tabs->setCurrentIndex(resume.value("editTab", tabs->currentIndex()));
     if (auto* tabs = findChild<QTabWidget*>("resultTabs")) tabs->setCurrentIndex(resume.value("resultTab", tabs->currentIndex()));
+    if (converted) showConversion(*converted, from);
+    if (const QString said = QString::fromStdString(resume.value("said", std::string())); !said.isEmpty()) statusBar()->showMessage(said, 15000);
     if (resume.value("from", std::string()) == TOB_VERSION) return true;   // a restart (restartApp), not an update
     statusBar()->showMessage(tr("Updated from %1 to %2: your build is back as you left it")
                                  .arg(resume.contains("from") ? QString::fromStdString(resume.value("from", std::string())) : tr("an older version"), TOB_VERSION), 15000);
@@ -124,7 +134,7 @@ bool MainWindow::resumeAfterUpdate() {
 
 QString MainWindow::buildsFolder() const {
     if (const QString own = prefs::buildsFolder(); !own.isEmpty() && QDir(own).exists()) return own;   // Settings > Builds
-    const QString examples = QDir(dataDir_).filePath("builds");
+    const QString examples = QDir(seasons_.root).filePath("builds");
     if (!updater::isPackaged()) return examples;
     const QString mine = QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).filePath("TorchOfBuilding");
     QDir().mkpath(mine);

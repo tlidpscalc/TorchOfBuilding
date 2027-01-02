@@ -52,6 +52,7 @@ public:
         std::function<void()> release;
         std::function<void(int)> view, restore;
         std::function<void(nlohmann::json)> setVersions;          // after an Edit or a Delete
+        std::function<QString(const nlohmann::json&)> season;     // a snapshot's, empty when it is the one on screen
     };
     VersionHistory(Window window, QWidget* parent);
 

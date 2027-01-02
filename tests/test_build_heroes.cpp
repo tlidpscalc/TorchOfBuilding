@@ -1493,6 +1493,26 @@ TEST_CASE("Escapist: Blast Nova's bombs (owner, 2026-11-07)") {
     CHECK(bombs({crits, pack, runaway}).hitDps == Approx(critting.hitDps * 1.42 * 1.27));
     // No crits, no Spare Bombs.
     CHECK(bombs({pack, "Cannot inflict Critical Strike"}).castsPerSecond == Approx(2.0));
+    // Only the Main Skill throws bombs (the trait's text; GitHub issue 84): another Projectile Attack keeps its own rate and takes no
+    // bomb lines, but the main skill's bombs Paralyze the dummy for it too.
+    auto second = [&](std::initializer_list<const char*> more) {
+        nlohmann::json build = attackBuild(false, false);
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}};
+        for (const char* l : more) ring["lines"].push_back(l);
+        build["items"].push_back(ring);
+        build["skills"]["active"] = {{{"name", "Test Arrows"}}, {{"name", "Test Arrows"}, {"full_dps", true}}};
+        build["skills"]["main"] = "Test Arrows";
+        const FullDpsResult full = calculateFullDps(attackData(), build);
+        REQUIRE(full.parts.size() == 2);
+        return std::pair{full.parts[0].result, full.parts[1].result};
+    };
+    const double attacking = second({}).second.hitDps;
+    const auto [thrower, other] = second({*nova.begin(), *(nova.begin() + 3), *(nova.begin() + 4), "+20% additional Bomb Damage"});
+    CHECK(thrower.bombThrowsPerSecond == Approx(1.0));
+    CHECK(other.bombThrowsPerSecond == 0.0);
+    CHECK(other.hitDps == Approx(attacking));
+    CHECK(second({*nova.begin(), *(nova.begin() + 3), *(nova.begin() + 4),
+                  "Continuously inflicts enemies within 10 m of the bomb with Paralysis and Slow"}).second.hitDps == Approx(attacking * 1.15));
     // A melee attack throws no bombs: the bomb lines do nothing.
     const SkillDpsResult strike = alone("Test Strike");
     CHECK(bombs({"+20% additional Bomb Damage", "Continuously inflicts enemies within 10 m of the bomb with Paralysis and Slow"}, {}, "Test Strike")

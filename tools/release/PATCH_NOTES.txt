@@ -9,6 +9,8 @@ Skills
   the first slot one is your main skill, so "+Main Skill Level" reaches it; the skill that feeds it needs its Full DPS box ticked.
 - Ignite, Wilt and Trauma need a hit that deals damage. Skills whose hits deal none (damage over time only, curses, attacks with
   no weapon or flat damage) no longer get DPS from them.
+- Escapist Bing (Blast Nova): only your main skill throws bombs. Other skills in Full DPS now attack at their own rate, without the
+  bomb speed, quantity and damage.
 - Rosa: Mercury Baptism puts an Infiltration on the enemy only while one of your non-Channeled Attacks deals Elemental hit damage.
 
 Gear

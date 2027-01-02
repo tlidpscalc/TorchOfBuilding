@@ -106,6 +106,9 @@ public:
     // "memory" part). An imported memory's logged base stat value ("logged_base") turns on the +60% revival boost
     // when it matches the boosted value and not the plain one.
     void refreshMemoryLines();
+    // After that: a memory the import put in the inventory (its number `firstNew` or more) that was there already is worn
+    // from there instead, so importing twice adds none.
+    void dropCopies(long long firstNew);
 
     // Base stat value of a memory for its rarity and level: tli-dps-calc's table (setBaseStatTable) when it has
     // the stat, else the attribute curve scaled to the stat.

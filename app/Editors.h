@@ -361,6 +361,7 @@ public:
     // Adds items read from the game log (gamelog::importGear: slot + craft block) to the inventory and wears each in
     // its slot, with `energy[i]` (when given) as item i's Energy. Returns how many were added.
     int importItems(const std::vector<std::pair<std::string, nlohmann::json>>& items, const std::vector<int>& energy = {});
+    long long ownCopy(const nlohmann::json& item, long long worn, const std::set<long long>& taken);
     // An inventory item (no id yet) made by the Crafter from an imported "craft" block, for crafter slot `slot`.
     nlohmann::json itemFromCraft(const std::string& slot, const nlohmann::json& craft, int energy);
     // Adds items (from itemFromCraft) to the inventory, worn nowhere: one change, so one Undo step. How many were added.

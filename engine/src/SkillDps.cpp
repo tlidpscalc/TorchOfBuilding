@@ -904,8 +904,9 @@ TOB_NOINLINE std::optional<SkillDpsResult> curseUptime(const BuildState& build) 
 // Origin Tartarus: Safeguard Ring (owner's clip and ruling, 2027-01-02): each shockwave takes Ignite, Numbed, Frostbite and Wilt off the
 // enemy, and your next hit that inflicts one puts it back, so each is up for the share of the time your hits and chance give
 // (putBackShare; the clip's Numbed, a hit every 1.81 s: 29%, seen 27%). What was taken off leaves its Curse on the enemy and on you, 5 s
-// each time. ASSUMED: the ailments come and go independently; one that only another source inflicts is back at once; the Curses at
-// Lv. 1 (their level is not known), on average over the time they are up, with your Curse Effect as the follower's other Curses. A Curse
+// each time. ASSUMED: the ailments come and go independently; one that only another source inflicts is back at once; the Curses,
+// Lv. 20 (owner's hits, 2027-01-02: 2.7K to 4.1K with the follower, whose Tactical Synergy took increased damage from 229% to 259%:
+// x1.39 is left), on average over the time they are up, with your Curse Effect as the follower's other Curses. A Curse
 // you inflict too is on the enemy once, the stronger of the two (owner, 2027-01-02): the one that gives more DPS.
 struct ClearedAilment {
     const char *ailment, *flag, *curse;
@@ -924,7 +925,7 @@ double inflictChance(const SkillDpsResult& r, const BuildState& build, std::stri
     return 1.0;
 }
 
-constexpr double kClearedCurseTaken = 20.0;   // tlidb, each of the four at Lv. 1
+constexpr double kClearedCurseTaken = 39.0;   // tlidb, each of the four at Lv. 20
 
 void addClearedCurse(BuildState& b, const ClearedAilment& c, double up);
 

@@ -221,12 +221,12 @@ TEST_CASE("Origin Tartarus: Safeguard Ring takes your ailments off and leaves Cu
     const std::string numb = "Inflicts Numbed when dealing Hit Lightning Damage";
     // Without an ailment nothing changes.
     CHECK(run("Ring of Ice", ring).dps == Approx(run("Ring of Ice", other).dps));
-    // Numbed: +5% Lightning while it is up, then Electrocute's 20% on the enemy and on you.
+    // Numbed: +5% Lightning while it is up, then Electrocute's 39% (Lv. 20) on the enemy and on you.
     const SkillDpsResult before = run(skill, other, {numb}), none = run(skill, other), after = run(skill, ring, {numb});
     REQUIRE(before.hitDps == Approx(none.hitDps * 1.05));
     const double every = 1.054, hits = before.castsPerSecond * before.hitsPerCast * before.tangles;
     const double up = calc::putBackShare(hits, 1.0, every), there = 1.0 - calc::notPutBack(hits, 1.0, every);
-    const double curse = 1.0 + 0.2 * (1.0 - std::pow(1.0 - there, 5.0 / every));
+    const double curse = 1.0 + 0.39 * (1.0 - std::pow(1.0 - there, 5.0 / every));
     CHECK(after.hitDps == Approx(none.hitDps * (1.0 + 0.05 * up) * curse));
     CHECK(after.defences.lightningEhp.taken == Approx(before.defences.lightningEhp.taken * curse));
     CHECK(after.defences.fireEhp.taken == Approx(before.defences.fireEhp.taken));
@@ -234,8 +234,8 @@ TEST_CASE("Origin Tartarus: Safeguard Ring takes your ailments off and leaves Cu
     // More hits: closer to always up.
     CHECK(run(skill, ring, {numb, "+300% Cast Speed"}).hitDps / run(skill, other, {"+300% Cast Speed"}).hitDps > after.hitDps / none.hitDps);
     // The same Curse of yours: one of them, the stronger.
-    const SkillDpsResult yours = run(skill, ring, {numb, "+300% Skill Effect Duration"}, 20);   // 39%, always up
-    CHECK(yours.hitDps == Approx(run(skill, other, {numb, "+300% Skill Effect Duration"}, 20).hitDps / 1.05 * (1.0 + 0.05 * up)));
+    const SkillDpsResult yours = run(skill, ring, {numb, "+300% Skill Effect Duration"}, 30);   // 44.5%, always up
+    CHECK(yours.hitDps == Approx(run(skill, other, {numb, "+300% Skill Effect Duration"}, 30).hitDps / 1.05 * (1.0 + 0.05 * up)));
     CHECK(run(skill, ring, {numb, "-98% Skill Effect Duration"}, 20).hitDps == Approx(after.hitDps));   // 0.1 s of every 0.5 s
 }
 
@@ -266,7 +266,7 @@ TEST_CASE("Ignite's and Wilt's damage with Safeguard Ring's shockwaves") {
     const SkillDpsResult steady = with(0.0, ignite), cleared = with(1.054, ignite);
     REQUIRE(steady.ailments.size() == 1);
     const double hits = steady.castsPerSecond * steady.hitsPerCast * steady.tangles;
-    const double scorch = 1.0 + 0.2 * (1.0 - std::pow(calc::notPutBack(hits, 1.0, 1.054), 5.0 / 1.054));
+    const double scorch = 1.0 + 0.39 * (1.0 - std::pow(calc::notPutBack(hits, 1.0, 1.054), 5.0 / 1.054));
     CHECK(cleared.ailments[0].dps == Approx(steady.ailments[0].dps * calc::putBackShare(hits, 1.0, 1.054) * scorch));
     CHECK(with(1e-3, ignite).ailments[0].dps < steady.ailments[0].dps * 0.01);
     const std::vector<std::string> trauma{"+100% chance to inflict Trauma", "Adds 10 - 10 Base Trauma Damage"};

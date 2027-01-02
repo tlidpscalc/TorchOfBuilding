@@ -89,7 +89,7 @@ by another developer, not by TorchOfBuilding. The app uses it only when you ask:
 
 ## Update checks
 
-Once a day when it starts (switch it off under **Settings → General → Check for updates on start**), and whenever you choose
+When it starts and every hour while it is open (switch it off under **Settings → General → Check for updates**), and whenever you choose
 **Help → Check for updates**, the app asks GitHub's public release list whether a newer version exists. Nothing about
 you or your builds is sent; GitHub sees the request as it sees any visit
 ([GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).

@@ -11562,6 +11562,14 @@ Recover them?</source>
         <source>Your weapon cannot use this skill, and nothing triggers it.</source>
         <translation type="unfinished">当前武器无法使用该技能，也没有任何效果触发它。</translation>
     </message>
+    <message>
+        <source>Update %1</source>
+        <translation type="unfinished">更新 %1</translation>
+    </message>
+    <message>
+        <source>TorchOfBuilding %1 is out (you have %2). Click to see what is new and to update.</source>
+        <translation type="unfinished">TorchOfBuilding %1 已发布（当前为 %2）。点击查看更新内容并更新。</translation>
+    </message>
 </context>
 <context>
     <name>MobTable</name>
@@ -13148,14 +13156,6 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">更新与链接</translation>
     </message>
     <message>
-        <source>Check for updates on start</source>
-        <translation type="unfinished">启动时检查更新</translation>
-    </message>
-    <message>
-        <source>Once a day, look for a new version on GitHub when TorchOfBuilding starts.</source>
-        <translation type="unfinished">每天一次，在 TorchOfBuilding 启动时到 GitHub 上查看是否有新版本。</translation>
-    </message>
-    <message>
         <source>Open torchofbuilding:// links from websites</source>
         <translation type="unfinished">打开网站上的 torchofbuilding:// 链接</translation>
     </message>
@@ -13468,6 +13468,14 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     <message>
         <source>The level a Pactspirit starts at when you put it on a portrait. The Pactspirits tab&apos;s list shows its major node and DPS at this level. Pactspirits already in a build keep their level.</source>
         <translation type="unfinished">将契灵放到头像位时的初始等级。契灵页的列表按此等级显示其主节点和 DPS。构筑中已有的契灵保持原等级。</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation type="unfinished">检查更新</translation>
+    </message>
+    <message>
+        <source>Look for a new version on GitHub when TorchOfBuilding starts and every hour while it is open. A new version shows at the right of the menu bar.</source>
+        <translation type="unfinished">在 TorchOfBuilding 启动时以及打开期间每小时到 GitHub 上查看是否有新版本。新版本会显示在菜单栏右侧。</translation>
     </message>
 </context>
 <context>

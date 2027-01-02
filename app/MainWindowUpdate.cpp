@@ -1,4 +1,4 @@
-// The window's part of the updates (Updater.h): the menus, the daily check, and the hand-over that reopens the build
+// The window's part of the updates (Updater.h): the menus, the checks and their notice, and the hand-over that reopens the build
 // where the player was. Kept out of MainWindow.cpp so its constructor does not grow.
 #include "MainWindow.h"
 #include "tob/Versions.h"
@@ -14,6 +14,8 @@
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QTimer>
+#include <QToolBar>
+#include <QToolButton>
 
 #include <fstream>
 
@@ -31,14 +33,42 @@ QString resumePath() {
 void MainWindow::addUpdateMenus(QMenu* help) {
     QAction* now = help->addAction(tr("Check for updates..."));
     now->setObjectName("checkUpdates");
-    connect(now, &QAction::triggered, this, [this] { updater::run(this, true, [this] { return closeForUpdate(); }); });
+    connect(now, &QAction::triggered, this, [this] { updater::run(this, updater::Asked::Manual, updateWindow()); });
+    // The notice stands at the right end of the menu bar, hidden until a check finds a newer version.
+    auto* bar = findChild<QToolBar*>();
+    auto* gap = new QWidget;
+    gap->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    bar->addWidget(gap);
+    auto* button = new QToolButton;
+    button->setObjectName("updateNotice");
+    theme::onChange(button, [button] { button->setStyleSheet(theme::colouredButton(theme::current().gold, "QToolButton")); });
+    updateNotice_ = bar->addWidget(button);
+    updateNotice_->setVisible(false);
+}
+
+updater::Window MainWindow::updateWindow() {
+    return {[this] { return closeForUpdate(); }, [this](const updater::Release* newer) { showUpdateNotice(newer); }};
+}
+
+void MainWindow::showUpdateNotice(const updater::Release* newer) {
+    updateNotice_->setVisible(newer != nullptr);
+    if (!newer) return;
+    auto* button = findChild<QToolButton*>("updateNotice");
+    // Short ("Update 0.15.3"): without room for it, the bar would put it away behind its overflow button.
+    button->setText(tr("Update %1").arg(newer->version.section('-', 0, 0)));
+    button->setToolTip(tr("TorchOfBuilding %1 is out (you have %2). Click to see what is new and to update.").arg(newer->version, TOB_VERSION));
+    button->disconnect(this);
+    connect(button, &QToolButton::clicked, this, [this, release = *newer] { updater::show(this, release, updateWindow()); });
 }
 
 void MainWindow::startUpdateCheck() {
     // Only a packaged copy looks by itself (a checkout updates through git); never for the dev hooks.
     if (!updater::isPackaged() || !qEnvironmentVariableIsEmpty("TOB_UITEST") || !qEnvironmentVariableIsEmpty("TOB_SHOT"))
         return;
-    QTimer::singleShot(3000, this, [this] { updater::run(this, false, [this] { return closeForUpdate(); }); });
+    QTimer::singleShot(3000, this, [this] { updater::run(this, updater::Asked::Start, updateWindow()); });
+    auto* hourly = new QTimer(this);
+    connect(hourly, &QTimer::timeout, this, [this] { updater::run(this, updater::Asked::Background, updateWindow()); });
+    hourly->start(std::chrono::hours(1));
 }
 
 bool MainWindow::closeForUpdate() {

@@ -233,7 +233,8 @@ void SettingsDialog::addGeneral() {
              });
 
     addHeading(pane, tr("Updates and links"));
-    addCheck(pane, tr("Check for updates on start"), tr("Once a day, look for a new version on GitHub when TorchOfBuilding starts."),
+    addCheck(pane, tr("Check for updates"), tr("Look for a new version on GitHub when TorchOfBuilding starts and every hour while it is open. "
+             "A new version shows at the right of the menu bar."),
              "settingCheckUpdates", updater::checkOnStart, updater::setCheckOnStart);
     addCheck(pane, tr("Open torchofbuilding:// links from websites"),
              tr("Lets buttons such as TLI Companion's \"Open in TorchOfBuilding\" open a build here. Registered for your "

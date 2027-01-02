@@ -13,10 +13,14 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QProcess>
+#include <QPushButton>
+#include <QSettings>
 #include <QTabWidget>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
+#include <QToolBar>
+#include <QToolButton>
 
 #include <map>
 
@@ -176,6 +180,62 @@ void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& 
     qunsetenv("TOB_UPDATE_URL");
 }
 
+// The button at the right of the menu bar: a background check shows it without the dialog, a click opens the dialog once,
+// Skip hides it and keeps it hidden, and with the setting off nothing is asked.
+void checkNotice(QWidget& w, const std::function<void(bool, const QString&)>& check, const updater::Window& on) {
+    auto* button = w.findChild<QToolButton*>("updateNotice");
+    auto* bar = w.findChild<QToolBar*>();
+    if (!button || !bar) return check(false, "the menu bar has the update notice");
+    check(button->isHidden(), "no update notice before a check finds one");
+
+    int asked = 0;
+    Files server;
+    server.listen(QHostAddress::LocalHost);
+    const QString base = QString("http://127.0.0.1:%1").arg(server.serverPort());
+    const std::string package = updater::packageName("99.0.0").toStdString();
+    server.files["/releases?per_page=20"] = QByteArray::fromStdString(
+        nlohmann::json::array({{{"tag_name", "v99.0.0"}, {"body", "things"}, {"html_url", "https://example.invalid/release"},
+                                {"assets", {{{"name", package}, {"browser_download_url", (base + "/zip").toStdString()}},
+                                            {{"name", package + ".sha256"}, {"browser_download_url", (base + "/sha").toStdString()}}}}}}).dump());
+    qputenv("TOB_UPDATE_URL", base.toUtf8());
+    const auto dialogs = [&] { return w.findChildren<QDialog*>("updateDialog").size(); };
+    // Runs a check to its answer.
+    const auto run = [&](updater::Asked how, int ms = 10000) {
+        const int before = asked;
+        updater::run(&w, how, {on.closeForUpdate, [&](const updater::Release* newer) { ++asked; on.notice(newer); }});
+        return waitUntil([&] { return asked > before; }, ms);
+    };
+    const bool answered = run(updater::Asked::Background);
+    QApplication::processEvents();
+    check(answered && button->isVisible() && button->text().contains("99.0.0") && dialogs() == 0,
+          "a background check shows the new version on the menu bar and opens nothing");
+    check(bar->width() - button->geometry().right() < 20, "the notice stands at the right end of the menu bar");
+    if (const QString shot = qEnvironmentVariable("TOB_UPDATE_SHOT"); !shot.isEmpty()) w.grab().save(shot);
+    button->click();
+    button->click();
+    check(dialogs() == 1, "a click on it opens the update window, once");
+    if (auto* skip = w.findChild<QPushButton*>("updateSkip")) skip->click();
+    waitUntil([&] { return dialogs() == 0; }, 2000);
+    check(button->isHidden() && dialogs() == 0, "Skip this version hides the notice");
+    check(run(updater::Asked::Background) && button->isHidden(), "a skipped version stays hidden");
+
+    QSettings().remove("update/skip");
+    QSettings().remove("update/lastCheck");
+    const bool first = run(updater::Asked::Start) && dialogs() == 1;
+    for (auto* d : w.findChildren<QDialog*>("updateDialog")) delete d;
+    const bool second = run(updater::Asked::Start) && dialogs() == 0;
+    check(first && second && button->isVisible(), "on start the update window opens once a day, the notice shows every time");
+
+    updater::setCheckOnStart(false);
+    check(!run(updater::Asked::Background, 300) && !run(updater::Asked::Start, 300), "with Check for updates off the app does not look");
+    updater::setCheckOnStart(true);
+    QSettings().remove("update/lastCheck");
+    on.notice(nullptr);
+    QApplication::processEvents();   // the bar hides it when it is laid out next
+    check(button->isHidden(), "the notice goes when nothing newer is out");
+    qunsetenv("TOB_UPDATE_URL");
+}
+
 // The hand-over script on a scratch install: waits for the app to end, copies, keeps the player's files.
 void checkSwap(const std::function<void(bool, const QString&)>& check, const QString& scratch, QStringList& lines) {
     const QString folder = QDir(scratch).filePath(QString::fromUtf8("swap/\u0418\u0433\u0440\u044b \u51dd's"));   // letters no one code page has
@@ -224,7 +284,7 @@ void checkSwap(const std::function<void(bool, const QString&)>& check, const QSt
 // The build as the player left it, reopened by the next version: unsaved edits, the file and the open tabs.
 void checkUpdates(QWidget& w, const std::function<void(bool, const QString&)>& check, QStringList& lines) {
     check(w.findChild<QAction*>("checkUpdates") && windowcheck::setting(w, "settingCheckUpdates"),
-          "Help has Check for updates and Settings has Check for updates on start");
+          "Help has Check for updates and Settings has Check for updates");
     checkVersions(check);
     QTemporaryDir scratch;
     checkDownload(w, check, scratch.path());
@@ -234,6 +294,7 @@ void checkUpdates(QWidget& w, const std::function<void(bool, const QString&)>& c
     auto* edit = w.findChild<QTabWidget*>("editTabs");
     auto* result = w.findChild<QTabWidget*>("resultTabs");
     if (!mw || !edit || !result) return check(false, "the window and its tabs are found");
+    checkNotice(w, check, mw->updateWindow());
     const nlohmann::json before = mw->build_, savedBefore = mw->saved_;
     const QString pathBefore = mw->buildPath_;
     const bool dirtyBefore = mw->dirty_;

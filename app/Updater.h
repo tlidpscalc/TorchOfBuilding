@@ -7,8 +7,9 @@
 class QObject;
 class QWidget;
 
-// Updates from the GitHub releases (tools/release/publish.ps1 makes them): a check on start (at most once a day, can be
-// switched off) and Help -> Check for updates. "Update now" downloads the release's zip, checks it against the
+// Updates from the GitHub releases (tools/release/publish.ps1 makes them): a check on start and every hour while the
+// app is open (can be switched off; a new version shows as a button at the right of the menu bar, and once a day on start as
+// the dialog) and Help -> Check for updates. "Update now" downloads the release's zip, checks it against the
 // .sha256 published with it, unpacks it, and hands over to a small script (.cmd, on Linux .sh) that waits for the app to
 // close, puts the new files over the old ones (files the player made stay) and starts it again. Only a packaged copy in a
 // folder it may write updates itself (data/package.json, written by package.ps1); elsewhere the release page opens instead.
@@ -50,13 +51,24 @@ void prepare(QObject* context, const Release& release, const QString& install, P
 // are matched: a process id is used again once it is free.
 QString writeSwapScript(const QString& from, const QString& install, qint64 pid, const QString& image);
 
-// Settings: the check on start, and a version the player chose to skip.
+// Settings: the checks the app makes by itself, and a version the player chose to skip.
 bool checkOnStart();
 void setCheckOnStart(bool on);
 
-// The start-up check (once a day, not for a version the player skipped) and Help -> Check for updates (`manual`: says
-// so when there is nothing new). Shows the dialog; once "Update now" has the update ready, `closeForUpdate` closes the
-// app (true) and the hand-over starts, or keeps it open (false) and nothing happens.
-void run(QWidget* window, bool manual, std::function<bool()> closeForUpdate);
+// What the window gives: `closeForUpdate` closes the app once "Update now" has the update ready (true: the hand-over
+// starts), or keeps it open (false) and nothing happens. `notice` is told the newer version to show on the menu bar, or
+// null for none: nothing newer, or one the player skipped.
+struct Window {
+    std::function<bool()> closeForUpdate;
+    std::function<void(const Release* newer)> notice;
+};
+
+// Start: the dialog too, but at most once a day; Background: only the notice; neither for a skipped version or with the
+// setting off. Manual (Help -> Check for updates): the dialog, or that there is nothing new, or what went wrong.
+enum class Asked { Start, Background, Manual };
+void run(QWidget* window, Asked asked, const Window& on);
+
+// The dialog with the release's notes: update, skip or later. One that is open already is brought to the front.
+void show(QWidget* window, const Release& release, const Window& on);
 
 } // namespace updater

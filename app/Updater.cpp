@@ -167,8 +167,6 @@ void startHidden(const QString& script) {
     process.startDetached();
 }
 
-void showUpdate(QWidget* window, const Release& release, std::function<bool()> closeForUpdate);
-
 } // namespace
 
 int compareVersions(const QString& a, const QString& b) {
@@ -334,24 +332,28 @@ bool checkOnStart() { return QSettings().value("update/checkOnStart", true).toBo
 
 void setCheckOnStart(bool on) { QSettings().setValue("update/checkOnStart", on); }
 
-void run(QWidget* window, bool manual, std::function<bool()> closeForUpdate) {
-    if (!manual) {
+void run(QWidget* window, Asked asked, const Window& on) {
+    const bool manual = asked == Asked::Manual;
+    if (!manual && !checkOnStart()) return;
+    bool dialog = manual;
+    if (asked == Asked::Start) {
         QSettings settings;
         const QString today = QDate::currentDate().toString(Qt::ISODate);
-        if (!checkOnStart() || settings.value("update/lastCheck").toString() == today) return;
+        dialog = settings.value("update/lastCheck").toString() != today;
         settings.setValue("update/lastCheck", today);
     }
-    check(window, [window, manual, closeForUpdate](bool ok, const Release* newer, const QString& error) {
+    check(window, [window, manual, dialog, on](bool ok, const Release* newer, const QString& error) {
         if (!ok) {
             if (manual) QMessageBox::warning(window, QCoreApplication::translate("Updater", "Check for updates"), QCoreApplication::translate("Updater", "Could not check for updates: %1").arg(error));
             return;
         }
+        const bool skipped = newer && QSettings().value("update/skip").toString() == newer->version;
+        on.notice(skipped ? nullptr : newer);
         if (!newer) {
             if (manual) QMessageBox::information(window, QCoreApplication::translate("Updater", "Check for updates"), QCoreApplication::translate("Updater", "TorchOfBuilding %1 is the newest version.").arg(TOB_VERSION));
             return;
         }
-        if (!manual && QSettings().value("update/skip").toString() == newer->version) return;
-        showUpdate(window, *newer, closeForUpdate);
+        if (dialog && (manual || !skipped)) show(window, *newer, on);
     });
 }
 
@@ -382,7 +384,13 @@ void applyUpdate(QWidget* window, const Release& release, std::function<bool()> 
             });
 }
 
-void showUpdate(QWidget* window, const Release& release, std::function<bool()> closeForUpdate) {
+} // namespace
+
+void show(QWidget* window, const Release& release, const Window& on) {
+    if (auto* open = window->findChild<QDialog*>("updateDialog")) {
+        open->raise();
+        return open->activateWindow();
+    }
     auto* dialog = new QDialog(window);
     dialog->setObjectName("updateDialog");
     dialog->setAttribute(Qt::WA_DeleteOnClose);
@@ -402,22 +410,22 @@ void showUpdate(QWidget* window, const Release& release, std::function<bool()> c
     QPushButton* update = buttons->addButton(inPlace ? QCoreApplication::translate("Updater", "Update now") : QCoreApplication::translate("Updater", "Open download page"), QDialogButtonBox::AcceptRole);
     update->setObjectName("updateNow");
     QPushButton* skip = buttons->addButton(QCoreApplication::translate("Updater", "Skip this version"), QDialogButtonBox::DestructiveRole);
+    skip->setObjectName("updateSkip");
     buttons->addButton(QCoreApplication::translate("Updater", "Later"), QDialogButtonBox::RejectRole);
     layout->addWidget(buttons);
-    QObject::connect(skip, &QPushButton::clicked, dialog, [dialog, release] {
+    QObject::connect(skip, &QPushButton::clicked, dialog, [dialog, release, on] {
         QSettings().setValue("update/skip", release.version);
+        on.notice(nullptr);
         dialog->close();
     });
     QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::close);
-    QObject::connect(update, &QPushButton::clicked, dialog, [dialog, window, release, inPlace, closeForUpdate] {
+    QObject::connect(update, &QPushButton::clicked, dialog, [dialog, window, release, inPlace, on] {
         dialog->close();
-        if (inPlace) applyUpdate(window, release, closeForUpdate);
+        if (inPlace) applyUpdate(window, release, on.closeForUpdate);
         else QDesktopServices::openUrl(QUrl(release.page));
     });
     dialog->resize(560, 420);
     dialog->show();
 }
-
-} // namespace
 
 } // namespace updater

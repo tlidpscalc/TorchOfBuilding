@@ -3,6 +3,7 @@
 #include "CraftDialog.h"
 #include "NameIds.h"
 #include "Theme.h"
+#include "Updater.h"
 #include "tob/GameData.h"
 
 #include <QElapsedTimer>
@@ -71,6 +72,7 @@ class MainWindow : public QMainWindow {
     Q_OBJECT
 
 public:
+    void showUpdateNotice(const updater::Release* newer);   // the button at the right of the menu bar; null hides it
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
     // The window check: an import's checks on the tab named (Gear, Hero, ...), as the game import shows them.
@@ -258,11 +260,14 @@ private:
     // After an import, `logText` (the log's last character) gives the in-game sheet to send along.
     void shareCurrentBuild(const QStringList& logNotes = {}, const std::string* logText = nullptr);
     double headlineDps_ = 0.0;   // the DPS panel's headline (Full DPS when shown), 0 with no main skill
-    // Updates (MainWindowUpdate.cpp, Updater.h): Help -> Check for updates, the daily check of a packaged copy, and
+    // Updates (MainWindowUpdate.cpp, Updater.h): Help -> Check for updates, a packaged copy's own checks
+    // (on start and every hour), the button at the right of the menu bar while a newer version is out, and
     // the hand-over: the build as it is (unsaved edits too), its file and the open tabs are written aside, the window
     // closes without asking, and the new version reopens there.
     void addUpdateMenus(QMenu* help);
     void startUpdateCheck();
+    updater::Window updateWindow();
+    QAction* updateNotice_ = nullptr;
     bool closeForUpdate();
     bool writeResume();         // the build, its file and the open tabs, for the next start
     friend void checkUpdates(QWidget& w, const std::function<void(bool, const QString&)>& check, QStringList& lines);

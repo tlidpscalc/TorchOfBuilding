@@ -318,6 +318,14 @@ void checkMain(MainWindow& w, const Check& check, const QString& shots) {
             menu->adjustSize();
             save(*menu, QString("menu_%1").arg(entries));
         }
+    // The update notice at the right of the menu bar.
+    const updater::Release newer{.version = "99.99.99-alpha"};
+    w.showUpdateNotice(&newer);
+    if (auto* notice = w.findChild<QToolButton*>("updateNotice"))
+        for (const QString& t : {notice->text(), notice->toolTip().remove("-alpha")})
+            if (++entries; english(t)) left << t;
+    save(w, "update_notice");
+    w.showUpdateNotice(nullptr);
     for (const QTabWidget* tabs : w.findChildren<QTabWidget*>())
         if (tabs->objectName() == "editTabs" || tabs->objectName() == "resultTabs")
             for (int i = 0; i < tabs->count(); ++i)

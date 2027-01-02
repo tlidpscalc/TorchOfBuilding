@@ -11562,6 +11562,14 @@ Recover them?</source>
         <source>Your weapon cannot use this skill, and nothing triggers it.</source>
         <translation type="unfinished">Ваше оружие не подходит для этого навыка, и ничто его не запускает.</translation>
     </message>
+    <message>
+        <source>Update %1</source>
+        <translation type="unfinished">Обновление %1</translation>
+    </message>
+    <message>
+        <source>TorchOfBuilding %1 is out (you have %2). Click to see what is new and to update.</source>
+        <translation type="unfinished">Вышла версия TorchOfBuilding %1 (у вас %2). Нажмите, чтобы узнать, что нового, и обновиться.</translation>
+    </message>
 </context>
 <context>
     <name>MobTable</name>
@@ -13148,14 +13156,6 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">Обновления и ссылки</translation>
     </message>
     <message>
-        <source>Check for updates on start</source>
-        <translation type="unfinished">Проверять обновления при запуске</translation>
-    </message>
-    <message>
-        <source>Once a day, look for a new version on GitHub when TorchOfBuilding starts.</source>
-        <translation type="unfinished">Раз в день при запуске TorchOfBuilding искать новую версию на GitHub.</translation>
-    </message>
-    <message>
         <source>Open torchofbuilding:// links from websites</source>
         <translation type="unfinished">Открывать ссылки torchofbuilding:// с сайтов</translation>
     </message>
@@ -13468,6 +13468,14 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     <message>
         <source>The level a Pactspirit starts at when you put it on a portrait. The Pactspirits tab&apos;s list shows its major node and DPS at this level. Pactspirits already in a build keep their level.</source>
         <translation type="unfinished">Уровень, с которого начинает дух контракта, когда вы ставите его на портрет. Список на вкладке духов контракта показывает его большой узел и DPS на этом уровне. Духи контракта, которые уже есть в сборке, сохраняют свой уровень.</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation type="unfinished">Проверять обновления</translation>
+    </message>
+    <message>
+        <source>Look for a new version on GitHub when TorchOfBuilding starts and every hour while it is open. A new version shows at the right of the menu bar.</source>
+        <translation type="unfinished">Искать новую версию на GitHub при запуске TorchOfBuilding и каждый час, пока приложение открыто. Новая версия показывается справа в строке меню.</translation>
     </message>
 </context>
 <context>

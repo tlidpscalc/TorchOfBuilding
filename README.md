@@ -91,8 +91,8 @@ On Linux, [download the latest `-linux-app-x64.tar.gz`](https://tob-feedback.tor
 it (64-bit; Ubuntu 22.04, Debian 12, Fedora, SteamOS 3 or newer). It appears about 20 minutes after a release. The
 `-linux-x64.zip` beside it is only the command-line calculator for other tools.
 
-The app looks for a new version once a day (**Settings → General → Check for updates on start**) and on
-**Help → Check for updates**. Updating keeps your builds: new builds are saved in `Documents\TorchOfBuilding`,
+The app looks for a new version when it starts and every hour (**Settings → General → Check for updates**), shows it
+at the right of its menu bar, and looks when you choose **Help → Check for updates**. Updating keeps your builds: new builds are saved in `Documents\TorchOfBuilding`,
 outside the app's folder. Example builds are in `data\builds` (**File → Open**).
 
 ## Importing from the game

@@ -239,6 +239,35 @@ TEST_CASE("Origin Tartarus: Safeguard Ring takes your ailments off and leaves Cu
     CHECK(run(skill, ring, {numb, "-98% Skill Effect Duration"}, 20).hitDps == Approx(after.hitDps));   // 0.1 s of every 0.5 s
 }
 
+TEST_CASE("Origin Tartarus: Safeguard Ring takes your Tenacity Blessing off and leaves Timid") {
+    const auto run = [](const char* follower, std::vector<std::string> lines, nlohmann::json vars = nlohmann::json::object()) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Chain Lightning";
+        build["skills"]["active"] = {{{"name", "Chain Lightning"}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        build["follower"] = {{"name", "Test"}, {"skills", {{{"name", follower}}}}};
+        build["config"]["vars"] = vars;
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const char *ring = "Origin Tartarus: Safeguard Ring I", *other = "Tartarus: Speed Phantom I";
+    const std::string slow = "Gains a stack of Tenacity Blessing upon inflicting damage. Interval: 1 s", sacrifice = "Changes the base effect of Tenacity Blessing to: +8% additional damage";
+    // Nothing to take off: no Timid.
+    CHECK(run(ring, {}).dps == Approx(run(other, {}).dps));
+    CHECK(run(ring, {"Own 2 additional stacks of Tenacity Blessing"}).dps == Approx(run(other, {"Own 2 additional stacks of Tenacity Blessing"}).dps));
+    // A count set by hand stays; Timid is always up, on the enemy and on your hits taken, not your damage over time taken.
+    const SkillDpsResult held = run(other, {}, {{"tenacity blessing", 4.0}}), timid = run(ring, {}, {{"tenacity blessing", 4.0}});
+    CHECK(timid.hitDps == Approx(held.hitDps * 1.39));
+    CHECK(timid.defences.physicalEhp.taken == Approx(held.defences.physicalEhp.taken * 1.39));
+    CHECK(timid.defences.physicalEhp.dotEhp == Approx(held.defences.physicalEhp.dotEhp));
+    CHECK(run(ring, {"Immune to Curses"}, {{"tenacity blessing", 4.0}}).defences.physicalEhp.taken == Approx(held.defences.physicalEhp.taken));
+    // Gained slowly: what comes back between two shockwaves, r x 1.054 / 2 on average.
+    const double rate = 1.0 / (1.0 + 1.0 / (held.castsPerSecond * held.hitsPerCast * held.tangles)), there = rate * 1.054;
+    REQUIRE(there < 1.0);
+    const double base = run(other, {}).hitDps, curse = 1.0 + 0.39 * (1.0 - std::pow(1.0 - there, 5.0 / 1.054));
+    REQUIRE(run(other, {slow, sacrifice}).hitDps == Approx(base * 1.32));
+    CHECK(run(ring, {slow, sacrifice}).hitDps == Approx(base * (1.0 + 0.08 * there / 2.0) * curse));
+}
+
 TEST_CASE("An ailment taken off at an interval: its share of the time up") {
     // The clip: a Numbing hit every 1.81 s, a shockwave every 1.054 s.
     CHECK(calc::putBackShare(1.0 / 1.81, 1.0, 1.054) == Approx(1.054 / 1.81 / 2.0));

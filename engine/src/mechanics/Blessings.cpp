@@ -389,6 +389,7 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
     }
     devourBlessing(t, rate, configured.has_value(), regular);   // NewGod.cpp
     if (source) loseBlessings(t, rate, gains + alsoGains, configured.has_value(), regular);   // StackLoss.cpp
+    shockwaveTakes(t, rate, configured.has_value(), regular);
     // Cold Start (owner, 2026-11-09): the regular stacks build up from 0 at the gain a second (each source's interval
     // counted), the permanent ones held from town. Without the rates (no first pass) they come at the first hit.
     if (source && regular > 0.0)

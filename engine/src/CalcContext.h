@@ -670,6 +670,7 @@ struct CalcContext {
     double takeEvery(double period, double rate, bool configured, double& held, double wait = 0.0);   // NewGod.cpp
     double blessingGainKept(const std::string& t);   // StackLoss.cpp, a Netherrealm map's losses
     void loseBlessings(const std::string& t, double rate, double gains, bool configured, double& regular);
+    void shockwaveTakes(const std::string& t, double rate, bool configured, double& regular);
     void devourBlessing(const std::string& t, double rate, bool configured, double& regular);   // NewGod.cpp
     double devourFervor(double rating, double perSecond, bool fixed);   // NewGod.cpp
     double miraculousGains();   // Blessings.cpp: Miraculous Gain's triggers a second

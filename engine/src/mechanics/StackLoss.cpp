@@ -60,4 +60,16 @@ void CalcContext::loseBlessings(const std::string& t, double rate, double gains,
     }
 }
 
+// Origin Tartarus: Safeguard Ring: "Removes Tenacity Blessing from all units within Sentry range when this skill releases a shockwave,
+// inflicting Timid Curse on all units upon successful removal" (owner asked for it, 2027-01-02). All the regular stacks go at each
+// shockwave and come back at the gain a second; the share of the shockwaves that find a stack is what brings Timid (SkillDps.cpp
+// clearedAilments). ASSUMED: permanent "additional" stacks stay and bring no Timid, as for a New God's devouring.
+void CalcContext::shockwaveTakes(const std::string& t, double rate, bool configured, double& regular) {
+    const double every = build.ailmentsClearedEvery;
+    if (t != "Tenacity" || every <= 0.0 || regular <= 0.0) return;
+    r.tenacityThereAtShockwave = configured ? 1.0 : std::min(1.0, rate * every);
+    takeEvery(every, rate, configured, regular);   // NewGod.cpp
+    r.breakdown.add("Buffs", std::format("{} Blessing: taken off by Safeguard Ring every {:.2f} s, {:.2f} stacks held on average", t, every, regular));
+}
+
 } // namespace tob::calc

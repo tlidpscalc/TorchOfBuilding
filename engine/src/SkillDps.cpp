@@ -908,10 +908,12 @@ TOB_NOINLINE std::optional<SkillDpsResult> curseUptime(const BuildState& build) 
 // Lv. 20 (owner's hits, 2027-01-02: 2.7K to 4.1K with the follower, whose Tactical Synergy took increased damage from 229% to 259%:
 // x1.39 is left), on average over the time they are up, with your Curse Effect as the follower's other Curses. A Curse
 // you inflict too is on the enemy once, the stronger of the two (owner, 2027-01-02): the one that gives more DPS.
+// Tenacity Blessing taken off you leaves Timid the same way.
 struct ClearedAilment {
     const char *ailment, *flag, *curse;
-    DamageType type;
+    std::optional<DamageType> type;   // none: Timid, all Hit Damage
 };
+constexpr ClearedAilment kTimid{"", "", "Timid", std::nullopt};   // for Tenacity Blessing taken off you (StackLoss.cpp shockwaveTakes)
 constexpr ClearedAilment kCleared[] = {{"Ignite", "ignited", "Scorch", DamageType::Fire},
                                        {"Numbed", "numbed", "Electrocute", DamageType::Lightning},
                                        {"Frostbite", "frostbitten", "Biting Cold", DamageType::Cold},
@@ -925,7 +927,7 @@ double inflictChance(const SkillDpsResult& r, const BuildState& build, std::stri
     return 1.0;
 }
 
-constexpr double kClearedCurseTaken = 39.0;   // tlidb, each of the four at Lv. 20
+constexpr double kClearedCurseTaken = 39.0;   // tlidb, each of the five at Lv. 20
 
 void addClearedCurse(BuildState& b, const ClearedAilment& c, double up);
 
@@ -933,8 +935,8 @@ void addClearedCurse(BuildState& b, const ClearedAilment& c, double up);
 void clearedCurse(BuildState& b, const ClearedAilment& c, double up) {
     const EvalContext you{0, 0, &b.config, "", nullptr};
     if (!b.mods.flag("ImmuneToCurses", you)) {
-        Mod onYou = calc::builtin("IncomingDamage", ModType::Additional, kClearedCurseTaken * up, std::format("{} (Safeguard Ring)", c.curse));
-        onYou.damageTypes = bit(c.type);
+        Mod onYou = calc::builtin(c.type ? "IncomingDamage" : "IncomingHitDamage", ModType::Additional, kClearedCurseTaken * up, std::format("{} (Safeguard Ring)", c.curse));
+        if (c.type) onYou.damageTypes = bit(*c.type);
         b.mods.add(std::move(onYou));
     }
     if (std::ranges::find(b.curses, c.curse) == b.curses.end()) return addClearedCurse(b, c, up);
@@ -945,8 +947,8 @@ void clearedCurse(BuildState& b, const ClearedAilment& c, double up) {
 }
 
 void addClearedCurse(BuildState& b, const ClearedAilment& c, double up) {
-    Mod m = calc::builtin("DamageTaken", ModType::Additional, kClearedCurseTaken * up, std::format("{} (Safeguard Ring)", c.curse));
-    m.damageTypes = bit(c.type);
+    Mod m = calc::builtin(c.type ? "DamageTaken" : "HitDamageTaken", ModType::Additional, kClearedCurseTaken * up, std::format("{} (Safeguard Ring)", c.curse));
+    if (c.type) m.damageTypes = bit(*c.type);
     m.effectStat = "CurseEffect";
     m.effectScope = c.curse;
     b.mods.add(std::move(m));
@@ -967,15 +969,18 @@ TOB_NOINLINE std::optional<SkillDpsResult> clearedAilments(const BuildState& bui
     SkillDpsResult r = calculateMainOnly(on);
     const double hits = r.castsPerSecond * r.hitsPerCast * r.tangles;
     std::vector<std::pair<const ClearedAilment*, double>> up;
+    const auto cursedFor = [&](double there) { return 1.0 - std::pow(1.0 - there, kCurseSeconds / every); };
+    const double tenacity = r.tenacityThereAtShockwave;
+    if (tenacity > 0.0) clearedCurse(on, kTimid, cursedFor(tenacity));
     for (const ClearedAilment& c : kCleared) {
         if (std::ranges::find(r.enemyAilments, c.ailment) == r.enemyAilments.end() || hits <= 0.0) continue;
         const double chance = inflictChance(r, on, c.ailment, hits);
         up.emplace_back(&c, build.config.flags.contains(c.flag) || chance <= 0.0 ? 1.0 : calc::putBackShare(hits, chance, every));
         // On the enemy at a shockwave, so its Curse comes: renewed by any of those in the Curse's 5 s.
         const double there = chance <= 0.0 ? 1.0 : 1.0 - calc::notPutBack(hits, chance, every);
-        clearedCurse(on, c, 1.0 - std::pow(1.0 - there, kCurseSeconds / every));
+        clearedCurse(on, c, cursedFor(there));
     }
-    if (up.empty()) return r;
+    if (up.empty() && tenacity <= 0.0) return r;
     r = calculateMainOnly(on);
     const SkillDpsResult full = r;
     for (const auto& [c, share] : up) {

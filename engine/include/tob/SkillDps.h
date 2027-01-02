@@ -253,6 +253,7 @@ struct SkillDpsResult : OwnDefences {
     double whimsyExplosionsPerSecond = 0.0;    // Escapist's (SpellBurst.cpp)
     double manaConsumedPerSecond = 0.0;        // the main skill's Mana costs a second ("for every 10% Mana consumed")
     std::vector<std::string> enemyAilments;     // the ailments on the enemy ("Ignite", "Numbed", ...), for the next pass
+    double tenacityThereAtShockwave = 0.0;      // share of Safeguard Ring's shockwaves that take a Tenacity Blessing off you
     double focusDps = 0.0;      // Focus skills' strikes (Acute Strike, Glacial Spikes, ...), in dps
     double manaRestoreUses = 0.0, manaRestoreHits = 0.0;   // a second, of those that "restores N Mana on hit / when using skills" count
     double metresPerSecond = 0.0;   // you move (movePace, Barrier.h): Thunder Focus' Focus Pts, Tumbleweed Seed

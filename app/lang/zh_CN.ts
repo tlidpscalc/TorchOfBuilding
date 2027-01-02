@@ -8489,6 +8489,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>%1: taken off by Safeguard Ring every %2 s, up %3 of the time</source>
         <translation type="unfinished">%1：绝境阵每 %2 秒将其移除，持续时间占比 %3</translation>
     </message>
+    <message>
+        <source>%1 Blessing: taken off by Safeguard Ring every %2 s, %3 stacks held on average</source>
+        <translation type="unfinished">%1：绝境阵每 %2 秒将其移除，平均保有 %3 层</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

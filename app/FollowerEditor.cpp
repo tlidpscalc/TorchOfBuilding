@@ -24,7 +24,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScreen>
@@ -699,20 +698,6 @@ QStringList linesShown(QStringList lines) {
     return lines;
 }
 
-// A candidate's line; five of them are the app's own words (stackedDebuff).
-QString candidateShown(const QString& line) {
-    static const QRegularExpression deflection(R"(^Gains (\d+) stack\(s\) of Deflection every (\S+) s$)"), taken(R"(^Enemies take \+(\S+)% additional damage$)");
-    if (const auto m = deflection.match(line); m.hasMatch()) return FollowerEditor::tr("Gains %1 stack(s) of Deflection every %2 s").arg(m.captured(1), m.captured(2));
-    static const QRegularExpression fortify(R"(^Gains (\d+) stack\(s\) of Fortify every (\S+) s$)");
-    if (const auto m = fortify.match(line); m.hasMatch()) return FollowerEditor::tr("Gains %1 stack(s) of Fortify every %2 s").arg(m.captured(1), m.captured(2));
-    static const QRegularExpression fortifyLost(R"(^Loses (\d+) stack\(s\) of Fortify every (\S+) s$)");
-    if (const auto m = fortifyLost.match(line); m.hasMatch()) return FollowerEditor::tr("Loses %1 stack(s) of Fortify every %2 s").arg(m.captured(1), m.captured(2));
-    if (const auto m = taken.match(line); m.hasMatch()) return FollowerEditor::tr("Enemies take +%1% additional damage").arg(m.captured(1));
-    static const QRegularExpression timed(R"(^(.*Loses 1 stack of debuff when hit by an attack) every (\S+) s$)", QRegularExpression::DotMatchesEverythingOption);
-    if (const auto m = timed.match(line); m.hasMatch()) return FollowerEditor::tr("%1 (every %2 s)").arg(lang::text(m.captured(1)), m.captured(2));
-    return lang::text(line);
-}
-
 // "Tartarus: Black Hole III / Blind (tempered)", or the letter's title.
 QString sourceShown(QString source) {
     static const QString kTempered = " (tempered)";
@@ -977,12 +962,6 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     skillRow->addStretch();
     info->addLayout(skillRow);
     info->addSpacing(16);
-    reachButton_ = new QPushButton;
-    connect(reachButton_, &QPushButton::clicked, this, [this] {
-        reachDialog_->show();
-        reachDialog_->raise();
-    });
-    info->addWidget(reachButton_, 0, Qt::AlignLeft);
     effects_ = new QLabel;
     effects_->setWordWrap(true);
     effects_->setTextFormat(Qt::RichText);
@@ -1000,32 +979,6 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     cardFrame->setFixedWidth(360);
     new QVBoxLayout(cardFrame);
     cardFrame->hide();
-
-    // Affixes that reach you, in their own window.
-    reachDialog_ = new QDialog(this);
-    reachDialog_->setWindowTitle(tr("Affixes that reach you"));
-    reachDialog_->resize(760, 640);
-    auto* reach = new QVBoxLayout(reachDialog_);
-    reach->addWidget(new QLabel(tr("<b>Affixes that reach you</b> (ticked: mentions allies or debuffs enemies)")));
-    lines_ = new QListWidget;
-    lines_->setWordWrap(true);
-    reach->addWidget(lines_, 2);
-    connect(lines_, &QListWidget::itemChanged, this, [this](QListWidgetItem* item) {
-        if (updating_ || !build_) return;
-        follower()["line_choices"][item->data(Qt::UserRole).toString().toStdString()] = item->checkState() == Qt::Checked;
-        apply();
-    });
-    reach->addWidget(new QLabel(tr("Extra affixes on you, one per row, as shown in game")));
-    custom_ = new QPlainTextEdit;
-    reach->addWidget(custom_, 1);
-    connect(custom_, &QPlainTextEdit::textChanged, this, [this] {
-        if (updating_ || !build_) return;
-        nlohmann::json custom = nlohmann::json::array();
-        for (const QString& l : custom_->toPlainText().split('\n'))
-            if (!l.trimmed().isEmpty()) custom.push_back(l.trimmed().toStdString());
-        follower()["custom_lines"] = custom;
-        apply();
-    });
 }
 
 nlohmann::json& FollowerEditor::follower() { return (*build_)["follower"]; }
@@ -1094,8 +1047,7 @@ void FollowerEditor::refresh() {
                                      "radius:0.75, fx:0.5, fy:0.45, stop:0 rgba(%2, 200), stop:1 %3); }")
                                  .arg(theme.accent, theme.glow, theme.top));
     name_->setStyleSheet(QString("color: %1; background: transparent;").arg(theme.name));
-    info_->setText(letter ? QString("%1  |  %2").arg(rarityName(letter->value("rarity", "")), lang::skill(qs(type)))
-                          : tr("Custom affixes only: see Affixes that reach you"));
+    info_->setText(letter ? QString("%1  |  %2").arg(rarityName(letter->value("rarity", "")), lang::skill(qs(type))) : QString());
     QStringList letterText;
     if (letter)
         for (const auto& l : (*letter)["lines"]) letterText << qs(l.get<std::string>());
@@ -1112,28 +1064,6 @@ void FollowerEditor::refresh() {
         hex_[k]->setChecked(k == slot_);
     }
 
-    lines_->clear();
-    const auto choices = f.value("line_choices", nlohmann::json::object());
-    int ticked = 0, total = 0;
-    for (const Candidate& c : candidates(f, followers_, skills_)) {
-        const QString key = c.source + "|" + c.text;
-        const QString up = c.uptime < 1.0 ? "   " + tr("(up %1% of the time)").arg(std::round(c.uptime * 1000.0) / 10.0) : QString();
-        auto* item = new QListWidgetItem(QString("%1   [%2]%3").arg(candidateShown(c.text), sourceShown(c.source), up));
-        item->setData(Qt::UserRole, key);
-        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
-        const bool on = choices.contains(key.toStdString()) ? choices[key.toStdString()].get<bool>() : c.preset;
-        item->setCheckState(on ? Qt::Checked : Qt::Unchecked);
-        lines_->addItem(item);
-        ticked += on;
-        ++total;
-    }
-    QStringList custom;
-    for (const auto& l : f.value("custom_lines", nlohmann::json::array())) custom << qs(l.get<std::string>());
-    if (custom_->toPlainText() != custom.join('\n')) custom_->setPlainText(custom.join('\n'));
-    reachButton_->setText(tr("Affixes that reach you (%1 of %2 ticked%3)...")
-                              .arg(ticked)
-                              .arg(total)
-                              .arg(custom.isEmpty() ? QString() : tr(", %1 extra").arg(custom.size())));
     QStringList shown;
     if (letter) {
         const Effects e = effects(f, followers_, skills_);
@@ -1466,12 +1396,15 @@ void FollowerEditor::chooseFollower(int letterIndex, const QString& initialSkill
     if (!build_) return;
     nlohmann::json& f = follower();
     if (letterIndex < 0 || letterIndex >= static_cast<int>(followers_["letters"].size())) {
-        f.erase("letter");
+        f = nlohmann::json::object();
     } else {
         const nlohmann::json* before = letterOf(f, followers_);
         const auto& l = followers_["letters"][letterIndex];
         f["letter"] = {{"title", l.value("title", "")}, {"rarity", l.value("rarity", "")}, {"slots", l.value("slots", 0)}};
         f["name"] = l.value("title", "");
+        // An older file's own lines and ticks went with the follower they were made for: no page edits them any more.
+        f.erase("custom_lines");
+        f.erase("line_choices");
         f["innate"] = initialSkill.isEmpty() ? nlohmann::json::object()
                                              : nlohmann::json{{"name", initialSkill.toStdString()}, {"supports", nlohmann::json::array()}};
         if (!before || before->value("type", "") != l.value("type", "")) f["skills"] = nlohmann::json::array();
@@ -1523,7 +1456,7 @@ QDialog* FollowerEditor::changeFollowerDialog() {
     rowScroll->setWidget(rowHolder);
     layout->addWidget(rowScroll, 2);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    auto* none = buttons->addButton(tr("No follower (custom affixes)"), QDialogButtonBox::ResetRole);
+    auto* none = buttons->addButton(tr("Remove follower"), QDialogButtonBox::ResetRole);
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);

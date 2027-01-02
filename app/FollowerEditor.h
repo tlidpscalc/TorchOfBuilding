@@ -25,7 +25,6 @@ class ItemTile;
 class QLabel;
 class QLineEdit;
 class QListWidget;
-class QPlainTextEdit;
 class QPushButton;
 class QTabBar;
 class QVBoxLayout;
@@ -34,8 +33,9 @@ class QVBoxLayout;
 // own lines). It comes with an innate skill from its letter's Tartarus pool and equips Tartarus or Origin
 // Tartarus skills of its type in its Active Skill Slots (2 for most letters). Each skill's random supports come
 // with the drop from that skill's drop pool (at most 2), and the equipped ones can be tempered for a 3rd mod from
-// its tempering pool (mods that never drop). Lines that mention allies reach the player, and so do debuffs on enemies;
-// every candidate line has a tick, preset by that rule, so the owner can correct it.
+// its tempering pool (mods that never drop). Lines that mention allies reach the player, and so do debuffs on enemies.
+// Older files may also hold line_choices (ticks against that rule) and custom_lines: they still count as saved, until
+// another follower is chosen or it is removed (no page edits them since 2027-01-02, owner).
 //
 // Build file: "follower" {name, letter {title, rarity, slots}, innate {name, supports, stacks}, skills [{name,
 // supports, tempered, stacks}], line_choices {"source|text": bool}, custom_lines, player_lines, ailments,
@@ -118,7 +118,7 @@ public:
     void searchTartarus(const QString& text);
     void equip(const QString& skill);
     void pickMod(int which, const QString& mod);   // 0-1 the supports, 2 the tempered mod ("" removes it)
-    void chooseFollower(int letterIndex, const QString& initialSkill);   // -1: no follower (custom affixes)
+    void chooseFollower(int letterIndex, const QString& initialSkill);   // -1: no follower
     QDialog* changeFollowerDialog();   // built, not shown
     void showSkillCard(int slot);      // as hovering the slot's hex
     QWidget* skillCard() const { return card_; }
@@ -200,9 +200,4 @@ private:
     QTabBar* modTabs_;
     QVBoxLayout* modRows_;
     QWidget* card_;   // the hover card (a frame)
-    // Affixes that reach you, on their own.
-    QDialog* reachDialog_;
-    QPushButton* reachButton_;
-    QListWidget* lines_;
-    QPlainTextEdit* custom_;
 };

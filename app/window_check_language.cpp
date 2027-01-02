@@ -49,7 +49,6 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
-#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
@@ -1438,21 +1437,13 @@ void checkFollower(MainWindow& w, const nlohmann::json& build, const Check& chec
     }
     report(followers == 32 && equipped > 50 && mods > 100, QString("%1 followers, %2 skills and %3 mods, none in English").arg(followers).arg(equipped).arg(mods));
 
-    // Change Follower, the affixes that reach you, the messages.
+    // Change Follower, the messages.
     std::unique_ptr<QDialog> change(page.changeFollowerDialog());
     change->show();
     for (const QLineEdit* box : change->findChildren<QLineEdit*>()) look({box->placeholderText()}, "Change Follower");
     look(textsIn(*change, true), "Change Follower");
     save(*change, "follower_change");
     change.reset();
-    for (auto* dialog : page.findChildren<QDialog*>())
-        if (dialog->findChild<QPlainTextEdit*>()) {
-            dialog->show();
-            look({dialog->windowTitle()}, "affixes");
-            look(textsIn(*dialog, true), "affixes");
-            save(*dialog, "follower_affixes");
-            dialog->hide();
-        }
     page.openSlot(-1);
     look({page.importSkill({{"name", "Tartarus: Blink I"}})}, "import");
     page.openSlot(0);

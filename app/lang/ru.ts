@@ -8652,14 +8652,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Заморозка</translation>
     </message>
     <message>
-        <source>Gains %1 stack(s) of Deflection every %2 s</source>
-        <translation type="unfinished">Каждые %2 сек. дает слоев Отклонения: %1</translation>
-    </message>
-    <message>
-        <source>Enemies take +%1% additional damage</source>
-        <translation type="unfinished">Враги получают дополнительно +%1% урона</translation>
-    </message>
-    <message>
         <source>%1 (tempered)</source>
         <translation type="unfinished">%1 (тренировка)</translation>
     </message>
@@ -8708,36 +8700,8 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Слоты навыков</translation>
     </message>
     <message>
-        <source>Affixes that reach you</source>
-        <translation type="unfinished">Аффиксы, действующие на вас</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;Affixes that reach you&lt;/b&gt; (ticked: mentions allies or debuffs enemies)</source>
-        <translation type="unfinished">&lt;b&gt;Аффиксы, действующие на вас&lt;/b&gt; (отмечены те, где речь о союзниках или об ослаблении врагов)</translation>
-    </message>
-    <message>
-        <source>Extra affixes on you, one per row, as shown in game</source>
-        <translation type="unfinished">Дополнительные аффиксы на вас, по одному в строке, как в английской версии игры</translation>
-    </message>
-    <message>
         <source>No follower</source>
         <translation type="unfinished">Нет последователя</translation>
-    </message>
-    <message>
-        <source>Custom affixes only: see Affixes that reach you</source>
-        <translation type="unfinished">Только свои аффиксы: см. «Аффиксы, действующие на вас»</translation>
-    </message>
-    <message>
-        <source>(up %1% of the time)</source>
-        <translation type="unfinished">(действует %1% времени)</translation>
-    </message>
-    <message>
-        <source>Affixes that reach you (%1 of %2 ticked%3)...</source>
-        <translation type="unfinished">Аффиксы, действующие на вас (отмечено %1 из %2%3)...</translation>
-    </message>
-    <message>
-        <source>, %1 extra</source>
-        <translation type="unfinished">, дополнительно: %1</translation>
     </message>
     <message>
         <source>&lt;b&gt;%1&lt;/b&gt;: as saved</source>
@@ -8796,8 +8760,8 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Поиск последователей</translation>
     </message>
     <message>
-        <source>No follower (custom affixes)</source>
-        <translation type="unfinished">Без последователя (свои аффиксы)</translation>
+        <source>Remove follower</source>
+        <translation type="unfinished">Убрать последователя</translation>
     </message>
     <message>
         <source>&lt;b&gt;Initial Skill&lt;/b&gt; of %1 (%2, %3): it stays once chosen</source>
@@ -8834,18 +8798,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Skill Details</source>
         <translation type="unfinished">Описание навыка</translation>
-    </message>
-    <message>
-        <source>%1 (every %2 s)</source>
-        <translation type="unfinished">%1 (каждые %2 с)</translation>
-    </message>
-    <message>
-        <source>Gains %1 stack(s) of Fortify every %2 s</source>
-        <translation type="unfinished">Каждые %2 сек. дает слоев отпора: %1</translation>
-    </message>
-    <message>
-        <source>Loses %1 stack(s) of Fortify every %2 s</source>
-        <translation type="unfinished">Каждые %2 сек. теряет слоев отпора: %1</translation>
     </message>
     <message>
         <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 (%2 stacks at its use rate; the Config tab can set them)</source>

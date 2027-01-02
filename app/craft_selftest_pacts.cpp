@@ -1145,6 +1145,17 @@ void checkFollowerTab(const Selftest& self) {
                   second.value("tempered", "") == firstTemper && fireOnly && searched &&
                   tiles == static_cast<int>(data.followers["letters"].size()),
               "Follower tab: hover card, Tartarus panel with its reasons and search, equipping, supports, tempering, Change Follower");
+        // Another follower, or none, takes an older file's own lines and ticks with it (no page edits them any more).
+        rat["follower"]["custom_lines"] = {"+10% damage"};
+        rat["follower"]["line_choices"] = {{"a|b", true}};
+        shown.chooseFollower(0, QString());
+        check(!rat["follower"].contains("custom_lines") && !rat["follower"].contains("line_choices"), "another follower drops the old one's own lines");
+        shown.chooseFollower(-1, QString());
+        QApplication::processEvents();
+        if (shot) shown.grab().save(shotBase + "_none.png");
+        check(rat["follower"].value("name", "").empty() && !rat["follower"].contains("skills") && !rat["follower"].contains("innate") &&
+                  rat["follower"].value("player_lines", nlohmann::json::array()).empty(),
+              "Remove follower clears it with its skills and lines");
     }
 }
 

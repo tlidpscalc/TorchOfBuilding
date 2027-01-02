@@ -3,4 +3,4 @@
 # functions. They may only shrink: tools\check.ps1 -Full lowers a size here when its function shrank and drops one
 # that fell under 400 (commit this file with the change). Renamed one? Rename it here. Raising a size is the owner's say.
 # lines  file  function
-  411  app/CraftDialog.cpp  CraftDialog::CraftDialog
+  401  app/CraftDialog.cpp  CraftDialog::CraftDialog

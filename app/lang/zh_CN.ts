@@ -8652,14 +8652,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">冰封</translation>
     </message>
     <message>
-        <source>Gains %1 stack(s) of Deflection every %2 s</source>
-        <translation type="unfinished">每 %2 秒获得 %1 层偏斜</translation>
-    </message>
-    <message>
-        <source>Enemies take +%1% additional damage</source>
-        <translation type="unfinished">敌人额外受到 +%1% 伤害</translation>
-    </message>
-    <message>
         <source>%1 (tempered)</source>
         <translation type="unfinished">%1（历练）</translation>
     </message>
@@ -8708,36 +8700,8 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">技能栏位</translation>
     </message>
     <message>
-        <source>Affixes that reach you</source>
-        <translation type="unfinished">对你生效的词缀</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;Affixes that reach you&lt;/b&gt; (ticked: mentions allies or debuffs enemies)</source>
-        <translation type="unfinished">&lt;b&gt;对你生效的词缀&lt;/b&gt;（已勾选：提到友军，或使敌人获得减益）</translation>
-    </message>
-    <message>
-        <source>Extra affixes on you, one per row, as shown in game</source>
-        <translation type="unfinished">对你生效的额外词缀，每行一条，用英文版游戏内的写法</translation>
-    </message>
-    <message>
         <source>No follower</source>
         <translation type="unfinished">无追随者</translation>
-    </message>
-    <message>
-        <source>Custom affixes only: see Affixes that reach you</source>
-        <translation type="unfinished">仅自定义词缀：见“对你生效的词缀”</translation>
-    </message>
-    <message>
-        <source>(up %1% of the time)</source>
-        <translation type="unfinished">（覆盖率 %1%）</translation>
-    </message>
-    <message>
-        <source>Affixes that reach you (%1 of %2 ticked%3)...</source>
-        <translation type="unfinished">对你生效的词缀（已勾选 %1/%2%3）...</translation>
-    </message>
-    <message>
-        <source>, %1 extra</source>
-        <translation type="unfinished">，另有 %1 条</translation>
     </message>
     <message>
         <source>&lt;b&gt;%1&lt;/b&gt;: as saved</source>
@@ -8796,8 +8760,8 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">搜索追随者</translation>
     </message>
     <message>
-        <source>No follower (custom affixes)</source>
-        <translation type="unfinished">无追随者（自定义词缀）</translation>
+        <source>Remove follower</source>
+        <translation type="unfinished">移除追随者</translation>
     </message>
     <message>
         <source>&lt;b&gt;Initial Skill&lt;/b&gt; of %1 (%2, %3): it stays once chosen</source>
@@ -8834,18 +8798,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Skill Details</source>
         <translation type="unfinished">技能详情</translation>
-    </message>
-    <message>
-        <source>%1 (every %2 s)</source>
-        <translation type="unfinished">%1（每 %2 秒）</translation>
-    </message>
-    <message>
-        <source>Gains %1 stack(s) of Fortify every %2 s</source>
-        <translation type="unfinished">每 %2 秒获得 %1 层御敌</translation>
-    </message>
-    <message>
-        <source>Loses %1 stack(s) of Fortify every %2 s</source>
-        <translation type="unfinished">每 %2 秒失去 %1 层御敌</translation>
     </message>
     <message>
         <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 (%2 stacks at its use rate; the Config tab can set them)</source>

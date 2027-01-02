@@ -167,6 +167,9 @@ std::string blendingLine(const nlohmann::json& list, const std::string& text);
 // `before` is the build's own slates (a Sparks of Moth Fire whose InfluenceId gives no known side keeps the build's).
 nlohmann::json importSlates(const std::string& text, const nlohmann::json& boards, const nlohmann::json& itemIds,
                             const nlohmann::json& slates, const nlohmann::json& before, std::vector<std::string>& notes);
+// The build's "slates" after an import: the imported ones on the board, the others kept in the slate inventory. One the
+// build had already stays the same slate (its name and the "uid" other loadouts know it by), so importing twice adds none.
+nlohmann::json keepSlates(const nlohmann::json& before, const nlohmann::json& imported);
 
 
 }  // namespace gamelog

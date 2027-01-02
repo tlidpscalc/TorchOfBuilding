@@ -3415,15 +3415,45 @@ nlohmann::json GearEditor::itemFromCraft(const std::string& slot, const nlohmann
     return item;
 }
 
+// The inventory's number of `item`, the one in `worn` first, leaving out `taken`; 0 when it is not there. What was crafted and
+// its Energy tell: the name may be the player's. One without an Energy (none was read once) takes the item's.
+long long GearEditor::ownCopy(const nlohmann::json& item, long long worn, const std::set<long long>& taken) {
+    const int energy = item.value("energy", 0);
+    nlohmann::json* found = nullptr;
+    for (auto& have : inventory()) {
+        const long long id = have.value("id", 0LL);
+        const int had = have.value("energy", 0);
+        if (id <= 0 || taken.contains(id) || (found && id != worn) || !have.contains("craft") || have["craft"] != item["craft"]) continue;
+        if (had == 0 || energy == 0 || had == energy) found = &have;
+    }
+    if (!found) return 0;
+    if (energy > 0) (*found)["energy"] = energy;
+    return found->value("id", 0LL);
+}
+
 int GearEditor::importItems(const std::vector<std::pair<std::string, nlohmann::json>>& items, const std::vector<int>& energy) {
     if (!build_) return 0;
     nlohmann::json& equipped = (*build_)["equipped"];
     if (!equipped.is_object()) equipped = nlohmann::json::object();
     int added = 0;
+    // An item the inventory has already is worn from there, so importing twice adds none (owner, 2027-01-02). Each is taken
+    // once (two rings that are alike are two rings), and one worn in a slot this import leaves alone stays there.
+    std::set<long long> taken;
+    for (const auto& [slot, id] : equipped.items())
+        if (id.is_number_integer() && std::none_of(items.begin(), items.end(), [&slot](const auto& i) { return i.first == slot; }))
+            taken.insert(id.get<long long>());
     for (std::size_t i = 0; i < items.size(); ++i) {
         const auto& [slot, craft] = items[i];
         nlohmann::json item = itemFromCraft(slot, craft, i < energy.size() ? energy[i] : 0);
+        const long long own = ownCopy(item, equipped.contains(slot) && equipped[slot].is_number_integer() ? equipped[slot].get<long long>() : 0, taken);
+        if (own) {
+            taken.insert(own);
+            equipped[slot] = own;
+            ++added;
+            continue;
+        }
         item["id"] = nextId();
+        taken.insert(item["id"].get<long long>());
         inventory().push_back(item);
         equipped[slot] = item["id"];
         ++added;

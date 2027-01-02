@@ -13,6 +13,7 @@
 #include "Theme.h"
 
 #include "tob/Build.h"
+#include "tob/Loadouts.h"
 #include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 
@@ -1486,6 +1487,120 @@ void checkSlateImport(const Selftest& self, const nlohmann::json& boards) {
 // Talents (Goddess of Knowledge: x 3, y 1 is column 0, row 2; core 1200 is the second 12-point core), the
 // trait tree from its node ids, and a level 50 Origin memory (trait level 3).
 // Skills come from the per-omniItem login lines; a support's level from its record in a dump.
+// An import keeps what it replaces (owner, 2027-01-02): slates and Hero Memories stay in their inventories, other loadouts keep
+// theirs, and the same character imported again adds nothing.
+void checkSlatesKept(const Selftest& self, const nlohmann::json& boards) {
+    const std::string log =
+        "|   +1+PageId [-4]\n"
+        "|   | +Item+ShapeId [1012]\n"
+        "|   | |    +BaseTalentList+1 [21070200]\n"
+        "|   | |    +Direction [1]\n"
+        "|   | +Index [35]\n"
+        "|   +2+PageId [-4]\n"
+        "|   | +Item+UniqueItmId [1001]\n"
+        "|   | |    +ShapeId [2010]\n"
+        "|   | |    +InfluenceId [1003]\n"
+        "|   | +Index [64]\n";
+    std::vector<std::string> notes;
+    const auto import = [&](nlohmann::json& build) {
+        const nlohmann::json before = build.value("slates", nlohmann::json::array());
+        build["slates"] = gamelog::keepSlates(before, gamelog::importSlates(log, boards, nlohmann::json::object(), self.data.slates, before, notes));
+        SlateEditor tab(self.data.slates);
+        tab.setBuild(&build);
+    };
+    const auto onBoard = [](const nlohmann::json& build) {
+        return std::count_if(build["slates"].begin(), build["slates"].end(), [](const nlohmann::json& s) { return s.contains("cell"); });
+    };
+    nlohmann::json build = {{"slates", {{{"name", "Mine"}, {"kind", "custom"}, {"shape", "Box"}, {"cell", {2, 2}}, {"lines", {"+1% damage"}}, {"uid", 7}},
+                                        {{"name", "Spare"}, {"kind", "custom"}, {"shape", "L"}, {"lines", {"+2% damage"}}, {"uid", 8}}}}};
+    import(build);
+    check(build["slates"].size() == 4 && onBoard(build) == 2 && build["slates"][2].value("uid", 0) == 7 && !build["slates"][2].contains("cell") &&
+              build["slates"][2]["lines"] == nlohmann::json{"+1% damage"} && build["slates"][3].value("uid", 0) == 8,
+          "an import puts the slates it replaces in the slate inventory, and leaves the ones there");
+    build["slates"][0]["uid"] = 9;
+    build["slates"][0]["name"] = "My S slate";
+    import(build);
+    check(build["slates"].size() == 4 && onBoard(build) == 2 && build["slates"][0].value("uid", 0) == 9 && build["slates"][0].value("name", "") == "My S slate",
+          "the same board imported again adds no slates, and they keep their names and loadouts");
+    for (auto& s : build["slates"]) s.erase("cell");
+    import(build);
+    check(build["slates"].size() == 4 && onBoard(build) == 2, "slates that were in the inventory go back on the board, not in twice");
+}
+
+void checkMemoriesKept(const Selftest& self, const nlohmann::json& skillJson, const nlohmann::json& boards) {
+    const auto log = [](const std::string& level) {
+        return "+reminiscenceOverView+reminiscence+3+index [3]\n"
+               "|                    |            | +detail+ReminiscenceLevel [" + level + "]\n"
+               "|                    |            | |      +RareValue [5]\n"
+               "|                    |            | |      +BaseAffix+1+Id [402155900]\n"
+               "|                    |            | |      |         | +DynArgs+1 [128.0]\n";
+    };
+    const nlohmann::json ids = {{"memories", {{"402155900", "+128% Critical Strike Rating"}}}};
+    HeroEditor hero(self.game.traits, self.data.crafting);
+    nlohmann::json build = nlohmann::json::object();
+    const auto import = [&](const std::string& level) {
+        const long long firstNew = tob::nextItemId(build, "memory_inventory");
+        gamelog::applyCharacter(build, gamelog::importCharacter(log(level), skillJson, boards, readJson(self.json / "hero_traits.json"), ids));
+        hero.setBuild(&build);
+        hero.refreshMemoryLines();
+        hero.dropCopies(firstNew);
+        return build["memory_equipped"].value("Progress", 0LL);
+    };
+    const long long first = import("50");
+    const nlohmann::json was = build["memory_inventory"];
+    const long long again = import("50");
+    check(was.size() == 1 && first > 0 && again == first && build["memory_inventory"] == was, "the same memory imported again adds none");
+    const long long other = import("40");
+    check(build["memory_inventory"].size() == 2 && other != first && build["memory_inventory"][0] == was[0],
+          "an import keeps the Hero Memory it replaces in the inventory, as it was");
+    check(import("50") == first && build["memory_inventory"].size() == 2, "a memory that was in the inventory is worn from there, not put in twice");
+}
+
+void checkGearKept(const Selftest& self) {
+    const auto log = [](const std::string& ring2Roll, bool both) {
+        const auto ring = [](const std::string& at, const std::string& roll, const std::string& index) {
+            return "|   +equip+" + at + "+PageId [-1]\n"
+                   "|   |     | +Item+Level [100]\n"
+                   "|   |     | |    +BaseId [4654]\n"
+                   "|   |     | |    +Prefix+1+Id [104210000]\n"
+                   "|   |     | |    |      | +DynArgs+1 [" + roll + "]\n"
+                   "|   |     | +Index [" + index + "]\n";
+        };
+        return ring("1", "223.0", "6") + (both ? ring("2", ring2Roll, "7") : std::string());
+    };
+    GearEditor tab(self.data);
+    nlohmann::json build = nlohmann::json::object();
+    tab.setBuild(&build);
+    const auto import = [&](const std::string& text, int energy) {
+        std::vector<std::pair<std::string, nlohmann::json>> items;
+        for (const auto& i : gamelog::importGear(gamelog::wornItems(text), self.data, self.data.itemIds))
+            if (!i.craft.is_null()) items.push_back({i.slot, i.craft});
+        tab.importItems(items, std::vector<int>(items.size(), energy));
+    };
+    import(log("223.0", true), 0);
+    const nlohmann::json worn = build["equipped"];
+    std::cout << "    kept gear: " << build["inventory"].dump() << " worn " << worn.dump() << "\n";
+    check(build["inventory"].size() == 2 && worn.size() == 2 && build["items"].size() == 2, "two worn rings that are alike are imported as two");
+    build["inventory"][0]["name"] = "My ring";
+    import(log("223.0", true), 20);
+    check(build["inventory"].size() == 2 && build["equipped"] == worn && build["inventory"][0].value("name", "") == "My ring" &&
+              build["inventory"][0].value("energy", 0) == 20,
+          "the same gear imported again adds no items, keeps their names and gives one without Energy the log's");
+    import(log("221.0", true), 20);
+    check(build["inventory"].size() == 3 && build["equipped"].size() == 2 && build["items"].size() == 2, "an item with another roll is a new one; the one it replaces stays");
+    import(log("223.0", true), 20);
+    check(build["inventory"].size() == 3 && build["equipped"] == worn, "gear that was in the inventory is worn from there, not put in twice");
+    import(log("223.0", true), 21);
+    check(build["inventory"].size() == 5, "an item with another Energy is another item");
+    build = nlohmann::json::object();
+    tab.setBuild(&build);
+    import(log("223.0", false), 0);
+    const std::string slot = build["equipped"].begin().key(), other = slot == "Ring 1" ? "Ring 2" : "Ring 1";
+    build["equipped"] = {{other, build["inventory"][0]["id"]}};
+    import(log("223.0", false), 0);
+    check(build["inventory"].size() == 2 && build["equipped"].size() == 2 && build["items"].size() == 2, "an item worn in a slot the import leaves alone stays there");
+}
+
 void checkGameLogCharacter(const Selftest& self) {
     const CraftData& data = self.data;
     const tob::GameData& game = self.game;
@@ -1593,8 +1708,11 @@ void checkGameLogCharacter(const Selftest& self) {
               "an imported Hero Memory gets its lines from the Hero tab");
     }
     checkMemoryImport(self, skillJson, boards);
+    checkMemoriesKept(self, skillJson, boards);
     checkPactImport(self);
     checkSlateImport(self, boards);
+    checkSlatesKept(self, boards);
+    checkGearKept(self);
     checkCoreMutations(data.prisms);
     check(charBuild["talents"].size() == 1 && charBuild["talents"][0]["board"] == "Goddess_of_Knowledge" &&
               charBuild["talents"][0]["nodes"] == nlohmann::json::array({nlohmann::json::array({0, 2, 3})}) &&

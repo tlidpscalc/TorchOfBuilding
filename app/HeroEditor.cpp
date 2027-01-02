@@ -1107,6 +1107,32 @@ void HeroEditor::refreshMemoryLines() {
     }
 }
 
+void HeroEditor::dropCopies(long long firstNew) {
+    if (!build_) return;
+    nlohmann::json& equipped = (*build_)["memory_equipped"];
+    if (!equipped.is_object()) return;
+    const auto isWorn = [&equipped](long long id) {
+        return std::any_of(equipped.begin(), equipped.end(), [id](const nlohmann::json& w) { return w == id; });
+    };
+    for (int i = 0; i < 4; ++i) {
+        const long long id = equippedId(i);
+        const nlohmann::json* item = id >= firstNew ? inventoryItem(id) : nullptr;
+        if (!item) continue;
+        nlohmann::json what = *item;
+        for (const auto& have : inventory()) {
+            const long long old = have.value("id", 0LL);
+            if (old <= 0 || old >= firstNew || isWorn(old)) continue;
+            what["id"] = old;
+            if (have != what) continue;
+            equipped[slotKey(i).toStdString()] = old;
+            auto& inv = inventory();
+            inv.erase(std::find_if(inv.begin(), inv.end(), [id](const nlohmann::json& m) { return m.value("id", 0LL) == id; }));
+            break;
+        }
+    }
+    for (int i = 0; i < 4; ++i) refreshInventory(i);
+}
+
 double HeroEditor::baseFactor(int i) const {
     return (i == 3 ? baseSlot().factor : 1.0) *
            (panels_[i].baseBoost->isChecked() ? revivalBoost(panels_[i].rarity->currentIndex()) : 1.0);

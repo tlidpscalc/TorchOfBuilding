@@ -30,6 +30,7 @@
 #include "NotesPage.h"
 #include "DefenceGlance.h"
 #include "tob/Build.h"
+#include "tob/Loadouts.h"
 #include "tob/EmptyEntries.h"
 #include "tob/SkillDps.h"
 #include "tob/Versions.h"
@@ -1299,7 +1300,7 @@ MainWindow::PartImport MainWindow::importPart(GamePart part, const std::string& 
             r.detail = notes.join("; ");
             return r;
         }
-        build["slates"] = slates;
+        build["slates"] = gamelog::keepSlates(build.value("slates", nlohmann::json::array()), slates);
         setBuild(build, true);   // the Slates tab fills in what Sparks of Moth Fire and the like copy
         done << tr("%1 slates").arg(slates.size());
     } else if (part == GamePart::Pacts) {
@@ -1376,9 +1377,13 @@ MainWindow::PartImport MainWindow::importPart(GamePart part, const std::string& 
         // The editors are reloaded with the build. The Hero tab writes the trait nodes and memory lines on loading,
         // and a trait's Clockwork Core is then placed.
         nlohmann::json build = loaded_ ? build_ : emptyBuild();
+        const long long firstNew = tob::nextItemId(build, "memory_inventory");
         addNotes(gamelog::applyCharacter(build, only));
         setBuild(build, true);
-        if (part == GamePart::Hero) heroEditor_->refreshMemoryLines();
+        if (part == GamePart::Hero) {
+            heroEditor_->refreshMemoryLines();
+            heroEditor_->dropCopies(firstNew);
+        }
         if (SkillsEditor::applyTraitSupports(build_, data_.skills, data_.traits)) {
             skillsEditor_->setBuild(&build_);
             recalculate();

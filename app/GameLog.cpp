@@ -1680,6 +1680,10 @@ std::vector<std::string> applyCharacter(nlohmann::json& build, const Character& 
     const char* memoryNames[] = {"Memory of Origin", "Memory of Discipline", "Memory of Progress"};
     nlohmann::json& memories = build["hero_memories"];
     if (!memories.is_array()) memories = nlohmann::json::array();
+    // A memory the log gives whole is a new one in the inventory: the one it replaces stays there (HeroEditor::dropCopies).
+    const auto wornAnew = [&build](const char* slot) {
+        if (const auto worn = build.find("memory_equipped"); worn != build.end() && worn->is_object()) worn->erase(slot);
+    };
     for (std::size_t i = 0; i < c.memoryLevels.size() && i < 3; ++i) {
         if (c.memoryLevels[i] < 0) {
             // No memory in this slot in game: the build's goes.
@@ -1727,6 +1731,7 @@ std::vector<std::string> applyCharacter(nlohmann::json& build, const Character& 
             else entry->erase("revival");
             mem.erase("revival");
             (*entry)["memory"] = mem;
+            wornAnew(memorySlots[i]);
         } else if (entry->contains("memory")) {
             continue;
         }
@@ -1749,6 +1754,7 @@ std::vector<std::string> applyCharacter(nlohmann::json& build, const Character& 
         const auto had = std::find_if(memories.begin(), memories.end(),
                                       [](const nlohmann::json& m) { return m.value("slot", "") == "Base"; });
         if (had != memories.end()) memories.erase(had);
+        wornAnew("Base");
         if (c.baseMemory.contains("memory")) {
             const int type = c.baseMemory.value("type", 0), level = c.baseMemory.value("level", 0);
             nlohmann::json mem = c.baseMemory["memory"];
@@ -2253,6 +2259,42 @@ nlohmann::json importSlates(const std::string& text, const nlohmann::json& board
             slate["lines"] = lines;
         }
         out.push_back(slate);
+    }
+    return out;
+}
+
+nlohmann::json keepSlates(const nlohmann::json& before, const nlohmann::json& imported) {
+    nlohmann::json old = before.is_array() ? before : nlohmann::json::array();
+    // Where a slate lies and what the board wrote on it (Loadouts.cpp kPlacement), and its place by drag.
+    static const std::set<std::string> kPlace = {"cell", "rotation", "flip", "effective_lines", "core_talent_effect", "inactive_lines", "status"};
+    // The same slate: all the log says of it but its place; its name may be the player's, its lines follow from the rest.
+    const auto same = [](const nlohmann::json& have, const nlohmann::json& slate) {
+        for (const auto& [key, value] : slate.items())
+            if (key != "name" && key != "lines" && !kPlace.contains(key) && (!have.contains(key) || have[key] != value)) return false;
+        return true;
+    };
+    nlohmann::json out = nlohmann::json::array();
+    std::set<std::size_t> taken;
+    for (const auto& slate : imported) {
+        std::optional<std::size_t> found;   // one on the board first: two alike are two slates
+        for (std::size_t i = 0; i < old.size(); ++i)
+            if (old[i].is_object() && !taken.contains(i) && (!found || (old[i].contains("cell") && !old[*found].contains("cell"))) && same(old[i], slate))
+                found = i;
+        if (!found) {
+            out.push_back(slate);
+            continue;
+        }
+        taken.insert(*found);
+        nlohmann::json kept = old[*found];
+        for (const char* key : {"cell", "unsettled", "pending"}) kept.erase(key);
+        for (const auto& [key, value] : slate.items())
+            if (key != "name") kept[key] = value;
+        out.push_back(kept);
+    }
+    for (std::size_t i = 0; i < old.size(); ++i) {
+        if (taken.contains(i) || !old[i].is_object()) continue;
+        for (const char* key : {"cell", "unsettled", "pending"}) old[i].erase(key);
+        out.push_back(old[i]);
     }
     return out;
 }

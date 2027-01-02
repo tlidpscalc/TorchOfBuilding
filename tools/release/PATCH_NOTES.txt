@@ -7,6 +7,13 @@ Skills
 - Path of Flames: while you stay on the enemy, each Reap counts its damage over time twice, as measured in game, so builds
   that Reap with it read higher. Running in wide circles only about half of the Reaps do: Config has a switch to turn it off.
 - Frost Terra and other Cold damage over time: the enemy's Frostbite Rating now raises it, as it does Cold hits.
+- Frost Impact: how many of its waves hit now goes by your distance from the dummy and your Skill Area. At the usual 4 m it is
+  3 of 4 as before, and all 4 with a lot of Skill Area. Frozen Trajectory keeps every wave on the first one's spot. A number
+  you set in Config still wins.
+- Skill cards show which weapons the skill takes, as in game: "Limited to swords, axes, and hammers".
+- Skill cards no longer list sizes the app keeps for its Area tab, such as "Radius: none" or "Fan Angle: 90".
+- Charged Pummel: its Electric Field ticks every 1/3 s, as measured in game, not every 0.3 s as its card says, so it reads a
+  little lower.
 
 Debuffs on the enemy
 - Shadow Shot: Eradicate's Erosion debuff now scales with Empower Effect: its tier's roll, Well-Fought Battle and the like. It
@@ -24,6 +31,11 @@ Erika: Vendetta's Sting
 Sheet
 - Damage over time skills (Path of Flames, Wilting Beam, ...): Damage Bonus now counts Damage Over Time bonuses too, as in
   game. Point at the row for each source. DPS is unchanged.
+- Area tab: new areas for Blizzard, Fire Burst, Lightning Storm, Frost Impact (each wave, green hits and red misses) and
+  Charged Pummel with its Electric Field. Projectile Skills whose area is not known are no longer listed.
+
+Dummy
+- Lightning Storm's strikes land at the game's spacing, a little further apart.
 
 0.15.1-alpha
 ------------

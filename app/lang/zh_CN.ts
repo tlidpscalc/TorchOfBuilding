@@ -78,6 +78,18 @@
         <translation type="unfinished">猛击</translation>
     </message>
     <message>
+        <source>Electric Field</source>
+        <translation type="unfinished">电场</translation>
+    </message>
+    <message>
+        <source>First wave</source>
+        <translation type="unfinished">第一波</translation>
+    </message>
+    <message>
+        <source>Waves with a Demolisher Charge</source>
+        <translation type="unfinished">消耗破击蓄能的各波</translation>
+    </message>
+    <message>
         <source>Ember explosion</source>
         <translation type="unfinished">余烬爆炸</translation>
     </message>
@@ -92,6 +104,10 @@
     <message>
         <source>Terra at its widest</source>
         <translation type="unfinished">地面（最大范围）</translation>
+    </message>
+    <message>
+        <source>Storm at its widest</source>
+        <translation type="unfinished">风暴（最大范围）</translation>
     </message>
     <message>
         <source>Fissure</source>

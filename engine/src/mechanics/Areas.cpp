@@ -18,8 +18,7 @@ namespace tob::calc {
 // owner, 2026-12-30, in place of the 2026-11-08 ruling): radiusForArea.
 // Only a base radius a source states is drawn: tlidb gives Hound's Fangs' Massive Fang its 8 m and no other skill's; the rest are
 // from XD's patch notes or measured from the owner's clips (skill_stats_owner.json).
-// Before giving a "Radius" to a skill with a "+X% base radius" support (Ice Shot: Ice Blast,
-// Lightning Storm: Surging Thunder ...), those lines must be read here: they are inert in the parser.
+// Before giving a "Radius" to a skill with a "+X% base radius" support (Ice Shot: Ice Blast ...), those lines must be read here: they are inert in the parser.
 // Flame Slash's Steep Strike: flames that fly apart, more of them and 30% farther for each full 115% Area bonus (its card; owner's
 // clips, 2027-01-01: 3 flames and 9 m, still 3 at +108%, 5 at +128% and a hit at 10.5 m). 20 degrees from one to the next, by eye;
 // the distances at which they stop hitting the dummy fit it.
@@ -133,9 +132,31 @@ AreaCircle CalcContext::flamesArea() const {
     return c;
 }
 
+// Frost Impact's waves of Ice Spikes, from the owner's seven clips (2027-01-02), 0% and +108% Skill Area. Chilling Buildup, Chilling Surge and Ice
+// Cluster change neither size nor place. Frozen Trajectory lands all four where the first lands, so each one's edge shows: at +108% they
+// hit with the dummy up to 5.28, 6.30, 6.87 and 7.87 m from there and miss from 5.45, 6.47, 7.23 and 8.08 m. That is 3.5 m for
+// the first, and for each next wave another 40% of the first's area, twice the "+20% additional Skill Area" its card says; the places the others
+// walk to and Skill Area by the square root fit the rest. The white discs are drawn larger than what they hit.
+// Config "frost impact waves hitting" sets how many hit, the nearest first.
+std::vector<AreaCircle::Copy> CalcContext::iceSpikeWaves() const {
+    constexpr int kChargedWaves = 3;
+    constexpr double kFirstAhead = 1.5, kApart = 3.25, kAreaEachWave = 0.4, kDummySize = 0.35;
+    const double scale = std::max(0.0, (1.0 + db.sum(ModType::Increased, {"SkillArea"}, ctx) / 100.0) * db.more({"SkillArea"}, ctx));
+    const double metres = cfg.varOr("metres from the dummy", 4.0);
+    const int waves = 1 + kChargedWaves + static_cast<int>(db.sum(ModType::Base, {"IceSpikeWaves"}, ctx));
+    const auto set = cfg.var("frost impact waves hitting");
+    const bool stay = db.flag("IceSpikesStay", ctx);
+    std::vector<AreaCircle::Copy> out;
+    for (int i = 0; i < waves; ++i) {
+        AreaCircle::Copy wave{.ahead = kFirstAhead + (stay ? 0.0 : kApart * i), .radius = radiusForArea(s.areaRadius, scale * (1.0 + kAreaEachWave * i))};
+        wave.hits = set ? i < static_cast<int>(*set) : std::abs(wave.ahead - metres) <= wave.radius + kDummySize;
+        out.push_back(wave);
+    }
+    return out;
+}
+
 void CalcContext::skillAreas() {
     const bool minionArea = std::ranges::any_of(s.minions.skills, [](const auto& m) { return (m.tags & bit(SkillTag::Area)) != 0; });
-    r.areaSkill = ((s.tags & bit(SkillTag::Area)) != 0 && !s.noAreaOfItsOwn) || minionArea;
     const double scale = std::max(0.0, (1.0 + db.sum(ModType::Increased, {"SkillArea"}, ctx) / 100.0) * db.more({"SkillArea"}, ctx));
     r.enemyMetres = cfg.varOr("metres from the dummy", 4.0);
     if (s.fanAngle > 0.0) {   // a fan in front of you, and the Steep Strike's strip
@@ -164,7 +185,29 @@ void CalcContext::skillAreas() {
         r.areas.push_back(emberArea(a));
         r.areas.push_back({.name = "Pummel", .base = s.areaRadius, .radius = a.pummel, .ahead = kPummelAhead,
                            .copies = {{.ahead = kPummelAhead, .hits = pummelHits > 0.0}}, .thrown = 1.0, .hitting = pummelHits});
-    } else if (s.areaRadius > 0.0) r.areas.push_back({"", s.areaRadius, radiusForArea(s.areaRadius, scale)});
+    } else if (s.is("Frost Impact") && s.areaRadius > 0.0) {
+        const std::vector<AreaCircle::Copy> waves = iceSpikeWaves();
+        const AreaCircle::Copy &first = waves.front(), &last = waves.back();
+        const auto hitting = static_cast<double>(std::ranges::count(waves, true, &AreaCircle::Copy::hits));
+        r.areas.push_back({.name = "Waves with a Demolisher Charge", .base = s.areaRadius * last.radius / first.radius, .radius = last.radius, .ahead = last.ahead,
+                           .copies = waves, .thrown = static_cast<double>(waves.size()), .hitting = hitting});
+        r.areas.push_back({.name = "First wave", .base = s.areaRadius, .radius = first.radius, .ahead = first.ahead,
+                           .copies = {first}, .thrown = 1.0, .hitting = first.hits ? 1.0 : 0.0});
+    } else if (s.fieldRadius > 0.0) {
+        // Charged Pummel (owner's clips, 2027-01-02, +108% Skill Area): it lands 1.5 m in front of you; the pummel hits up to 5.46 m from there and misses from
+        // 5.86 m, the Electric Field hits up to 6.91 m and misses from 6.94 m. Drastic Shift's "+10% additional Skill Area for the Electric Field per channeled stack" is not drawn.
+        constexpr double kPummelLandsAhead = 1.5;
+        r.areas.push_back({.name = "Electric Field", .base = s.fieldRadius, .radius = radiusForArea(s.fieldRadius, scale), .ahead = kPummelLandsAhead});
+        r.areas.push_back({.name = "Pummel", .base = s.areaRadius, .radius = radiusForArea(s.areaRadius, scale), .ahead = kPummelLandsAhead});
+    } else if (s.areaRadius > 0.0) {
+        // Blizzard and Fire Burst land where you aim them and a storm moves onto the enemy: drawn round the dummy, every other one round you.
+        const double ahead = s.is("Blizzard") || s.is("Fire Burst") || s.is("Lightning Storm") ? r.enemyMetres : 0.0;
+        if (stormWidening > 0.0) {   // Surging Thunder: each storm's base radius grows with its age
+            const double grown = s.areaRadius * (1.0 + stormWidening / 100.0);
+            r.areas.push_back({.name = "Storm at its widest", .base = grown, .radius = radiusForArea(grown, scale), .ahead = ahead});
+        }
+        r.areas.push_back({.name = "", .base = s.areaRadius, .radius = radiusForArea(s.areaRadius, scale), .ahead = ahead});
+    }
     if (s.terraRadius > 0.0) {
         // Haunting Abomination "expands gradually over its duration, gaining +20% additional Skill Area every 1 second, up to
         // +120%". ASSUMED: +20% each on the base, as the card's own cap counts them.
@@ -177,6 +220,9 @@ void CalcContext::skillAreas() {
     if (s.projectiles.throwJumps > 0.0) r.areas.push_back({"", kThunderboltRadius, thunderboltRadius()});
     if (s.massiveFangRadius > 0.0 && base("VolleyFangs") <= 0.0)   // Volley fires no Massive Fang
         r.areas.push_back({"Massive Fang", s.massiveFangRadius, radiusForArea(s.massiveFangRadius, scale)});
+    // A Projectile Skill's own area is left out unless its radius is known (owner, 2027-01-02): never named as not known.
+    const bool leftOut = s.noAreaOfItsOwn || ((s.tags & bit(SkillTag::Projectile)) != 0 && r.areas.empty());
+    r.areaSkill = ((s.tags & bit(SkillTag::Area)) != 0 && !leftOut) || minionArea;
 }
 
 } // namespace tob::calc

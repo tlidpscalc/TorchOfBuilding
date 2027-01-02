@@ -520,6 +520,7 @@ struct CalcContext {
     double steepFlameHits = 1.0;   // Flame Slash: a Steep Strike's fire torrents on the dummy, later ones at the falloff
     void fireTorrents();
     double explosionsFired = 0.0;                   // Hammer of Ash: on the dummy or not
+    double stormWidening = 0.0;                     // Surging Thunder: % base radius at a storm's last strike (Areas.cpp draws it)
     double explosionsLanding = 0.0;                 // Hammer of Ash: whole explosions on the dummy a charged use
     double chargedUseEvery = 0.0;                   // seconds between the uses that consume one (0: none)
     double chargedUseShare = 0.0;                   // the share of uses that consume a Demolisher Charge (Attacks.cpp)
@@ -722,6 +723,7 @@ struct CalcContext {
         double waves = 1.0, scale = 1.0;
     };
     IceSpikes iceSpikes(double demoShare, double demoScale);
+    std::vector<AreaCircle::Copy> iceSpikeWaves() const;   // each wave of a charged use, the first a plain one's too (Areas.cpp)
     void attackRate();
     void attackParts();
     void attackResults();

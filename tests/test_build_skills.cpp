@@ -368,8 +368,8 @@ TEST_CASE("Released channels and Demolisher Charge") {
     const SkillDpsResult fast = run("Savage Charge", {"+100% Attack Speed"});
     CHECK(fast.hitDps == Approx(per100 * 2.0 * (5.0 + 6.0 * 1.45) / 6.0));
     // Charged Pummel: nothing while channelling; the Pummel (400%) gets +70% per stack (x4.5 at 5) with a charge, and
-    // the charge brings an Electric Field: 30% every 0.3 s for 2 s + 0.2 s per stack = 10 ticks.
-    CHECK(run("Charged Pummel", {}).hitDps == Approx(per100 * (4.0 * 4.5 + 0.3 * 10.0) / 6.0));
+    // the charge brings an Electric Field: 30% every 1/3 s (owner's clip) for 2 s + 0.2 s per stack = 9 ticks.
+    CHECK(run("Charged Pummel", {}).hitDps == Approx(per100 * (4.0 * 4.5 + 0.3 * 9.0) / 6.0));
     // Inexhaustible Barrage: 1 + 5 waves of 1 + 5 projectiles (100%) on release.
     CHECK(run("Inexhaustible Barrage", {}).hitDps == Approx(per100 * 36.0 / 6.0));
     CHECK(run("Inexhaustible Barrage", {"+1 to the Min Channeled Stacks"}).hitDps == Approx(per100 * 36.0 / 5.0));
@@ -3095,6 +3095,24 @@ TEST_CASE("Area map: known radii at Skill Area, the others named, never guessed"
     const auto ice = slam({"+44% Skill Area"}, "Ring of Ice");   // 4 m, one circle
     REQUIRE(ice.size() == 1);
     CHECK(ice[0].radius == Approx(4.0 * 1.2));
+    const auto blizzard = slam({"+44% Skill Area"}, "Blizzard");   // 4 m (owner's clip at +96%, 2027-01-02)
+    REQUIRE(blizzard.size() == 1);
+    CHECK(blizzard[0].radius == Approx(4.0 * 1.2));
+    CHECK(blizzard[0].ahead == Approx(4.0));   // round the dummy, not you
+    const auto fire = slam({"+44% Skill Area"}, "Fire Burst");   // 4 m (the same)
+    REQUIRE(fire.size() == 1);
+    CHECK(fire[0].radius == Approx(4.0 * 1.2));
+    CHECK(fire[0].ahead == Approx(4.0));
+    const auto field = slam({"+44% Skill Area"}, "Charged Pummel");   // the Electric Field 4.5 m, the pummel 3.5 m (owner's clips at +108%)
+    REQUIRE(field.size() == 2);
+    CHECK(field[0].name == "Electric Field");
+    CHECK(field[0].radius == Approx(4.5 * 1.2));
+    CHECK(field[1].name == "Pummel");
+    CHECK(field[1].radius == Approx(3.5 * 1.2));
+    CHECK(field[1].ahead == Approx(1.5));
+    const auto storm = slam({"+44% Skill Area"}, "Lightning Storm");   // 2.5 m (owner's clip at 0%)
+    REQUIRE(storm.size() == 1);
+    CHECK(storm[0].radius == Approx(2.5 * 1.2));
 
     // Terras: 6 m each (XD's SS13 patch notes for three, the owner for the rest, 2026-12-30). Haunting Abomination's grows by +20% Skill Area a second, to +120%.
     auto terra = [](const char* skill, std::initializer_list<const char*> lines) {
@@ -3174,11 +3192,19 @@ TEST_CASE("Area map: known radii at Skill Area, the others named, never guessed"
     CHECK(fan.unknown.empty());
     CHECK(fan.unknownParts.empty());
     CHECK(fan.enemyMetres == Approx(4.0));
-    for (const char* name : {"Gale Slash", "Spiral Strike", "Spectral Slash"}) {
+    for (const char* name : {"Gale Slash", "Spiral Strike", "Spectral Slash", "Leap Attack"}) {
         INFO(name);
         CHECK(undrawn(name, {}).circles.empty());
         CHECK(undrawn(name, {}).unknown.empty());
     }
+    // Projectile Skills' own areas are left out (owner, 2027-01-02); Corrosive Shot's Terra stays.
+    for (const char* name : {"Ice Shot", "Burning Shot", "Chromatic Shot", "Blazing Bullet"}) {
+        INFO(name);
+        CHECK(undrawn(name, {}).circles.empty());
+        CHECK(undrawn(name, {}).unknown.empty());
+    }
+    CHECK(undrawn("Corrosive Shot", {}).circles.size() == 1);
+    CHECK(undrawn("Corrosive Shot", {}).unknown.empty());
     for (const char* name : {"Frost Spike", "Wilt Spike", "Double Thrusts"}) {
         INFO(name);
         const AreaMap reach = undrawn(name, {"+1 Shadow Quantity"});
@@ -4090,13 +4116,19 @@ TEST_CASE("Lightning Storm: Surging Thunder counts each storm's own age (owner, 
     const std::vector<std::string> lines = {"The supported skill +8% additional Cooldown Recovery Speed"};
     const double plain = canvasRun("Lightning Storm", nullptr, {}).hitsPerCast;
     // A 5 s storm strikes at 0, 0.5, ..., 4.5 s: 0, 2, ..., 18 steps of 0.25 s, 9 on average: +22.5%.
-    CHECK(canvasRun("Lightning Storm", sup, lines).hitsPerCast / plain == Approx(1.225));
+    const SkillDpsResult with = canvasRun("Lightning Storm", sup, lines);
+    CHECK(with.hitsPerCast / plain == Approx(1.225));
+    // The Area tab: +2.5% base radius a step, +45% at the last strike.
+    REQUIRE(with.areas.size() == 2);
+    CHECK(with.areas[0].name == "Storm at its widest");
+    CHECK(with.areas[0].radius == Approx(with.areas[1].radius * 1.45));
 }
 
 TEST_CASE("Lightning Storm: 10 strikes a storm, one storm a cooldown (owner's test, 2026-12-26)") {
     auto run = [](std::initializer_list<const char*> ring) { return quickSupport("Lightning Storm", nullptr, 0, {}, ring); };
     const SkillDpsResult plain = run({});
     CHECK(plain.hitsPerCast == Approx(10.0));
+    CHECK(plain.barrageWaves.gap == Approx(16.0 / 30.0));   // on the Dummy (owner's clip, 2027-01-02)
     CHECK(plain.castsPerSecond == Approx(0.5));
     CHECK(plain.dps == Approx(plain.averageHit * 5.0));
     // Cast Speed changes neither the strikes nor the cooldown; Cooldown Recovery Speed and Skill Duration do.
@@ -5352,6 +5384,43 @@ TEST_CASE("Frost Impact: waves of Ice Spikes, 3 more on a use that consumes a De
     // Config: all 4 waves.
     CHECK(quickSupport("Frost Impact", nullptr, 0, {}, {}, {{"vars", {{"frost impact waves hitting", 4}}}}).dps / plain.dps ==
           Approx((1.0 - share + share * (three + 2.197)) / worth));
+    // Which waves hit goes by the distance: each row is a use in the owner's clips (2027-01-02), at 0% and +108% Skill Area.
+    auto waves = [&](double metres, std::initializer_list<const char*> area, const char* support) {
+        return quickSupport("Frost Impact", support, 2, {none}, area, {{"vars", {{"metres from the dummy", metres}}}});
+    };
+    auto hitting = [](const SkillDpsResult& at) {
+        std::string out;
+        for (std::size_t i = 0; i < at.areas.at(0).copies.size(); ++i)
+            if (at.areas[0].copies[i].hits) out += static_cast<char>('1' + i);
+        return out;
+    };
+    using Seen = std::vector<std::pair<double, std::string>>;
+    for (const auto& [metres, hit] : Seen{{0.93, "12"}, {4.13, "123"}, {5.99, "234"}, {8.94, "234"}, {10.73, "34"}, {13.23, "4"}, {16.27, "4"}, {18.0, ""}}) {
+        INFO(metres);
+        const SkillDpsResult at = waves(metres, {}, nullptr);
+        CHECK(hitting(at) == hit);
+        double charged = 0.0;
+        for (const char wave : hit) charged += std::pow(1.3, wave - '1');
+        CHECK(at.dps / plain.dps == Approx((hit.starts_with('1') * (1.0 - share) + share * charged) / worth));
+        REQUIRE(at.areas.size() == 2);
+        CHECK(at.areas[0].hitting == Approx(static_cast<double>(hit.size())));
+        CHECK(at.areas[0].radius == Approx(3.5 * std::sqrt(2.2)));
+        CHECK(at.areas[1].radius == Approx(3.5));
+    }
+    const char* more = "+108% Skill Area";
+    for (const auto& [metres, hit] : Seen{{2.41, "123"}, {5.24, "1234"}, {6.32, "1234"}, {8.71, "234"}, {10.13, "234"}, {13.08, "34"}, {16.35, "4"}, {18.27, "4"}}) {
+        INFO(metres);
+        CHECK(hitting(waves(metres, {more}, nullptr)) == hit);
+    }
+    CHECK(parseModLine("The Ice Spikes generated by the supported skill will no longer deviate").mods.size() == 1);
+    // Ice Cluster: 7 waves. Frozen Trajectory: all of them land where the first does, so all 4 hit at 4 m.
+    CHECK(hitting(waves(14.58, {more}, "Frost Impact: Ice Cluster (Magnificent)")) == "34567");
+    CHECK(hitting(waves(15.84, {more}, "Frost Impact: Ice Cluster (Magnificent)")) == "4567");
+    for (const auto& [metres, hit] : Seen{{1.63, "1234"}, {6.73, "1234"}, {6.94, "234"}, {7.80, "234"}, {7.94, "34"}, {8.37, "34"}, {8.78, "4"}, {9.31, "4"}, {9.78, ""}, {10.89, ""}}) {
+        INFO(metres);
+        CHECK(hitting(waves(metres, {more}, "Frost Impact: Frozen Trajectory (Magnificent)")) == hit);
+    }
+    CHECK(ratio("Frost Impact: Frozen Trajectory (Magnificent)", 2, {none}) == Approx((1.0 - share + share * (three + 2.197)) / worth));
     // On a Frozen enemy each Frost-Seal, every 3 s, gives the charge back: in step with its own 3 s, so it is worth more with
     // Restoration Speed.
     const char* faster = "+300% Attack Speed";

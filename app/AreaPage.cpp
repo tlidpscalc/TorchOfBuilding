@@ -33,9 +33,13 @@ QString nameOf(const tob::AreaMap::Circle& c) {
                          : c.circle.name == "Terra"                ? AreaPage::tr("Terra")
                          : c.circle.name == "Fire Bomb"            ? AreaPage::tr("Fire Bomb")
                          : c.circle.name == "Terra at its widest"  ? AreaPage::tr("Terra at its widest")
+                         : c.circle.name == "Storm at its widest"  ? AreaPage::tr("Storm at its widest")
                          : c.circle.name == "Fissure"              ? AreaPage::tr("Fissure")
                          : c.circle.name == "Fissure at its widest" ? AreaPage::tr("Fissure at its widest")
                          : c.circle.name == "Pummel"               ? AreaPage::tr("Pummel")
+                         : c.circle.name == "Electric Field"       ? AreaPage::tr("Electric Field")
+                         : c.circle.name == "First wave"           ? AreaPage::tr("First wave")
+                         : c.circle.name == "Waves with a Demolisher Charge" ? AreaPage::tr("Waves with a Demolisher Charge")
                          : c.circle.name == "Ember explosion"      ? AreaPage::tr("Ember explosion")
                          : c.circle.name == "Sweep Slash"          ? AreaPage::tr("Sweep Slash")
                          : c.circle.name == "Steep Strike"         ? AreaPage::tr("Steep Strike")
@@ -98,7 +102,7 @@ private:
 double reachOf(const tob::AreaCircle& c) {
     double most = c.radius + c.ahead;
     for (const auto& copy : c.copies)
-        if (copy.width <= 0.0) most = std::max(most, std::max(std::abs(copy.ahead), std::abs(copy.side)) + c.radius);
+        if (copy.width <= 0.0) most = std::max(most, std::max(std::abs(copy.ahead), std::abs(copy.side)) + (copy.radius > 0.0 ? copy.radius : c.radius));
     return most;
 }
 
@@ -185,8 +189,9 @@ QPainterPath AreaDiagram::outline(const tob::AreaCircle& c) const {
 QPainterPath AreaDiagram::outline(const tob::AreaCircle& c, const tob::AreaCircle::Copy& copy) const {
     const rangemap::Scale s = scale();
     const double ppm = s.pixelsPerMetre();
+    const double r = (copy.radius > 0.0 ? copy.radius : c.radius) * ppm;
     QPainterPath path;
-    if (copy.width <= 0.0) path.addEllipse(s.square.center() + QPointF(copy.ahead, -copy.side) * ppm, c.radius * ppm, c.radius * ppm);
+    if (copy.width <= 0.0) path.addEllipse(s.square.center() + QPointF(copy.ahead, -copy.side) * ppm, r, r);
     else path.addRect(QRectF(0.0, -copy.width * ppm / 2.0, c.radius * ppm, copy.width * ppm));
     if (copy.width <= 0.0) return path;
     QTransform turn;

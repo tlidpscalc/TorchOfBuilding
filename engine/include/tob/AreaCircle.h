@@ -21,7 +21,8 @@ struct AreaCircle {
     struct Copy {
         double angle = 0.0;                // a strip from you, width wide: degrees off the dummy
         double ahead = 0.0, side = 0.0;    // a circle's middle, metres from you
-        double width = 0.0;                // the strip's; 0: a circle of the radius above
+        double width = 0.0;                // the strip's; 0: a circle
+        double radius = 0.0;               // the circle's; 0: the radius above
         bool hits = false;
     };
     std::vector<Copy> copies;

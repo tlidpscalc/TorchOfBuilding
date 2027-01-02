@@ -109,7 +109,6 @@ void LoadContext::situationFlags() {
     b.config.flags.try_emplace("been hit recently", b.config.varOr("seconds between enemy hits", 0.0) > 0.0);   // the dummy never hits you
     const bool defeats = b.config.varOr("enemies defeated per second", 0.0) > 0.0;
     if ((hasStat("BarrierSource") || (defeats && hasStat("BarrierOnDefeat"))) && !hasStat("BarrierAbsorbsNothing")) b.config.flags.try_emplace("barrier is active", true);
-    if (hasStat("IceSpikeWaveDamage")) b.config.vars.try_emplace("frost impact waves hitting", 3.0);
     if (hasStat("BlastQuakeExplosions")) b.config.vars.try_emplace("blast quake explosion sets hitting", 2.0);
     // Throat-Slasher's "if you haven't used a Main Skill recently": the main skill is always in use. Off in the Config for
     // one that is only triggered. ASSUMED: a triggered skill is not used.

@@ -184,6 +184,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     if (stats.contains("Steep Strike Width")) s.steepAreaWidth = std::stod(stats["Steep Strike Width"].get<std::string>());
     s.steepAreaWidens = stats.value("Skill Area Widens", "") == "Steep Strike";
     if (stats.contains("Fissure Radius")) s.fissureRadius = std::stod(stats["Fissure Radius"].get<std::string>());
+    if (stats.contains("Field Radius")) s.fieldRadius = std::stod(stats["Field Radius"].get<std::string>());
     if (stats.contains("Explosion Radius")) s.explosionRadius = std::stod(stats["Explosion Radius"].get<std::string>());
     if (stats.contains("Steep Strike Radius")) s.steepAreaRadius = std::stod(stats["Steep Strike Radius"].get<std::string>());
     if (stats.contains("Main Stat")) {

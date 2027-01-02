@@ -929,23 +929,24 @@ void CalcContext::attackRate() {
 // Multi-part attacks (e.g. Ice Shot's lances and explosion) each get their own DPS; whether a
 // part hits the main target depends on the situation, so each can be excluded from the total.
 // Frost Impact: a use drops one wave of Ice Spikes and 3 more when it consumes a Demolisher Charge, each wave dealing the card's
-// +30% additional Hit Damage over the one before it (owner: the first has none of it). The waves walk forward: 3 of the 4 hit the
-// dummy, each charged use of the owner's clip (2026-12-23_2132, 72, 115 and 150), Config "frost impact waves hitting". Ice
-// Cluster: 3 more waves, those with a charge only (owner), ASSUMED further out still; none gains damage over the first then.
+// +30% additional Hit Damage over the one before it (owner: the first has none of it). The waves walk forward, so which
+// of them hit goes by the dummy's distance (iceSpikeWaves, Areas.cpp): 3 of the 4 at 4 m, as in the owner's clip (2026-12-23_2132, 72, 115 and
+// 150). Ice Cluster: 3 more waves, those with a charge only (owner), ASSUMED further out still; none gains damage over the first then.
 CalcContext::IceSpikes CalcContext::iceSpikes(double demoShare, double demoScale) {
-    constexpr int kChargedWaves = 3;
     const double each = flagSet("IceSpikeWavesFlat") ? 1.0 : db.more({"IceSpikeWaveDamage"}, ctx);
-    const int charged = 1 + kChargedWaves + static_cast<int>(base("IceSpikeWaves"));
-    const int hitting = std::clamp(static_cast<int>(cfg.varOr("frost impact waves hitting", 3.0)), 0, charged);
-    const int plain = std::min(1, hitting);
-    auto worth = [&](int waves) {
-        double sum = 0.0;
-        for (int i = 0; i < waves; ++i) sum += std::pow(each, i);
-        return sum;
-    };
+    const std::vector<AreaCircle::Copy> waves = iceSpikeWaves();
+    const double plain = waves.front().hits ? 1.0 : 0.0;   // a use without a charge drops the first alone
+    double landing = 0.0, worth = 0.0, size = 1.0;
+    for (const AreaCircle::Copy& wave : waves) {
+        if (wave.hits) {
+            landing += 1.0;
+            worth += size;
+        }
+        size *= each;
+    }
     IceSpikes out;
-    out.waves = (1.0 - demoShare) * plain + demoShare * hitting;
-    if (out.waves > 0.0) out.scale = ((1.0 - demoShare) * worth(plain) + demoShare * demoScale * worth(hitting)) / out.waves;
+    out.waves = (1.0 - demoShare) * plain + demoShare * landing;
+    if (out.waves > 0.0) out.scale = ((1.0 - demoShare) * plain + demoShare * demoScale * worth) / out.waves;
     return out;
 }
 
@@ -1088,7 +1089,7 @@ void CalcContext::attackParts() {
                 return (1.0 - demoShare + demoShare * demoScale *
                                               (1.0 + base("PummelDemolisherDamage") / 100.0 * releaseStacks)) /
                        cycleAttacks;
-            // The Electric Field only comes with a charge (owner): one tick every 0.3 s for 2 s + 0.2 s per stack.
+            // The Electric Field only comes with a charge (owner): one tick every 1/3 s (owner's clip, 2027-01-02) for 2 s + 0.2 s per stack.
             if (name == "electric field")
             {
                 // One field at a time (owner, 2026-12-23), 2 more with Electric Charge: a new one past that takes the oldest's

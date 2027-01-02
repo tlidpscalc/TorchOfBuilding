@@ -78,6 +78,18 @@
         <translation type="unfinished">Сотрясение</translation>
     </message>
     <message>
+        <source>Electric Field</source>
+        <translation type="unfinished">Электрополе</translation>
+    </message>
+    <message>
+        <source>First wave</source>
+        <translation type="unfinished">Первая волна</translation>
+    </message>
+    <message>
+        <source>Waves with a Demolisher Charge</source>
+        <translation type="unfinished">Волны с зарядом сокрушения</translation>
+    </message>
+    <message>
         <source>Ember explosion</source>
         <translation type="unfinished">Взрыв углей</translation>
     </message>
@@ -92,6 +104,10 @@
     <message>
         <source>Terra at its widest</source>
         <translation type="unfinished">Терра (наибольшая)</translation>
+    </message>
+    <message>
+        <source>Storm at its widest</source>
+        <translation type="unfinished">Шторм (наибольший)</translation>
     </message>
     <message>
         <source>Fissure</source>

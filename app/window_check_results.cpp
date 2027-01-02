@@ -220,18 +220,18 @@ void checkAreaTab(MainWindow& w, const std::function<void(bool, const QString&)>
     const nlohmann::json before = w.build_;
     check(!diagram->isVisibleTo(page) && !text("areaMessage").isEmpty() && text("areaUnknown").contains("True Flame Immolation") && text("areaRadius").isEmpty(),
           "one skill with no known radius: nothing drawn, and it is named: " + text("areaUnknown"));
-    // Three skills: a known radius, a reach alone, and neither.
+    // Four skills: a known radius, a reach alone, two areas, and none known.
     nlohmann::json several = before;
     for (const char* gear : {"items", "equipped", "inventory"}) several.erase(gear);   // a weapon that puts its own skill in slot 1
     several["skills"]["main"] = "Hound's Fangs";
     several["skills"]["active"] = {{{"name", "Hound's Fangs"}, {"level", 20}}, {{"name", "Thunder Spike"}, {"level", 20}, {"full_dps", true}},
-                                   {{"name", "Charged Pummel"}, {"level", 20}, {"full_dps", true}}};
+                                   {{"name", "Charged Pummel"}, {"level", 20}, {"full_dps", true}}, {{"name", "Savage Charge"}, {"level", 20}, {"full_dps", true}}};
     several["extra_lines"] = {"+1 Shadow Quantity", "+50% additional Skill Area"};
     show(several);
-    check(diagram->isVisibleTo(page) && !page->findChild<QLabel*>("areaMessage")->isVisibleTo(page) && page->findChildren<QFrame*>("areaRow").size() == 2 &&
+    check(diagram->isVisibleTo(page) && !page->findChild<QLabel*>("areaMessage")->isVisibleTo(page) && page->findChildren<QFrame*>("areaRow").size() == 4 && text("areaName").contains("Charged Pummel: Electric Field") &&
               text("areaName").contains("Hound's Fangs: Massive Fang") && text("areaName").contains("Thunder Spike: Shadow Tracking Area"),
-          "three Full DPS skills: the known ones are drawn: " + text("areaName") + " (" + text("areaRadius") + ")");
-    check(!text("areaUnknown").contains("Thunder Spike") && text("areaUnknown").contains("Charged Pummel") && !text("areaUnknown").contains("Hound"),
+          "four Full DPS skills: the known ones are drawn: " + text("areaName") + " (" + text("areaRadius") + ")");
+    check(!text("areaUnknown").contains("Thunder Spike") && text("areaUnknown").contains("Savage Charge") && !text("areaUnknown").contains("Pummel") && !text("areaUnknown").contains("Hound"),
           "and the one whose radius is not known is named, not Thunder Spike, which has only its Shadows' reach: " + text("areaUnknown"));
     check(!picker->isVisibleTo(&w) && (tabs->setCurrentIndex(0), picker->isVisibleTo(&w)), "the skill list hides on Area, which shows them all");
     tabs->setCurrentIndex(2);
@@ -305,6 +305,15 @@ void checkAreaTab(MainWindow& w, const std::function<void(bool, const QString&)>
         if (const QString dir = qEnvironmentVariable("TOB_AREA_SHOTS"); !dir.isEmpty())
             page->findChild<QWidget*>("areaBody")->grab().save(QDir(dir).filePath(QString("area_hits_%1.png").arg(away)));
     }
+    // Frost Impact: waves that walk forward, each wider than the last (owner, 2027-01-02).
+    shotgun["skills"]["main"] = "Frost Impact";
+    shotgun["skills"]["active"] = {{{"name", "Frost Impact"}, {"level", 20}, {"full_dps", true}}};
+    shotgun["config"]["vars"]["metres from the dummy"] = 4.0;
+    show(shotgun);
+    check(text("areaHits").contains("3 hit the dummy") && text("areaHits").contains("1 miss") && text("areaPartName").contains("First wave"),
+          "Frost Impact's waves: " + text("areaPartName") + " (" + text("areaHits") + ")");
+    if (const QString dir = qEnvironmentVariable("TOB_AREA_SHOTS"); !dir.isEmpty())
+        page->findChild<QWidget*>("areaBody")->grab().save(QDir(dir).filePath("area_frost_impact.png"));
     nlohmann::json none = several;
     none["skills"]["main"] = "Homing Frost Bolt";
     none["skills"]["active"] = {{{"name", "Homing Frost Bolt"}, {"level", 20}}};

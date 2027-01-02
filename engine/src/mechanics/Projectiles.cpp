@@ -389,11 +389,14 @@ void CalcContext::stormStrikes() {
     for (double age = 0.0; age < lasts - 1e-9; age += kStrikeEvery, ++strikes)
         sum += 1.0 + (step > 0.0 ? per / 100.0 * std::min(cap, std::floor(age / step + 1e-9)) : 0.0);
     if (strikes == 0) return;
+    // Its base radius grows along with its damage, the same number in the same line.
+    if (step > 0.0) stormWidening = per * std::min(cap, std::floor((strikes - 1) * kStrikeEvery / step + 1e-9));
     r.hitsPerCast *= sum;
     projectiles *= strikes;   // hits landing a cast, for ailments and on-hit effects
-    // The Dummy lands them one by one, as a Barrage's waves.
+    // The Dummy lands them one by one, as a Barrage's waves, 16 game frames apart (owner's clip, 2027-01-02), one more than the card's 0.5 s.
+    constexpr double kLandEvery = 16.0 / 30.0;
     r.barrageWaves.fixed = strikes;
-    r.barrageWaves.gap = kStrikeEvery;
+    r.barrageWaves.gap = kLandEvery;
     r.barrageWaves.bonus = step > 0.0 ? per / 100.0 * kStrikeEvery / step : 0.0;
     r.breakdown.add("Hits", std::format("A storm strikes every {:g} s for {:.3g} s: {} hits a cast, {:.3g} storms at once", kStrikeEvery, lasts,
                                         strikes, r.castsPerSecond * lasts));

@@ -135,7 +135,7 @@ bool isModelledStat(std::string_view stat) {
         "CannotGainAgilityBlessing", "BlessingCastBonus", "BlessingPeriodicConsume", "BlessingLostEvery", "BlessingGainLost", "BlessingDurationOnMap", "FervorGainWait", "DevourBlessings", "DevourNextSkills",
         "NourishTroops", "NourishTroopsLessLoss", "NourishFrostbite", "NourishLightning", "NourishCritDamage", "NourishCritRating", "NourishArmor",
         "NourishArmorCap", "NourishDeterioration", "MachinesJoy", "MachinesJoyStacks", "BlessingLostPerBurst", "LeapBuffMax", "LeapBuffDamage",
-        "IceSpikeWaveDamage", "IceSpikeWavesFlat", "IceSpikeWaves", "FinisherHitsOnce", "FinisherSynchrony", "FinisherDeterioration", "ChargeRaid", "SolemnChill",
+        "IceSpikeWaveDamage", "IceSpikeWavesFlat", "IceSpikesStay", "IceSpikeWaves", "FinisherHitsOnce", "FinisherSynchrony", "FinisherDeterioration", "ChargeRaid", "SolemnChill",
         "SkillDotFromCrit", "SpiritUsesRanged", "RagePerRangedUse", "BlockRatioWhenEqual", "HigherBlockLucky", "DemolisherOnFreeze",
         "MaxElectricFields", "IgniteSpeedOnTerra", "ThunderboltEvery", "MaxThunderbolts", "ThunderboltSeconds", "ThunderboltsPerBeam",
         "ThunderboltAgain", "ThunderboltsUncounted", "ThunderboltSalvo",

@@ -534,10 +534,11 @@ struct MemoryNeeds {
 
 // Whether a memory of rarity `r` at `level` can hold them (the Hero tab's counts and best tiers by rarity; a random affix
 // comes at levels 20 and 40).
+constexpr int kMemoryAffixes[] = {0, 1, 1, 2, 2};   // fixed ones, and random ones at most
+int randomAffixes(int r, int level) { return std::min(kMemoryAffixes[r], (level >= 20 ? 1 : 0) + (level >= 40 ? 1 : 0)); }
 bool holds(int r, int level, const MemoryNeeds& needs) {
-    static constexpr int kAffixes[] = {0, 1, 1, 2, 2}, kBestTier[] = {9, 3, 2, 1, 0};
-    return needs.fixed <= kAffixes[r] && needs.random <= std::min(kAffixes[r], (level >= 20 ? 1 : 0) + (level >= 40 ? 1 : 0)) &&
-           needs.bestTier >= kBestTier[r];
+    static constexpr int kBestTier[] = {9, 3, 2, 1, 0};
+    return needs.fixed <= kMemoryAffixes[r] && needs.random <= randomAffixes(r, level) && needs.bestTier >= kBestTier[r];
 }
 
 // Its rarity: the one whose base stat at the searched Enhancement Level is the searched value (the panel's Rarity row
@@ -869,6 +870,12 @@ nlohmann::json importMemoryCheck(const PriceCheck& check, const CraftData& data,
         notes.push_back("it is revived, but its Revived Affix was not read (tick it in the price check): set it on the Hero tab");
     if (!based) notes.push_back("its base stat was not searched (tick it in the price check); set it by hand");
     addTraitLevelAffix(check, memory, notes);
+    // The panel leaves rows unticked, affixes too: say so when the memory has room for more than was searched (a low one
+    // can really have fewer).
+    const int rarity = memory["rarity"].get<int>();
+    if (std::max(needs.fixed, static_cast<int>(memory["fixed"].size())) < kMemoryAffixes[rarity] ||
+        needs.random < randomAffixes(rarity, memory["level"].get<int>()))
+        notes.push_back("it may have affixes that were not searched: only the lines ticked in the price check are read, so tick them all and search again");
     nlohmann::json entry = {{"name", name}, {"lines", nlohmann::json::array()},
                             {"trait_level_bonus", ownTraitLevel(memory["level"].get<int>())}, {"memory", memory}};
     if (!revival.is_null()) entry["revival"] = revival;

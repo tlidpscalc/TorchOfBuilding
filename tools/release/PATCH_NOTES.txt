@@ -11,6 +11,7 @@ Skills
 Import from Game
 - Fixed low Hero Memories coming in as Ultimate or Epic (red or yellow) when the price check did not have Enhancement Level
   ticked. The app now picks the lowest rarity that fits the base stat and affixes. Tick Enhancement Level to get it exact.
+- A Hero Memory that may be missing affixes now says so: the app only reads the lines ticked in the price check.
 
 Builds
 - Saved builds and share codes now say which season they were last saved in, so other sites can open older builds with that season's

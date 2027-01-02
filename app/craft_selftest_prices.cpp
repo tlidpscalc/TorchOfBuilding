@@ -232,6 +232,7 @@ void checkVoraxAemberChecks(const CraftData& data, const std::vector<gamelog::Pr
 // and the affixes searched with it choose (a player's Magic memories came in red and yellow, 2027-01-02). `epic` gives two
 // Fixed Affixes an Epic can hold.
 void checkUnsearchedLevel(const CraftData& data, const gamelog::PriceCheck& epic) {
+    bool warned = false;   // the last one read: affixes may be missing
     auto read = [&](long long base, int nn, double value, std::size_t fixed, int enhancement = 0) {
         gamelog::PriceCheck c;
         c.category = 42;
@@ -246,6 +247,7 @@ void checkUnsearchedLevel(const CraftData& data, const gamelog::PriceCheck& epic
             if (l.part == 32 && c.lines.size() <= fixed) c.lines.push_back(l);
         std::vector<std::string> notes;
         const nlohmann::json m = gamelog::importMemoryCheck(c, data, notes)["memory"];
+        warned = std::any_of(notes.begin(), notes.end(), [](const auto& n) { return n.find("affixes that were not searched") != std::string::npos; });
         return std::pair{m.value("rarity", -1), m.value("level", 0)};
     };
     const std::pair magic20{1, 20}, magic13{1, 13}, epic14{3, 14}, normal10{0, 10}, ultimate50{4, 50}, ultimate10{4, 10};
@@ -254,6 +256,8 @@ void checkUnsearchedLevel(const CraftData& data, const gamelog::PriceCheck& epic
           "price check: a memory searched without its level or any affix is the lowest rarity its base stat fits");
     check(read(71001, 3, 50, 2) == epic14 && read(71001, 3, 110, 0) == ultimate50 && read(71001, 3, 50, 0, 10) == ultimate10,
           "price check: two Fixed Affixes make it an Epic; a searched level or a value only one rarity has still decides");
+    const bool magic = (read(71002, 10, 220, 0), warned), normal = (read(71001, 3, 30, 0), warned), full = (read(71001, 3, 50, 2), warned);
+    check(magic && !normal && !full, "price check: a memory with room for more affixes than were searched says so; a Normal or a full one does not");
 }
 
 // "+2 to Hero Trait Level" comes only as the panel's Trait Level (FL4K's report, 2026-12-23: ">=4"): the owner's revived
@@ -275,9 +279,10 @@ void checkTraitLevelAffix(const CraftData& data, const gamelog::PriceCheck& epic
             if (r.value("family", "").find("to Hero Trait Level") != std::string::npos && r.value("tier", "") == "1") ++rows;
         return rows;
     };
+    // Without the row the missing affix has a note of its own, which the affix's replaces.
     std::size_t plain = 0, plus = 0, unsaid = 0;
     const int without = traitRows(2, plain), with = traitRows(4, plus), none = traitRows(0, unsaid);
-    check(epic.traitLevel == 2 && epic.enhancement == 40 && without == 0 && with == 1 && none == 0 && plus == plain + 1 && unsaid == plain + 1,
+    check(epic.traitLevel == 2 && epic.enhancement == 40 && without == 0 && with == 1 && none == 0 && plus == plain && unsaid == plain + 1,
           "price check: a memory's +2 to Hero Trait Level affix from its Trait Level row, and a note when that row is not searched");
     // The affix is one the Hero tab offers: its pool holds the same family at T1.
     std::vector<std::string> n;

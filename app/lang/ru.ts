@@ -11706,6 +11706,50 @@ Your %1 build is kept as a snapshot, and nothing is saved until you save.</sourc
         <source>%1 is gone: %2 points taken out</source>
         <translation type="unfinished">%1 — больше нет, снято очков: %2</translation>
     </message>
+    <message>
+        <source>Supports</source>
+        <translation type="unfinished">Поддержки</translation>
+    </message>
+    <message>
+        <source>Prisms</source>
+        <translation type="unfinished">Призмы</translation>
+    </message>
+    <message>
+        <source>No numbers on gear, memories, slates or Pactspirits changed.</source>
+        <translation type="unfinished">Числа на снаряжении, флешбэках, скрижалях и духах контракта не изменились.</translation>
+    </message>
+    <message>
+        <source>New numbers</source>
+        <translation type="unfinished">Новые числа</translation>
+    </message>
+    <message>
+        <source>Each roll keeps its place in its range. In the game only new drops get these numbers.</source>
+        <translation type="unfinished">Каждое значение остаётся на своём месте в диапазоне. В игре такие числа получает только новая добыча.</translation>
+    </message>
+    <message>
+        <source>Gone: %1</source>
+        <translation type="unfinished">Убрано: %1</translation>
+    </message>
+    <message>
+        <source>New: %1</source>
+        <translation type="unfinished">Новое: %1</translation>
+    </message>
+    <message>
+        <source>Kept their %1 lines</source>
+        <translation type="unfinished">Сохранили строки из %1</translation>
+    </message>
+    <message>
+        <source>They have a line %1 does not have, or one typed by hand. Edit one to give it %1&apos;s numbers.</source>
+        <translation type="unfinished">В них есть строка, которой нет в %1, или введённая вручную. Измените предмет, чтобы он получил числа из %1.</translation>
+    </message>
+    <message>
+        <source>Give gear, memories, slates and Pactspirits %1&apos;s numbers</source>
+        <translation type="unfinished">Дать снаряжению, флешбэкам, скрижалям и духам контракта числа из %1</translation>
+    </message>
+    <message>
+        <source>Shows the build as it would be with new drops. In the game, items you already have keep their %1 numbers.</source>
+        <translation type="unfinished">Показывает, какой была бы сборка с новой добычей. В игре уже имеющиеся предметы сохраняют числа из %1.</translation>
+    </message>
 </context>
 <context>
     <name>MobTable</name>

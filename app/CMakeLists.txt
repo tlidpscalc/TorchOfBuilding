@@ -152,6 +152,8 @@ add_library(tob_app_ui STATIC
     NameIds.cpp
     SeasonData.h
     SeasonData.cpp
+    ItemSeason.h
+    ItemSeason.cpp
 )
 target_link_libraries(tob_app_ui PUBLIC tob_engine Qt6::Widgets)
 
@@ -339,6 +341,7 @@ qt_add_executable(tob_craft_selftest
     craft_selftest.h
     craft_selftest.cpp
     craft_selftest_builds.cpp
+    craft_selftest_season.cpp
     craft_selftest_keywords.cpp
     craft_selftest_gear.cpp
     craft_selftest_hero.cpp

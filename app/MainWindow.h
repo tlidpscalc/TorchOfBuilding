@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CraftDialog.h"
+#include "ItemSeason.h"
 #include "NameIds.h"
 #include "SeasonData.h"
 #include "Theme.h"
@@ -15,6 +16,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <vector>
 #include <string>
@@ -55,6 +57,7 @@ class SkillsEditor;
 class SummaryPage;
 class GameLogWatcher;
 class GameItemsDialog;
+class QDir;
 struct PriceCheckedItem;
 struct GameItemsShelf;
 namespace gamelog { struct PriceCheck; enum class CheckKind; }
@@ -287,8 +290,13 @@ private:
     bool viewsInItsSeason(const nlohmann::json& build, const QString& name);
     bool startAgainWith(const nlohmann::json& resume);
     void convertSeason();
-    seasondata::Conversion convertHere(nlohmann::json& build);   // to the running season, from the one it says
-    void showConversion(const seasondata::Conversion& c, const std::string& from);
+    struct Converted {
+        std::string from;   // the season it was of
+        seasondata::Conversion build;
+        std::optional<itemseason::Changes> items;   // none: gear, memories and the like kept their lines
+    };
+    Converted convertHere(nlohmann::json& build, bool items);   // to the running season, from the one it says
+    void showConversion(const Converted& c);
     friend void checkSeasonStarts(MainWindow& w, const std::function<void(bool, const QString&)>& check, QStringList& lines);   // window_check_season.cpp
     seasondata::Seasons seasons_;
     std::string season_;   // the running one

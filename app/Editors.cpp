@@ -2105,6 +2105,16 @@ std::size_t SkillsEditor::rankKey() const {
 
 std::pair<QString, int> SkillsEditor::cardForTest(const QString& where) { return cardOnHex(where); }
 
+bool SkillsEditor::isCanvasSupport(const std::string& name) { return isCanvas(name); }
+
+QStringList SkillsEditor::supportTemplate(const nlohmann::json& card, const nlohmann::json& entry) {
+    if (isCanvas(entry.value("name", ""))) return canvasTemplate(card, entry.value("tier", ""));
+    QStringList lines;
+    if (isMedium(card))
+        for (const tob::MediumLine& l : tob::mediumTemplate(card, entry)) lines << qs(l.text);
+    return lines;
+}
+
 void SkillsEditor::initSupport(nlohmann::json& sup) {
     const nlohmann::json* card = cardFor(skillData_, sup.value("name", ""));
     if (!card) return;

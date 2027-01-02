@@ -109,9 +109,8 @@ bool MainWindow::resumeAfterUpdate() {
     in.close();
     QFile::remove(resumePath());   // one try only: a file the new version cannot read must not come back every start
     if (!resume.is_object() || !resume.contains("build") || !resume["build"].is_object()) return false;
-    const std::string from = seasondata::of(resume["build"]);
-    std::optional<seasondata::Conversion> converted;
-    if (resume.value("convert", false)) converted = convertHere(resume["build"]);
+    std::optional<Converted> converted;
+    if (resume.value("convert", false)) converted = convertHere(resume["build"], resume.value("items", true));
     if (converted) resume["build"]["season"] = season_;
     setBuild(resume["build"]);
     buildPath_ = QString::fromStdString(resume.value("path", std::string()));
@@ -124,7 +123,7 @@ bool MainWindow::resumeAfterUpdate() {
     removeAutosave();   // the same unsaved changes: no recovery offer on top
     if (auto* tabs = findChild<QTabWidget*>("editTabs")) tabs->setCurrentIndex(resume.value("editTab", tabs->currentIndex()));
     if (auto* tabs = findChild<QTabWidget*>("resultTabs")) tabs->setCurrentIndex(resume.value("resultTab", tabs->currentIndex()));
-    if (converted) showConversion(*converted, from);
+    if (converted) showConversion(*converted);
     if (const QString said = QString::fromStdString(resume.value("said", std::string())); !said.isEmpty()) statusBar()->showMessage(said, 15000);
     if (resume.value("from", std::string()) == TOB_VERSION) return true;   // a restart (restartApp), not an update
     statusBar()->showMessage(tr("Updated from %1 to %2: your build is back as you left it")

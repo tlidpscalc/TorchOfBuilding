@@ -54,6 +54,7 @@ void selftestPacts(const Selftest& self);
 void selftestImport(const Selftest& self);
 void selftestPrices(const Selftest& self);
 void selftestBuilds(const Selftest& self);
+void selftestSeason(const Selftest& self);
 void selftestUpgrades(const Selftest& self);
 void selftestUpgradeItems(const Selftest& self);
 void selftestUpgradeItems2(const Selftest& self);

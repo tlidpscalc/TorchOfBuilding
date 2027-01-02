@@ -147,8 +147,9 @@ the app also writes the game's id (tlidb's) of each name when it saves or shares
   0.15.3 had any other season's data.
 - **In the app:** once it has the data of several seasons, a build opens with its own season's (the next newer one it has
   when that is gone) and is saved with that season again, until the player converts it. The calculation rules are the app's current
-  ones for every season. Converting gives renamed things their new names; modifier lines stay as written, so a converted
-  build may still hold an older season's numbers.
+  ones for every season. Converting gives renamed things their new names and, unless the player says no, writes the lines
+  of gear, memories, slates, Pactspirits, canvas supports and prisms again with the new season's numbers, each roll at the
+  same place in its range. Lines the app cannot make itself (typed by hand, or gone) stay as written.
 - **For writers:** write it from SS15 on. A new build without it opens as an SS14 one.
 - **One per build:** it covers every loadout. Each snapshot in `versions` (§17) has the season it was made in.
 

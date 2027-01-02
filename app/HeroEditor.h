@@ -144,6 +144,11 @@ public:
     };
     static std::vector<MemoryPart> memoryParts(const nlohmann::json& crafting, const nlohmann::json& build, int slot);
     static std::vector<MemoryOption> memoryOptions(const nlohmann::json& crafting, const nlohmann::json& build, int slot);
+    // Convert (ItemSeason.h): a memory's affixes, base stat and revival with another season's tables, its rolls at the same place
+    // in their ranges. `before`: the entry as saved; slot: where it is worn, -1 in the inventory; the factors: what is
+    // left of its stats there (baseSlotIn). False, and nothing done, when the old tables do not give its lines.
+    static bool toSeason(const nlohmann::json& was, const nlohmann::json& now, nlohmann::json& entry, const nlohmann::json& before,
+                         int slot, double factorWas, double factorNow);
     // After a worn memory's lines changed: the level of the traits it levels.
     static void levelTraits(nlohmann::json& build, const nlohmann::json& traitData, int slot);
     // A revival line as modifier lines: "[Name]" dropped, split at " | ", "Hero Trait Exclusive" cut off.

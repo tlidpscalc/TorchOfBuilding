@@ -11706,6 +11706,50 @@ Your %1 build is kept as a snapshot, and nothing is saved until you save.</sourc
         <source>%1 is gone: %2 points taken out</source>
         <translation type="unfinished">%1 已移除：收回 %2 点</translation>
     </message>
+    <message>
+        <source>Supports</source>
+        <translation type="unfinished">辅助技能</translation>
+    </message>
+    <message>
+        <source>Prisms</source>
+        <translation type="unfinished">棱镜</translation>
+    </message>
+    <message>
+        <source>No numbers on gear, memories, slates or Pactspirits changed.</source>
+        <translation type="unfinished">装备、追忆、石板和契灵的数值没有变化。</translation>
+    </message>
+    <message>
+        <source>New numbers</source>
+        <translation type="unfinished">新数值</translation>
+    </message>
+    <message>
+        <source>Each roll keeps its place in its range. In the game only new drops get these numbers.</source>
+        <translation type="unfinished">每个数值保持其在范围内的相对位置。游戏中只有新掉落的物品才有这些数值。</translation>
+    </message>
+    <message>
+        <source>Gone: %1</source>
+        <translation type="unfinished">移除：%1</translation>
+    </message>
+    <message>
+        <source>New: %1</source>
+        <translation type="unfinished">新增：%1</translation>
+    </message>
+    <message>
+        <source>Kept their %1 lines</source>
+        <translation type="unfinished">保留 %1 的词条</translation>
+    </message>
+    <message>
+        <source>They have a line %1 does not have, or one typed by hand. Edit one to give it %1&apos;s numbers.</source>
+        <translation type="unfinished">它们含有 %1 中没有的词条，或手动输入的词条。编辑后即可使用 %1 的数值。</translation>
+    </message>
+    <message>
+        <source>Give gear, memories, slates and Pactspirits %1&apos;s numbers</source>
+        <translation type="unfinished">让装备、追忆、石板和契灵使用 %1 的数值</translation>
+    </message>
+    <message>
+        <source>Shows the build as it would be with new drops. In the game, items you already have keep their %1 numbers.</source>
+        <translation type="unfinished">显示此构筑使用新掉落物品时的样子。游戏中你已有的物品会保留 %1 的数值。</translation>
+    </message>
 </context>
 <context>
     <name>MobTable</name>

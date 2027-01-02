@@ -95,6 +95,7 @@ class SlateEditor : public QWidget {
     Q_OBJECT
 
 public:
+    static void writeLines(nlohmann::json& slate);   // a god or legendary slate's "lines" from its talents
     SlateEditor(const nlohmann::json& slates, QWidget* parent = nullptr);
     ~SlateEditor() override;
     // keepView (Undo/Redo): the selection stays where it is when it still exists.
@@ -254,7 +255,6 @@ private:
     // `as`: the slate as it is being dragged (turned or flipped on the way) in place of the saved one.
     std::pair<nlohmann::json, bool> dropAt(int index, std::pair<int, int> target, std::optional<std::pair<int, int>> grab,
                                            const nlohmann::json* as = nullptr);
-    void writeLines(nlohmann::json& slate);
     void updateSparks();
     nlohmann::json copiedTalents(const nlohmann::json& list, std::size_t i) const;
     void updateNetherKing();

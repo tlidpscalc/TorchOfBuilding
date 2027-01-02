@@ -10,6 +10,8 @@
 #include "tob/Versions.h"
 
 #include <QAction>
+#include <QApplication>
+#include <QCheckBox>
 #include <QCoreApplication>
 #include <QDate>
 #include <QDialog>
@@ -27,7 +29,10 @@
 #include <QVBoxLayout>
 
 #include <cmath>
+#include <future>
 #include <optional>
+
+CraftData readCraftData(const QDir& json);   // MainWindow.cpp
 
 namespace {
 
@@ -57,8 +62,47 @@ QString shownName(const std::string& kind, const std::string& name) {
 
 QString shownLines(const std::string& lines) { return lang::text(qs(lines)).toHtmlEscaped().replace('\n', ", "); }
 
+QString itemKind(const std::string& kind) {
+    if (kind == "gear") return MainWindow::tr("Gear");
+    if (kind == "memories") return MainWindow::tr("Hero Memories");
+    if (kind == "slates") return MainWindow::tr("Slates");
+    if (kind == "pactspirits") return MainWindow::tr("Pactspirits");
+    if (kind == "supports") return MainWindow::tr("Supports");
+    return MainWindow::tr("Prisms");
+}
+
+QString itemName(const std::string& kind, const std::string& name) { return shownName(kind == "supports" ? "skills" : kind, name); }
+
+// Each thing with new numbers, its changed lines beside what they were, then what kept its lines.
+QString itemsHtml(const itemseason::Changes& c, const QString& from, const QString& to) {
+    QString html, kind;
+    const auto line = [](const std::string& l) { return lang::line(qs(l)).toHtmlEscaped(); };
+    if (c.changed.empty()) html += "<p>" + MainWindow::tr("No numbers on gear, memories, slates or Pactspirits changed.") + "</p>";
+    else html += "<h3>" + MainWindow::tr("New numbers") + "</h3><p>" + MainWindow::tr("Each roll keeps its place in its range. In the game only new drops get these numbers.") + "</p>";
+    for (const auto& i : c.changed) {
+        if (const QString k = itemKind(i.kind); k != kind) html += "<h4>" + (kind = k) + "</h4>";
+        html += "<p><b>" + itemName(i.kind, i.name) + "</b>";
+        const bool pairs = i.removed.size() == i.added.size();
+        for (std::size_t n = 0; pairs && n < i.added.size(); ++n) html += "<br>" + line(i.removed[n]) + " \u2192 " + line(i.added[n]);
+        if (!pairs) {
+            for (const auto& l : i.removed) html += "<br>" + MainWindow::tr("Gone: %1").arg(line(l));
+            for (const auto& l : i.added) html += "<br>" + MainWindow::tr("New: %1").arg(line(l));
+        }
+        html += "</p>";
+    }
+    if (c.kept.empty()) return html;
+    html += "<h3>" + MainWindow::tr("Kept their %1 lines").arg(from) + "</h3><p>" + MainWindow::tr("They have a line %1 does not have, or one typed by hand. Edit one to give it %1's numbers.").arg(to) + "</p>";
+    kind.clear();
+    for (const auto& [k, name] : c.kept) {
+        if (const QString title = itemKind(k); title != kind) html += (kind.isEmpty() ? "<p><b>" : "</p><p><b>") + (kind = title) + ":</b> ";
+        else html += ", ";
+        html += itemName(k, name);
+    }
+    return html + "</p>";
+}
+
 // What the player should look at after a build moved to another season.
-QString conversionHtml(const seasondata::Conversion& c, const QString& from, const QString& to) {
+QString conversionHtml(const seasondata::Conversion& c, const std::optional<itemseason::Changes>& items, const QString& from, const QString& to) {
     QString html;
     if (c.gone.empty() && c.talents.empty()) html += "<p>" + MainWindow::tr("Everything this build uses is still in %1.").arg(to) + "</p>";
     if (!c.gone.empty()) html += "<h3>" + MainWindow::tr("Not in %1 any more").arg(to) + "</h3><p>" + MainWindow::tr("They are still in the build, but do nothing until you replace them.") + "</p>";
@@ -84,6 +128,7 @@ QString conversionHtml(const seasondata::Conversion& c, const QString& from, con
         for (const auto& [was, now] : c.renamed) html += "<li>" + qs(was).toHtmlEscaped() + " \u2192 " + lang::text(qs(now)).toHtmlEscaped() + "</li>";
         html += "</ul>";
     }
+    if (items) return html + itemsHtml(*items, from, to);
     return html + "<p>" + MainWindow::tr("Gear, memories, slates and Pactspirits keep the lines they had in %1. Edit one to give it %2's numbers.").arg(from, to) + "</p>";
 }
 
@@ -169,7 +214,13 @@ void MainWindow::convertSeason() {
                        "Your %1 build is kept as a snapshot, and nothing is saved until you save.").arg(from, to), QMessageBox::Yes | QMessageBox::Cancel, this);
     box.setObjectName("seasonAsk");
     box.button(QMessageBox::Yes)->setText(tr("Convert"));
+    auto* items = new QCheckBox(tr("Give gear, memories, slates and Pactspirits %1's numbers").arg(to));
+    items->setObjectName("seasonItems");
+    items->setChecked(prefs::convertItems());
+    items->setToolTip(tr("Shows the build as it would be with new drops. In the game, items you already have keep their %1 numbers.").arg(from));
+    box.setCheckBox(items);
     if (box.exec() != QMessageBox::Yes) return;
+    prefs::setConvertItems(items->isChecked());
     commitEdit();
     ensureResults();
     nlohmann::json resume = resumeNow();
@@ -181,21 +232,32 @@ void MainWindow::convertSeason() {
     resume["dirty"] = true;
     resume["season"] = seasons_.current;
     resume["convert"] = true;
+    resume["items"] = items->isChecked();
     startAgainWith(resume);
 }
 
-seasondata::Conversion MainWindow::convertHere(nlohmann::json& build) {
-    const QString boards = QDir(seasons_.folder(seasons_.openIn(seasondata::of(build)))).filePath("json/talent_boards.json");
-    return seasondata::convert(build, names(), jsonIn(boards), data_.boards);
+MainWindow::Converted MainWindow::convertHere(nlohmann::json& build, bool items) {
+    Converted out{.from = seasondata::of(build), .build = {}, .items = {}};
+    const QString folder = seasons_.folder(seasons_.openIn(out.from));
+    const nlohmann::json before = build;
+    out.build = seasondata::convert(build, names(), jsonIn(QDir(folder).filePath("json/talent_boards.json")), data_.boards);
+    if (!items) return out;
+    QApplication::setOverrideCursor(Qt::WaitCursor);   // about a second: the older season's tables, then each item
+    auto game = std::async(std::launch::async, [dir = std::filesystem::path(folder.toStdWString())] { return tob::GameData::load(dir); });
+    const CraftData craft = readCraftData(QDir(QDir(folder).filePath("json")));
+    const tob::GameData old = game.get();
+    out.items = itemseason::convert(build, before, {craft, old.skills}, {craftData_, data_.skills});
+    QApplication::restoreOverrideCursor();
+    return out;
 }
 
-void MainWindow::showConversion(const seasondata::Conversion& c, const std::string& from) {
+void MainWindow::showConversion(const Converted& c) {
     auto* dialog = new QDialog(this);
     dialog->setObjectName("seasonReport");
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setWindowTitle(tr("Converted to %1").arg(qs(season_)));
     auto* layout = new QVBoxLayout(dialog);
-    auto* text = new QLabel(conversionHtml(c, qs(from), qs(season_)));
+    auto* text = new QLabel(conversionHtml(c.build, c.items, qs(c.from), qs(season_)));
     text->setObjectName("seasonReportText");
     text->setTextFormat(Qt::RichText);
     text->setWordWrap(true);
@@ -210,7 +272,7 @@ void MainWindow::showConversion(const seasondata::Conversion& c, const std::stri
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok);
     connect(buttons, &QDialogButtonBox::accepted, dialog, &QDialog::accept);
     layout->addWidget(buttons);
-    dialog->resize(620, c.gone.empty() && c.talents.empty() ? 260 : 560);
+    dialog->resize(620, c.build.gone.empty() && c.build.talents.empty() && (!c.items || (c.items->changed.empty() && c.items->kept.empty())) ? 260 : 560);
     dialog->open();
 }
 

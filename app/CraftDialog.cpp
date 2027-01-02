@@ -253,6 +253,12 @@ int savedOption(const nlohmann::json& legendary, const nlohmann::json& choice) {
     return index;
 }
 
+QString CraftDialog::affixRoll(bool suffix, int nth) const {
+    for (const AffixRow& row : suffix ? suffixes_ : prefixes_)   // a graft can leave a row before it empty
+        if (row.family->currentIndex() > 0 && nth-- == 0) return row.roll->text();
+    return {};
+}
+
 int CraftDialog::legendaryTier(std::size_t i) const {
     return i < legendaryTier_.size() && legendaryTier_[i] ? legendaryTier_[i]->currentData().toInt() : 1;
 }

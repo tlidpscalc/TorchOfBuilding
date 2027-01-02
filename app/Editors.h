@@ -64,6 +64,9 @@ class SkillsEditor : public QWidget {
 
 public:
     SkillsEditor(const nlohmann::json& skillData, const nlohmann::json& traitData, QWidget* parent = nullptr);
+    static bool isCanvasSupport(const std::string& name);   // a Noble or Magnificent one
+    // A canvas support's or an Activation Medium's lines at the entry's tier, with their ranges; empty for another.
+    static QStringList supportTemplate(const nlohmann::json& card, const nlohmann::json& entry);
     // keepView (Undo/Redo): the selection stays where it is when it still exists.
     void setBuild(nlohmann::json* build, bool keepView = false);
     const nlohmann::json& skillData() const { return skillData_; }

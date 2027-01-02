@@ -293,12 +293,11 @@ void MainWindow::saveVersionFile() {
 bool MainWindow::continueFromVersion(int index) {
     auto build = tob::versionBuild(versions(), index);
     if (!build || !leaveVersion()) return false;
-    const std::string from = seasondata::of(*build);
-    std::optional<seasondata::Conversion> converted;
-    if (seasons_.openIn(from) != season_) converted = convertHere(*build);
+    std::optional<Converted> converted;
+    if (seasons_.openIn(seasondata::of(*build)) != season_) converted = convertHere(*build, prefs::convertItems());   // as the last Convert did
     const QString name = QString::fromStdString(tob::versionList(versions_)[index].name).simplified();
     applyLoadoutChange(*build);   // one Undo step
-    if (converted) showConversion(*converted, from);
+    if (converted) showConversion(*converted);
     statusBar()->showMessage(tr("The build is as \"%1\" was; Undo brings yours back").arg(name), 15000);
     return true;
 }

@@ -208,6 +208,7 @@ public:
     // As picking it in the list (0 empties the slot), at `tier` when it has it, else the best craftable one.
     bool setAffix(int slot, long long family, const std::string& tier = {});
     void selectSlot(int slot);                   // 0-5 affixes, 6 the TOWER Sequence, 7 the Blending, 8-9 base affixes
+    QString affixRoll(bool suffix, int nth) const;   // the text, with its ranges, of the nth affix of that side as the craft block lists them; empty when none
     QString slotText(int slot) const;            // the slot's line, or "Empty affix"
     QStringList pickerLines() const;             // the picker's rows as shown now
     void pickLine(const QString& start);         // as clicking the picker row that starts so

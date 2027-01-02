@@ -21,7 +21,7 @@ int g_runningScale = 100;
 
 constexpr const char* kScaleVariable = "QT_SCALE_FACTOR";
 constexpr const char* kKeys[] = {"uiScale", "start/reopenLast", "builds/folder", "builds/backups", "autosaveSeconds", "watchGameLog", "keywordHint",
-                                 "dummy", "language", "upgrades/light", "captureHovers", "pactLevel"};   // reset() removes them ("dummy" the whole group; "language": Lang.h)
+                                 "dummy", "language", "upgrades/light", "captureHovers", "pactLevel", "convertItems"};   // reset() removes them ("dummy" the whole group; "language": Lang.h)
 
 int number(const char* key, int usual, int low, int high) {
     bool ok = false;
@@ -107,6 +107,8 @@ void setKeywordHint(bool on) { QSettings().setValue(kKeys[6], on); }
 int pactLevel() { return number("pactLevel", kMaxPactLevel, 1, kMaxPactLevel); }
 void setPactLevel(int level) { QSettings().setValue("pactLevel", level); }
 
+bool convertItems() { return QSettings().value("convertItems", true).toBool(); }
+void setConvertItems(bool on) { QSettings().setValue("convertItems", on); }
 bool captureHovers() { return QSettings().value("captureHovers", false).toBool(); }
 void setCaptureHovers(bool on) { QSettings().setValue("captureHovers", on); }
 

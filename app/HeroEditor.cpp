@@ -1,4 +1,5 @@
 #include "HeroEditor.h"
+#include "ItemSeason.h"
 #include "Keywords.h"
 
 #include "CheckColour.h"
@@ -2220,6 +2221,53 @@ int typeOfMemory(const nlohmann::json& entry) {
 }
 
 }  // namespace
+
+bool HeroEditor::toSeason(const nlohmann::json& was, const nlohmann::json& now, nlohmann::json& entry, const nlohmann::json& before,
+                          int slot, double factorWas, double factorNow) {
+    if (!before.contains("memory") || !before["memory"].is_object()) return false;
+    const auto lines = [slot](const nlohmann::json& crafting, const nlohmann::json& m, double factor) {
+        const nlohmann::json own = baseStatTable();
+        setBaseStatTable(crafting.value("memory_base_stats", nlohmann::json::object()));
+        const MemoryView v = viewOf(crafting, m, slot == 3 ? factor : 1.0);
+        setBaseStatTable(own);
+        QStringList texts;
+        if (!v.base.isEmpty()) texts << v.base;
+        for (const auto* rows : {&v.fixed, &v.random})
+            for (const auto& [tier, text] : *rows) texts << text;
+        if (slot < 3) texts << v.revival;
+        return nlohmann::json(plainLines(texts));
+    };
+    if (lines(was, before, factorWas) != before.value("lines", nlohmann::json::array())) return false;
+    nlohmann::json next = entry;
+    nlohmann::json& m = next["memory"];
+    const int type = typeOfMemory(before);
+    const auto &oldBases = pool(was, type, "Base Stats"), &newBases = pool(now, type, "Base Stats");
+    if (const int base = m.value("base", 0); base >= 0 && base < static_cast<int>(oldBases.size())) {
+        const auto text = itemseason::TextMap(oldBases, newBases).find(oldBases[static_cast<std::size_t>(base)].value("text", ""));
+        int at = -1;
+        for (int i = 0; text && i < static_cast<int>(newBases.size()); ++i)
+            if (newBases[static_cast<std::size_t>(i)].value("text", "") == *text) at = i;
+        if (at < 0) return false;
+        m["base"] = at;
+    }
+    for (const auto& [key, kind] : {std::pair{"fixed", "Fixed Affix"}, std::pair{"random", "Random Affix"}})
+        if (m.contains(key))
+            for (auto& row : m[key]) {
+                const QString old = affixText(was, type, kind, row), text = affixText(now, type, kind, row);
+                if (text.isEmpty() && !old.isEmpty()) return false;
+                if (row.contains("values") && !text.isEmpty()) row["values"] = itemseason::movedRolls(old, RollEditor::inRange(old, valuesOf(row)), text);
+            }
+    if (next.contains("revival")) {
+        const std::string old = next["revival"].value("text", "");
+        const auto text = itemseason::TextMap(was["memory_revival"], now["memory_revival"]).find(old);
+        if (!text) return false;
+        next["revival"]["values"] = itemseason::movedRolls(qs(old), RollEditor::inRange(qs(old), valuesOf(next["revival"])), qs(*text));
+        next["revival"]["text"] = *text;
+    }
+    next["lines"] = lines(now, next, factorNow);
+    entry = std::move(next);
+    return true;
+}
 
 std::vector<HeroEditor::MemoryPart> HeroEditor::memoryParts(const nlohmann::json& crafting, const nlohmann::json& build, int slot) {
     const nlohmann::json& entry = build["hero_memories"][static_cast<std::size_t>(slot)];

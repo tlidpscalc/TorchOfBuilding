@@ -706,7 +706,7 @@ struct DataFiles {
     std::future<CraftData> editors;
 };
 
-static CraftData readCraftData(const QDir& json) {
+CraftData readCraftData(const QDir& json) {
     CraftData d;
     const auto optional = [&json](const char* name) {
         const QString file = json.filePath(name);

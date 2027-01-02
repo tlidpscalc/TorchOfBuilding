@@ -499,6 +499,7 @@ struct CalcContext {
     void leapBuff();
     void valkyriesHymn();
     void auraBuffStacks();
+    void spellTorrent(double full);
     void mysticSpread();
     void skillBuffStacks();
     void critBuffStates();

@@ -8481,6 +8481,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Elemental Shield</source>
         <translation>Стихийный энергощит</translation>
     </message>
+    <message>
+        <source>Spell Torrent</source>
+        <translation type="unfinished">Каскад чар</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

@@ -1995,6 +1995,12 @@ static void addFollowerDebuffRules(std::vector<Rule>& r) {
                      }});
     onTarget(R"(^\+?([\d.]+)% synergy shift effect$)", "SynergyShiftEffect", ModType::Increased, 1.0, 0);
     // Spell Overflow, and Spiral Strike's Stealth (Buffs.cpp mysticSpread, stealth).
+    // Spell Torrent (owner, 2027-01-02): Buffs.cpp mysticSpread.
+    r.push_back(Rule{re(R"(^(?:spell torrent ?: )?triggers a lv\. 1 arcane circle for allies when their mystic spread reaches the limit(?:\. interval: ?[\d.]+ ?s)?\.?$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MysticSpreadCircle", ModType::Flag, 1.0));
+                         return true;
+                     }});
     for (const auto& [pattern, stat] : {std::pair{R"(^\+?(\d+) max mystic spread$)", "MaxMysticSpread"}, {R"(^\+?(\d+) max stealth stacks$)", "MaxStealth"}})
         onTarget(pattern, stat, ModType::Base, 1.0, 0);
     r.push_back(Rule{re(R"(^(?:the caster and you gain|gains) 1 stack of stealth when inflicting wilt(?: while in ashen shroud state)?$)"),

@@ -541,6 +541,7 @@ const char* const kStatesTheEngineNames[] = {   // states the engine names
     QT_TRANSLATE_NOOP("EngineWords", "Feline Stimulant"),
     QT_TRANSLATE_NOOP("EngineWords", "Pure Heart"),
     QT_TRANSLATE_NOOP("EngineWords", "Mystic Spread"),
+    QT_TRANSLATE_NOOP("EngineWords", "Spell Torrent"),
     QT_TRANSLATE_NOOP("EngineWords", "Ferocity"),
     QT_TRANSLATE_NOOP("EngineWords", "Frail"),
     QT_TRANSLATE_NOOP("EngineWords", "Hasten"),

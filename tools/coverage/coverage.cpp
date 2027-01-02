@@ -71,6 +71,24 @@ std::string shapeOf(const std::string& s) {
     return std::regex_replace(normalizeText(s), kNumber, "#");
 }
 
+// A line the parser does not know whole, as a build's loader takes it apart before parsing: joined card lines one by one and a
+// Spirit Magus support's run-together pair (load/Skills.cpp), a ring side or worn Boots (load/Gear.cpp), a line given to an Aura
+// (Build.cpp), a Dual Kismet's heading (Pactspirits.cpp); a named effect's own lines are the Keystones'. Empty: nothing left to read.
+std::vector<std::string> loaderParts(const std::string& text, const nlohmann::json& keystones) {
+    static const std::regex kJoin(R"(\s*(?:\\n|\n)\s*)");
+    static const std::regex kWorn(R"(^(.+?) when equipped (?:in the (?:left|right) ring slot|with boots)$)", std::regex::icase);
+    static const std::regex kGiven(R"(^Precise: .+? gains an additional (?:base )?effect: (.+)$)");
+    static const std::regex kSealed(R"(^(Origin of Spirit Magus .*[A-Za-z])(-[\d.]+% Sealed Mana Compensation for the supported skill)$)");
+    std::smatch m;
+    if (keystones.contains(text) || text.find("of this Kismet on the same pact page") != std::string::npos) return {};
+    if (std::regex_match(text, m, kWorn) || std::regex_match(text, m, kGiven)) return {m[1].str()};
+    if (std::regex_match(text, m, kSealed)) return {m[1].str(), m[2].str()};
+    std::vector<std::string> out;
+    for (std::sregex_token_iterator it(text.begin(), text.end(), kJoin, -1), end; it != end; ++it)
+        if (it->length() > 0) out.push_back(it->str());
+    return out;
+}
+
 void collectSkills(const nlohmann::json& skills, std::vector<Line>& out) {
     for (auto it = skills.begin(); it != skills.end(); ++it) {
         const auto& s = it.value();
@@ -486,6 +504,18 @@ int main(int argc, char** argv) {
     collectPactspirits(readJson(dir + "pactspirits.json"), readJson(dir + "fates.json"), lines);
     collectFollowers(readJson(dir + "followers.json"), readJson(dir + "follower_mods.json"), readJson(dir + "module_affixes.json"), lines);
     collectPrisms(readJson(dir + "prisms.json"), readJson(dir + "keystones.json"), lines);
+    {   // as the loader reads them
+        const nlohmann::json keystones = readJson(dir + "keystones.json");
+        std::vector<Line> parts;
+        for (Line& line : lines) {
+            if (parseModLine(resolveRanges(line.text)).ok) {
+                parts.push_back(std::move(line));
+                continue;
+            }
+            for (std::string& part : loaderParts(line.text, keystones)) parts.push_back({line.category, line.source, std::move(part)});
+        }
+        lines = std::move(parts);
+    }
     // The same wording in one source group counts once (gear tiers and memory pools repeat it).
     {
         std::set<std::pair<std::string, std::string>> seen;

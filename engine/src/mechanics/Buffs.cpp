@@ -610,6 +610,7 @@ constexpr double kMysticSpreadSeconds = 8.0, kMysticSpreadPerStack = 1.14, kArca
 
 struct MysticStacks {
     double held = 0.0, factor = 1.0;
+    double full = 0.0;   // share of the time at the max
 };
 
 MysticStacks mysticStacks(double max, double castEvery, int perBurst, double chance) {
@@ -633,12 +634,40 @@ MysticStacks mysticStacks(double max, double castEvery, int perBurst, double cha
             for (int k = 0; k <= rolls; ++k) {
                 const double p = castShare * burstShare * gained[static_cast<std::size_t>(k)], stacks = std::min(max, static_cast<double>(casts + k));
                 out.held += p * stacks;
+                if (stacks >= max) out.full += p;
                 out.factor += p * std::pow(kMysticSpreadPerStack, stacks);
             }
         }
     return out;
 }
 } // namespace
+
+// Spell Torrent: "Triggers a Lv. 1 Arcane Circle for allies when their Mystic Spread reaches the limit. Interval: 2s" (owner,
+// 2027-01-02: counted): 1.4% additional Spell Damage for each enemy that enters, up to 15 (tlidb), the dummy as 5. ASSUMED: up while
+// the stacks are full, not its 6 s longer; no Empower Effect. Your own Arcane Circle is the same buff: only the stronger counts.
+void CalcContext::spellTorrent(double full) {
+    if (!flagSet("MysticSpreadCircle") || full <= 0.0) return;
+    constexpr double kPerEnemy = 1.4, kMostEnemies = 15.0;
+    Mod m = builtin("Damage", ModType::Additional, kPerEnemy * full, "Arcane Circle (Spell Torrent)");
+    m.requiredTags = bit(SkillTag::Spell);
+    m.per = PerStat{};
+    m.per->var = "enemy count";
+    m.per->maxSteps = kMostEnemies;
+    double own = 0.0;
+    for (const Mod& o : db.mods())
+        if (o.stat == "Damage" && o.type == ModType::Additional && o.source.find("Arcane Circle") != std::string::npos &&
+            !o.source.starts_with("Follower") && !(o.requiredTags & bit(SkillTag::Minion)) && db.applies(o, ctx))
+            own += db.effectiveValue(o, ctx);
+    Mod minions = m;   // "for allies": your Minions too, as Mystic Spread
+    minions.requiredTags |= bit(SkillTag::Minion);
+    if (own > 0.0) {   // what it adds on top of a weaker one of your own
+        const double torrent = db.effectiveValue(m, ctx);
+        m.per.reset();
+        m.value = std::max(0.0, (1.0 + torrent / 100.0) / (1.0 + own / 100.0) - 1.0) * 100.0;
+    }
+    if (m.value > 0.0) db.add(m);
+    db.add(minions);
+}
 
 void CalcContext::mysticSpread() {
     if (!flagSet("MysticSpread")) return;
@@ -647,6 +676,7 @@ void CalcContext::mysticSpread() {
     if (const auto set = cfg.var("mystic spread stacks")) {
         stacks.held = std::clamp(*set, 0.0, max);
         stacks.factor = std::pow(kMysticSpreadPerStack, stacks.held);
+        stacks.full = stacks.held >= max ? 1.0 : 0.0;
     } else {
         const bool bursts = cfg.varOr("follower spell burst", 1.0) > 0.0;   // it has a skill that can burst
         const int perBurst = bursts ? static_cast<int>(std::clamp(cfg.varOr("follower max spell burst", 0.0), 0.0, 50.0)) : 0;
@@ -659,6 +689,7 @@ void CalcContext::mysticSpread() {
     db.add(m);
     m.requiredTags |= bit(SkillTag::Minion);   // "to allies": your Minions too (owner, 2026-12-31). ASSUMED: with your stacks
     db.add(m);
+    spellTorrent(stacks.full);
 }
 
 // Terra (tlidb manual, owner 2026-10-28). One Terra at a time; a recast replaces it, so the player recasts as each

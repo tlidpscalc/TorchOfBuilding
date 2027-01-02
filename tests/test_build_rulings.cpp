@@ -253,7 +253,32 @@ TEST_CASE("Gear-triggered curses, Grudge's Paralysis, Mystic Spread and the Sage
     CHECK(seen > std::pow(1.14, 5));
     CHECK(seen < std::pow(1.14, 6));
     CHECK(skillWith("Test Bolt", {mystic}, {{"mystic spread stacks", 2.0}}).hitDps == Approx(bolt * 1.14 * 1.14));
+    // Your own Arcane Circle is the same buff: the stronger of the two counts.
+    const auto own = [&](bool slotted, bool follower, double enemies) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Ring of Ice";
+        build["skills"]["active"] = {{{"name", "Ring of Ice"}}};
+        if (slotted) build["skills"]["active"].push_back({{"name", "Arcane Circle"}, {"level", 20}});
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array({mystic})}});
+        if (follower) build["items"].back()["lines"].push_back("Spell Torrent : Triggers a Lv. 1 Arcane Circle for allies when their Mystic Spread reaches the limit. Interval: 2s");
+        build["config"]["vars"]["mystic spread stacks"] = 4.0;
+        build["config"]["vars"]["enemy count"] = enemies;
+        return calculateMainSkillDps(loadBuild(gameData(), build)).hitDps;
+    };
+    const double none = own(false, false, 5.0), mine = own(true, false, 5.0), follower = own(false, true, 5.0);
+    CHECK(follower == Approx(none * 1.07));
+    CHECK(mine > none);
+    CHECK(own(true, true, 5.0) == Approx(std::max(mine, follower)));
     CHECK(skillWith("Test Strike", {mystic}).hitDps == Approx(skillWith("Test Strike", {}).hitDps));
+    // Spell Torrent (owner, 2027-01-02): a Lv. 1 Arcane Circle while the stacks are full, 1.4% for each of the dummy's 5 enemies.
+    const char* torrent = "Spell Torrent : Triggers a Lv. 1 Arcane Circle for allies when their Mystic Spread reaches the limit. Interval: 2s";
+    const auto circled = [&](double held) { return skillWith("Test Bolt", {mystic, torrent}, {{"mystic spread stacks", held}}).hitDps / bolt; };
+    CHECK(circled(4.0) == Approx(std::pow(1.14, 4) * 1.07));
+    CHECK(circled(3.0) == Approx(std::pow(1.14, 3)));
+    CHECK(skillWith("Test Bolt", {torrent}).hitDps == Approx(bolt));   // no Mystic Spread
+    // Averaged: 1 Max Spell Burst is full with 3 or 4 of 4 rolls behind one circle, 2 or more behind two.
+    const double full = (2.0 * 5.0 + 11.0) / 3.0 / 16.0;
+    CHECK(spread({{"follower max spell burst", 1.0}}, torrent) == Approx(spread({{"follower max spell burst", 1.0}}) * (1.0 + 0.07 * full)));
     // The follower's Spell Aggression reaches you.
     CHECK(parseModLine("The Follower and allies have Spell Aggression", "test").mods.at(0).stat == "GainSpellAggression");
     auto stats = [](const char* line) {

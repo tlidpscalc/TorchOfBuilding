@@ -70,6 +70,9 @@ public:
 
     // The card's lines at `level`: that level's text, else the card's first description block.
     static QStringList linesAt(const nlohmann::json& card, int level);
+    // Whether the game's card has this stat. The sizes measured for the Area tab ("Steep Strike Radius", "Fan Angle":
+    // skill_stats_owner.json) lie among the stats too, and no card shows them.
+    static bool showsStat(const QString& stat);
 
 private:
     SkillCard();

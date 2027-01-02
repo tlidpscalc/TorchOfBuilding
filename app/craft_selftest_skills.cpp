@@ -459,6 +459,20 @@ void checkSkillHoverCards(const Selftest& self) {
         check(SkillCard::instance()->isVisible(), (name + "'s card shows").toStdString());
         if (shot) SkillCard::instance()->grab().save(base + "_" + file + ".png");
     }
+    // The sizes the Area tab reads lie among a card's stats; only the game's own are shown.
+    for (const QString name : {"Thunder Slash", "Moon Strike", "Leap Attack", "Flame Jet"}) {
+        SkillCard::showFor(&game.skills[name.toStdString()], name, 20, QString(), QRect(100, 100, 40, 40));
+        QApplication::processEvents();
+        const auto* weapons = SkillCard::instance()->findChild<QLabel*>("skillCardWeapons");
+        const std::string takes = game.skills[name.toStdString()].value("restriction", "");
+        check((weapons ? weapons->text().toStdString() : std::string()) == takes, (name + "'s card names the weapons it takes, if it is limited to any").toStdString());
+        QString stats;
+        for (const QLabel* l : SkillCard::instance()->findChildren<QLabel*>())
+            if (l->text().contains("Main Stat: ")) stats = l->text();
+        check(!stats.isEmpty() && !stats.contains("Radius") && !stats.contains("Fan Angle") && !stats.contains("Width") && !stats.contains("Widens"),
+              (name + "'s card shows the game's stats, not the Area tab's sizes").toStdString());
+        if (shot) SkillCard::instance()->grab().save(base + "_sizes_" + QString(name).remove(' ') + ".png");
+    }
     // Noble and Magnificent supports show their stars and rolled lines with the roll's tier; Activation Mediums
     // each rolled line with its own tier (as the gear section's boxes).
     const SkillCard::Roll noble = cards.supportRollForTest(4);

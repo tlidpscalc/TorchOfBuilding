@@ -208,6 +208,10 @@ QStringList SkillCard::linesAt(const nlohmann::json& card, int level) {
     return out;
 }
 
+bool SkillCard::showsStat(const QString& stat) {
+    return !stat.endsWith("Radius") && stat != "Fan Angle" && stat != "Steep Strike Width" && stat != "Skill Area Widens";
+}
+
 void SkillCard::fill(const nlohmann::json* card, const QString& name, int level, const QString& note, const Roll* roll,
                      bool translated, const CardBanner& banner) {
     const auto word = [translated](const char* english) {
@@ -289,6 +293,12 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
     }
 
     if (card) {
+        // The weapons it takes ("Limited to swords, axes, and hammers"), in italics under the tags.
+        if (const QString weapons = qs(card->value("restriction", "")); !weapons.isEmpty()) {
+            auto* w = text(game(weapons), QString("color: %1; font-style: italic;").arg(t.cardText.name()));
+            w->setObjectName("skillCardWeapons");
+            layout_->addWidget(w);
+        }
         const auto stat = [&](const QString& english) {
             const QString other = translated ? lang::skill(english) : english;
             return other == english ? game(english) : other;
@@ -296,6 +306,7 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
         QStringList stats;
         const nlohmann::json statList = card->value("stats", nlohmann::json::object());
         for (const auto& [key, value] : statList.items()) {
+            if (!showsStat(qs(key))) continue;
             QStringList words = (value.is_string() ? qs(value.get<std::string>()) : qs(value.dump())).split(", ");
             for (QString& one : words) one = stat(one);   // "Strength, Intelligence"
             stats << QString("%1: <span style='color:%2;'>%3</span>")

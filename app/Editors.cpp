@@ -657,7 +657,7 @@ QString SkillsEditor::skillGreyReason(const std::string& kind, int index) const 
     if (kind == "passive" && !list[index].value("enabled", true)) return tr("Greyed out: it is not enabled.");
     const nlohmann::json* card = cardFor(skillData_, list[index].value("name", ""));
     if (!card || !card->contains("restriction") || !heldTypes_ || tob::weaponFits(*card, heldTypes_(*build_)).value_or(true)) return {};
-    return tr("Greyed out: your weapon cannot use it. Only triggers, such as an Activation Medium, can cast it.") + "<br>" + lang::text(qs(card->value("restriction", ""))).toHtmlEscaped();
+    return tr("Greyed out: your weapon cannot use it. Only triggers, such as an Activation Medium, can cast it.");   // which ones it takes is on the card
 }
 
 // Why the support in slot `support` of that skill does nothing ("" when it works or the slot is empty).
@@ -699,7 +699,8 @@ void SkillsEditor::showHandCast(int i) {
     box->setEnabled(filled && !slot.value("trait", false) && !triggered && weapon.isEmpty());
     box->setChecked(filled && !triggered && weapon.isEmpty() && slot.value("hand_cast", true));
     box->setToolTip(triggered ? tr("Only %1 casts this skill: you cannot cast it yourself.").arg(lang::skill(qs(slot.value("granted_by", ""))))
-                    : weapon.isEmpty() ? handCastTip() : weapon);
+                    : weapon.isEmpty() ? handCastTip()
+                                       : weapon + "<br>" + lang::text(qs(cardFor(skillData_, slot.value("name", ""))->value("restriction", ""))).toHtmlEscaped());
 }
 
 void SkillsEditor::setSkillLevels(const std::map<std::string, int>& levels, const std::vector<std::string>& slotNames) {

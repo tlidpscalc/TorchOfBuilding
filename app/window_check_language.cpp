@@ -407,7 +407,8 @@ void checkSkillText(const nlohmann::json& skills, const Check& check, QStringLis
     for (const auto& [skill, card] : skills.items()) {
         name(skill);
         for (const auto& tag : card["tags"]) name(tag.get<std::string>());
-        for (const auto& [stat, value] : card["stats"].items()) name(stat);
+        for (const auto& [stat, value] : card["stats"].items())
+            if (SkillCard::showsStat(QString::fromStdString(stat))) name(stat);
         for (const auto& block : card["description"]) row(block);
         for (const auto& level : card["levels"]) row(level["text"]);
         for (const auto& tier : card.value("tiers", nlohmann::json::array())) row(tier["lines"]);

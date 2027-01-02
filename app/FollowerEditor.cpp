@@ -8,6 +8,7 @@
 #include "GameImages.h"
 #include "GearView.h"
 #include "SkillBoard.h"
+#include "SkillCard.h"
 #include "Theme.h"
 
 #include <QComboBox>
@@ -1718,7 +1719,7 @@ void FollowerEditor::showCard(const std::string& name, const nlohmann::json& ent
     QStringList stats;
     const nlohmann::json statList = c->value("stats", nlohmann::json::object());
     for (const auto& [key, value] : statList.items())
-        stats << QString("%1 %2").arg(lang::skill(qs(key)), lang::skill(value.is_string() ? qs(value.get<std::string>()) : qs(value.dump())));
+        if (SkillCard::showsStat(qs(key))) stats << QString("%1 %2").arg(lang::skill(qs(key)), lang::skill(value.is_string() ? qs(value.get<std::string>()) : qs(value.dump())));
     if (!stats.isEmpty()) v->addWidget(styled(stats.join("\n"), "color: #d8d2c8; background: transparent;"));
     const std::string tempered = entry.value("tempered", "");
     if (!tempered.empty()) v->addWidget(styled("<u>" + tr("Tempered") + "</u>", "color: #b48cf0; background: transparent;"));

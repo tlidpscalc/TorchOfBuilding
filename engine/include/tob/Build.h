@@ -414,6 +414,7 @@ struct BuildState {
     Vendetta vendetta;
     bool followerAmplification = false;   // the follower gives you Projectile Amplification (Config "projectile amplification")
     std::vector<std::string> externalAilments;
+    std::optional<DamageType> otherAttackDeals;   // an Elemental type another active non-Channeled Attack hits with (Mercury Baptism)
     // Enemy debuffs other active skills apply ("Inflict..." flags from their cards and supports: Paralysis, Frail, the
     // Infiltrations, Mark, Intimidated, Desecration); they stay on the dummy for the skill being worked out (owner).
     std::set<std::string> externalDebuffs;

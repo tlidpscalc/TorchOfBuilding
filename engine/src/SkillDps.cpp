@@ -1050,7 +1050,7 @@ static void primeRestores(Config& cfg, SkillDpsResult pass, const BuildState& bu
     set(pass.defences.losses);
 }
 
-static SkillDpsResult firingPasses(const BuildState& build) {
+static SkillDpsResult hitPasses(const BuildState& build) {
     SkillDpsResult r = calculateOnce(build);
     // Buffs gained on Critical Strike, and Numbing on crit, need the skill's crit chance and hit rate. Neither
     // depends on them, so a first pass finds both and a second uses them. ASSUMED: Keep It Up's -25% Critical Strike
@@ -1193,6 +1193,22 @@ static void restorationEvents(SkillDpsResult& r, const BuildState& build) {
         if (*events > 0.0) s.cooldown = std::max(s.cooldown, 1.0 / *events);
         return *events <= 0.0;
     });
+}
+
+// Ignite, Wilt and Trauma come "on hit" (tlidb), so a skill whose hits deal nothing inflicts none, whatever base damage and chance
+// other lines bring: one that only deals Damage Over Time, a curse, an attack with no weapon or flat damage (owner, 2027-01-02:
+// Thunder Spike on Rhythm with Flame Focus' Ignite). Only the finished hit tells, so such a skill is worked out again without.
+static SkillDpsResult firingPasses(const BuildState& build) {
+    SkillDpsResult r = hitPasses(build);
+    if (r.averageHit > 0.0 || r.hitDps > 0.0 || (build.main.tags & bit(SkillTag::Summon))) return r;
+    if (std::ranges::none_of(build.mods.mods(), [](const Mod& m) {
+            return m.stat == "AilmentBaseMin" || m.stat == "AilmentBaseMax" || m.stat == "AilmentFromFlatMin" || m.stat == "AilmentFromFlatMax" ||
+                   m.stat == "BaptismInfiltration";
+        }))
+        return r;
+    BuildState hitless = build;
+    hitless.config.flags[kNoHitDamage] = true;
+    return hitPasses(hitless);
 }
 
 SkillDpsResult calculateFiring(const BuildState& build) {

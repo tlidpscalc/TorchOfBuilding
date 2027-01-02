@@ -78,6 +78,7 @@ inline constexpr const char* kShieldRegainTriggered = "triggered shield regain i
 inline constexpr const char* kFirstPassLifeLost = "first pass life lost";
 inline constexpr const char* kFirstPassShieldLost = "first pass energy shield lost";
 inline constexpr const char* kSwingLosesLife = "life swing loses life";
+inline constexpr const char* kNoHitDamage = "the skill deals no hit damage";
 void scaleDps(SkillDpsResult& r, double share);
 // A weighted mix of passes: rates by `share`, DPS figures by share x factor (a damage multiplier the pass leaves out).
 struct MixPart {

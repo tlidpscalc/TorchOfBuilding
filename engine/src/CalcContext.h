@@ -52,6 +52,8 @@ struct CalcContext {
         double timer = 0.0, speed = 0.0, interval = 0.0, frames = 0.0;
     };
 
+    // The skill's hits deal nothing (firingPasses, SkillDps.cpp): no Ignite, Wilt or Trauma, and nothing recorded off its hits.
+    bool hitsDealNothing() const { return cfg.flag(kNoHitDamage); }
     struct AilmentDef {
         const char* name;
         const char* damageStat;

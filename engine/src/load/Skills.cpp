@@ -1569,6 +1569,13 @@ void LoadContext::leavesOnEnemy(const nlohmann::json& card, const std::string& n
                                   (!(tags & bit(SkillTag::Summon)) && hitsHave(b, cardMods, name, tags, DamageType::Lightning))))
         b.externalAilments.push_back("Numbed");
     if (!noElemental && frosts) b.externalAilments.push_back("Frostbite");
+    // What Mercury Baptism records of it (Rosa.cpp). ASSUMED: of several elements the first, Cold, Fire, Lightning.
+    if ((tags & bit(SkillTag::Attack)) && !(tags & bit(SkillTag::Channeled)) && !b.otherAttackDeals)
+        for (DamageType t : {DamageType::Cold, DamageType::Fire, DamageType::Lightning})
+            if (hitsHave(b, cardMods, name, tags, t)) {
+                b.otherAttackDeals = t;
+                break;
+            }
     for (const auto& [ailment, label] : {std::pair{"ignite", "Ignite"}, {"wilt", "Wilt"}, {"trauma", "Trauma"}})
         if (chance.contains(ailment) && baseDamage.contains(ailment) && !(noElemental && label == std::string("Ignite")))
             b.externalAilments.push_back(label);

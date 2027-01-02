@@ -91,7 +91,7 @@ void CalcContext::ignite() {
     // (owner, 2026-10-29: Mia's "+2% Fire Penetration against Ignited enemies"): an Igniting build keeps it Ignited, so
     // every "against Ignited enemies" line counts, as True Flame below. A Config switch set off keeps it off. A chance
     // against enemies not Ignited yet is enough (Warlord, issue #72): it Ignites again as soon as the last one ends.
-    if (!cfg.flags.contains("ignited") && !noElementalAilments && !flagSet("CannotInflictIgnite") &&
+    if (!cfg.flags.contains("ignited") && !noElementalAilments && !flagSet("CannotInflictIgnite") && !hitsDealNothing() &&
         groupSum("AilmentChance", "ignite") + base("IgniteChanceNotIgnited") > 0.0 &&
         groupSum("AilmentBaseMin", "ignite") + groupSum("AilmentBaseMax", "ignite") + groupSum("AilmentFromFlatMin", "ignite") +
                 groupSum("AilmentFromFlatMax", "ignite") > 0.0)
@@ -132,7 +132,7 @@ void CalcContext::ignite() {
     // Sheet's row past its 150% base; issue #11, it read 0). Every bonus counts, Spell-only ones too (owner, 2026-12-05).
     // ASSUMED: "additional" crit damage lines are left out.
     cfg.vars.try_emplace("critical strike damage", base("CritDamage"));
-    r.igniteChance = std::clamp(groupSum("AilmentChance", "ignite") / 100.0, 0.0, 1.0);
+    r.igniteChance = hitsDealNothing() ? 0.0 : std::clamp(groupSum("AilmentChance", "ignite") / 100.0, 0.0, 1.0);
 }
 
 // Blazing Scorch: enemies the supported skill Ignites gain Ablaze, "+15% additional Fire Damage taken from the supported
@@ -140,7 +140,7 @@ void CalcContext::ignite() {
 // ASSUMED: its Ignite's own damage is Fire Damage taken from it too; with any chance to Ignite it is up the whole fight.
 void CalcContext::ablaze() {
     constexpr double kAblaze = 15.0;
-    if (!cfg.flag("ignited") || (r.igniteChance <= 0.0 && base("IgniteChanceNotIgnited") <= 0.0)) return;
+    if (!cfg.flag("ignited") || hitsDealNothing() || (r.igniteChance <= 0.0 && base("IgniteChanceNotIgnited") <= 0.0)) return;
     Mod m = builtin("DamageTaken", ModType::Additional, kAblaze * db.more({"AblazeEffect"}, ctx), "Ablaze");
     m.damageTypes = bit(DamageType::Fire);
     const double value = m.value;
@@ -674,7 +674,7 @@ void CalcContext::ailmentTypeCounts() {
     if (cfg.flag("wilted")) ailments.insert("Wilt");
     if (cfg.flag("traumatized")) ailments.insert("Trauma");
     for (const auto& [name, label] : {std::pair{"wilt", "Wilt"}, {"trauma", "Trauma"}})
-        if (groupSum("AilmentChance", name) > 0.0 &&
+        if (!hitsDealNothing() && groupSum("AilmentChance", name) > 0.0 &&
             groupSum("AilmentBaseMin", name) + groupSum("AilmentBaseMax", name) + groupSum("AilmentFromFlatMin", name) +
                     groupSum("AilmentFromFlatMax", name) > 0.0)
             ailments.insert(label);
@@ -736,7 +736,7 @@ void CalcContext::ailmentDefs() {
     explosion = findExplosion();
     // "per stack of Wilt inflicted": each hit's chance and stacks, for the next pass (Counts.cpp).
     if (!flagSet("CannotInflictWilt"))
-        r.wiltPerHit = std::clamp(groupSum("AilmentChance", "wilt") / 100.0, 0.0, 1.0) * (1.0 + groupSum("AilmentExtraStacks", "wilt"));
+        r.wiltPerHit = hitsDealNothing() ? 0.0 : std::clamp(groupSum("AilmentChance", "wilt") / 100.0, 0.0, 1.0) * (1.0 + groupSum("AilmentExtraStacks", "wilt"));
 }
 
 double CalcContext::rampAverage(double rampTime) {
@@ -904,6 +904,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
     std::map<std::string, double> inflictRate;   // ailment -> applications a second, for "Reaps ... when inflicting X"
     std::map<std::string, double> singleInstance;   // one-instance ailment -> its duration
     for (const AilmentDef& a : kAilments) {
+        if (hitsDealNothing()) break;
         if ((noElementalAilments || flagSet("CannotInflictIgnite")) && std::string_view(a.name) == "ignite") continue;
         if (flagSet("CannotInflictWilt") && std::string_view(a.name) == "wilt") continue;
         if (flagSet("CannotInflictTrauma") && std::string_view(a.name) == "trauma") continue;

@@ -375,7 +375,13 @@ void CalcContext::mysticMercury() {
         const double cycleSeconds = mysticSeconds + std::min(realmSeconds, 1e6);
         const double up = cycleSeconds > 0.0 ? std::min(1.0, realmShare + 6.0 / cycleSeconds) : realmShare;
         std::vector<DamageType> types;
-        if (trinity > 0.0) types = {DamageType::Fire, DamageType::Cold, DamageType::Lightning};
+        // Only the Hit Damage of non-Channeled Attacks is recorded (the trait's text), this skill's or another one's you use
+        // (LoadContext::leavesOnEnemy): with none there is no Infiltration (owner, 2027-01-02: Frost Terra beside a Thunder Spike
+        // that deals nothing).
+        const bool records = (s.tags & bit(SkillTag::Attack)) && !(s.tags & bit(SkillTag::Channeled)) && !hitsDealNothing();
+        if (!records) {
+            if (build.otherAttackDeals) types = {*build.otherAttackDeals};
+        } else if (trinity > 0.0) types = {DamageType::Fire, DamageType::Cold, DamageType::Lightning};
         else types = {baptismInfiltrationType()};
         for (const DamageType t : types)
             inflictInfiltration(t, up, std::format("{} Infiltration (Mercury Baptism)", toString(t)));

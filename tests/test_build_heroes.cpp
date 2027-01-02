@@ -1977,6 +1977,27 @@ TEST_CASE("Rosa's Realm of Mercury: uptime from the Pts cycle or Config, and Mer
     const double coldWithout = skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism}, fullRealm).dps;
     const SkillDpsResult coldWith = skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism, infiltration}, fullRealm);
     CHECK(coldWith.dps == Approx(coldWithout * 1.13));
+    // Only Attacks' Hit Damage is recorded (the owner's Frost Terra, 2027-01-02): a skill that only deals Damage Over Time has no
+    // Infiltration of its own, but one from an attack used beside it, while that one deals damage.
+    auto drain = [&](bool baptised, bool beside, bool weapon) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Drain";
+        build["skills"]["active"][0]["name"] = "Test Drain";
+        if (beside) build["skills"]["active"].push_back({{"name", "Test Strike"}});
+        if (!weapon) build["items"][0]["lines"] = {"500 Critical Strike Rating", "1.5 Attack Speed"};
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test Ring"},
+                               {"lines", {"Converts 100% of Erosion Damage to Cold Damage", cold, "Gains Mystic Mercury", realm, baptism}}};
+        if (baptised) ring["lines"].push_back(infiltration);
+        build["items"].push_back(ring);
+        build["config"]["vars"] = fullRealm;
+        return calculateMainSkillDps(loadBuild(attackData(), build));
+    };
+    auto coldTaken = [](const SkillDpsResult& r) {
+        return std::ranges::any_of(r.coldRamps, [](const auto& row) { return row.label == "Cold Infiltration"; });
+    };
+    CHECK_FALSE(coldTaken(drain(true, false, true)));
+    CHECK(coldTaken(drain(true, true, true)));
+    CHECK_FALSE(coldTaken(drain(true, true, false)));
     // A talent's Cold Infiltration is the same debuff, so with both it counts once (owner, 2026-12-30; GitHub issue 66), and
     // it covers the time the trait's own is off.
     const char* talent = "Inflicts Cold Infiltration when dealing damage";

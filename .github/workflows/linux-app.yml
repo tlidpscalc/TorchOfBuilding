@@ -128,7 +128,7 @@ jobs:
           - window reload2 import dummy summary updates feedback versions
           - window keywords controls config wording results autodps loadouts netherrealm
           - window upgrades
-          - window fresh recover reopen restart exit themeswitch
+          - window fresh recover reopen restart season exit themeswitch
     env:
       TOB_UPGRADES_PART: "1"   # one build's searches, as tools/check.ps1 has them
       GH_TOKEN: ${{ github.token }}

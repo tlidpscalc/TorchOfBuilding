@@ -426,6 +426,13 @@ TEST_CASE("A skill whose hits deal nothing inflicts no Ignite, Wilt or Trauma (o
     for (const char* a : {"ignite", "wilt", "trauma"}) CHECK(ailmentDps(hits, a) > 0.0);
     CHECK(run("Test Strike", false, false).hitDps == 0.0);
     CHECK(run("Test Strike", false, true).dps == 0.0);
+    // Its hits still land: True Body's Numbed comes all the same (owner's clip, 2027-01-02: Thunder Spike, no damage, on a 0.9 s Rhythm).
+    lines[0] = "When the skill's Shadow Strike True Body hits an enemy, it inflicts 1 stack of Numbed on enemies within 1000 m "
+               "of the enemy hit. Interval: 1 s";
+    const SkillDpsResult numbs = run("Test Strike", false, true);
+    CHECK(numbs.dps == 0.0);
+    CHECK(numbs.numbInflictsPerSecond > 0.0);
+    lines[0] = "Adds 2 - 2 Base Ignite Damage";
     // Damage Over Time only: its own is left, with nothing for "against Ignited enemies".
     const SkillDpsResult drain = run("Test Drain", true, false);
     REQUIRE(drain.dps > 0.0);
